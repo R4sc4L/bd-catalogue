@@ -120,6 +120,20 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   #compteModal .cp-zone-danger{border:1px solid rgba(192,57,43,.45);border-radius:10px;padding:14px 16px}
   #compteModal .cp-zone-danger h3{color:#c0392b}
   #compteModal .cp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  /* Nous contacter */
+  #contactModal .modal{max-width:560px}
+  #contactModal textarea{min-height:170px;resize:vertical}
+  .ct-objets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .ct-objet{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;font-size:13px;line-height:1.3;text-transform:none;letter-spacing:0;color:var(--ink);margin:0}
+  .ct-objet input{margin:0;width:auto;flex:0 0 auto}
+  .ct-objet span{flex:1;text-align:left}
+  .ct-objet:has(input:checked){border-color:var(--gold);background:var(--accent-soft)}
+  .ct-aide{font-size:12px;color:var(--ink-soft);margin:6px 0 0}
+  .ct-pied{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+  @media(max-width:560px){ .ct-objets{grid-template-columns:1fr} }
+  .msg-objet{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;border:1px solid var(--border-warm);color:var(--gold);white-space:nowrap}
+  .msg-texte{white-space:pre-wrap;font-size:13px;margin-top:4px}
+  .msg-traite td{opacity:.55}
   #compteModal .cp-mail{font-size:13px;color:var(--ink-soft)}
   #compteModal .cp-mail strong{color:var(--ink);font-weight:600}
   #compteModal textarea{min-height:70px;resize:vertical}
@@ -2715,6 +2729,9 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
       <button type="button" role="menuitem" onclick="setLang(_lang==='en'?'fr':'en');majMenuCompte()">
         <span aria-hidden="true" style="width:17px;text-align:center">🌐</span>
         <span data-en="Language">Langue</span><span class="cm-bascule" id="cmLangue"></span></button>
+      <button type="button" role="menuitem" onclick="fermerMenuCompte();ouvrirContact()">
+        <span aria-hidden="true" style="width:17px;text-align:center">✉️</span>
+        <span data-en="Contact us">Nous contacter</span></button>
       <div class="cm-sep"></div>
       <button type="button" role="menuitem" onclick="fermerMenuCompte();logout()">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-sortie"></use></svg>
@@ -3132,7 +3149,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
             <div><label data-en="Storage">Conditionnement</label><select id="itemTaConditionnement"></select></div>
             <div data-ta="estampe" class="span-2 ta-cases">
               <label class="ta-case"><input type="checkbox" id="itemTaCachetSec"> <span data-en="Blind stamp (publisher or workshop)">Cachet sec (éditeur ou atelier)</span></label>
-              <label class="ta-case"><input type="checkbox" id="itemTaCertificat"> <span data-en="Certificate of authenticity">Certificat d'authenticité</span></label>
+              <label class="ta-case" title="Coché : la fiche signale un certificat d'authenticité ou un justificatif (facture de galerie, attestation…). Photographiez-le et ajoutez-le parmi les images de la fiche."><input type="checkbox" id="itemTaCertificat"> <span data-en="Certificate of authenticity / proof">Certificat d'authenticité / justificatif</span></label>
             </div>
           </div>
         </div>
@@ -3489,6 +3506,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
             <div class="checkbox-row"><input type="checkbox" id="itemParaphe"><label for="itemParaphe" style="margin:0" title="Initiales ou petite signature abrégée de l'artiste, à la main" data-en-title="The artist's initials or short abbreviated signature, by hand" data-en="Initialled">Paraphé</label></div>
             <div class="checkbox-row"><input type="checkbox" id="itemSignaturePlanche"><label for="itemSignaturePlanche" style="margin:0" title="Signature intégrée au dessin imprimé, et non ajoutée à la main" data-en-title="Signature printed within the artwork, not added by hand" data-en="Signature in the artwork">Signature dans la planche</label></div>
             <div class="checkbox-row" id="champTamponSec" style="display:none"><input type="checkbox" id="itemTamponSec"><label for="itemTamponSec" style="margin:0" title="Empreinte en relief, sans encre, de l'éditeur ou de l'atelier (aussi appelée cachet sec ou timbre sec)" data-en-title="Inkless relief mark of the publisher or workshop" data-en="Blind stamp">Tampon à sec (cachet sec)</label></div>
+            <div class="checkbox-row" id="champCertificat" style="display:none"><input type="checkbox" id="itemCertificat"><label for="itemCertificat" style="margin:0" title="Coché : la fiche signale un certificat d'authenticité ou un justificatif (facture de galerie, attestation…). Photographiez-le et ajoutez-le parmi les images de la fiche." data-en-title="Ticked: a certificate of authenticity or proof (gallery invoice, attestation…) exists. Photograph it and add it to the record's images." data-en="Certificate of authenticity / proof">Certificat d'authenticité / justificatif</label></div>
             <div class="checkbox-row" style="grid-column:1"><input type="checkbox" id="itemDedicaceTampon"><label for="itemDedicaceTampon" style="margin:0" data-en="Dedication (stamp)">Dédicace (tampon)</label></div>
             <div class="checkbox-row"><input type="checkbox" id="itemDedicaceSignature"><label for="itemDedicaceSignature" style="margin:0" data-en="Dedication (signature)">Dédicace (signature)</label></div>
             <div class="checkbox-row"><input type="checkbox" id="itemDedicaceDessin"><label for="itemDedicaceDessin" style="margin:0" data-en="Dedication (drawing)">Dédicace (dessin)</label></div>
@@ -3845,6 +3863,36 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
 </div>
 
 <!-- AUTHOR FORM MODAL -->
+<div class="modal-backdrop" id="contactModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 data-en="Contact us">Nous contacter</h2>
+      <button class="ghost" onclick="closeModal('contactModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="contactForm" onsubmit="envoyerContact(event)">
+        <label data-en="Subject">Objet</label>
+        <div class="ct-objets" role="radiogroup">
+          <label class="ct-objet"><input type="radio" name="ctObjet" value="bug" onchange="_ctMaj()"> <span data-en="🐞 Report a bug">🐞 Rapporter un bug</span></label>
+          <label class="ct-objet"><input type="radio" name="ctObjet" value="modification" onchange="_ctMaj()"> <span data-en="✏️ Suggest a change">✏️ Suggérer une modification</span></label>
+          <label class="ct-objet"><input type="radio" name="ctObjet" value="fonctionnalite" onchange="_ctMaj()"> <span data-en="💡 Suggest a feature">💡 Suggérer une fonctionnalité</span></label>
+          <label class="ct-objet"><input type="radio" name="ctObjet" value="developpeur" onchange="_ctMaj()"> <span data-en="👋 Contact the developer">👋 Contacter le développeur</span></label>
+        </div>
+        <label for="ctMessage" data-en="Message">Message</label>
+        <textarea id="ctMessage" maxlength="5000" required></textarea>
+        <label class="checkbox-row" style="margin-top:10px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)">
+          <input type="checkbox" id="ctTechnique" checked>
+          <span data-en="Attach technical details (app version, browser, screen, current collection)">Joindre les informations techniques (version, navigateur, écran, collection affichée)</span></label>
+        <p class="ct-aide" id="ctReponse"></p>
+        <div class="ct-pied">
+          <button type="button" class="secondary" onclick="closeModal('contactModal')" data-en="Cancel">Annuler</button>
+          <button type="submit" id="ctEnvoyer" data-en="Send">Envoyer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="compteModal">
   <div class="modal">
     <div class="modal-header">
@@ -3925,6 +3973,12 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
           <div class="cp-actions"><button type="button" class="secondary" id="invCreerBtn" onclick="creerInvitationCompte()" data-en="✉️ Create an invitation">✉️ Créer une invitation</button></div>
           <div class="inv-nouvelle" id="invNouvelle" hidden></div>
           <div id="invListe"></div>
+        </div>
+        <div class="form-section" id="cpMessages" style="display:none">
+          <h3><span data-en="Messages received">Messages reçus</span> <span class="muted" id="msgCompte" style="font-size:12px;text-transform:none;letter-spacing:0"></span></h3>
+          <p class="muted" style="font-size:12px;margin:-4px 0 4px" data-en="Sent from “Contact us”. Each message is also emailed to the contact address; reply from your mailbox.">Envoyés depuis « Nous contacter ». Chaque message part aussi par e-mail à l’adresse de contact : répondez depuis votre messagerie.</p>
+          <label class="checkbox-row" style="text-transform:none;letter-spacing:0;font-size:12px;color:var(--ink-soft)"><input type="checkbox" id="msgVoirTraites" onchange="_msgAfficher()"> <span data-en="Show handled messages">Afficher les messages traités</span></label>
+          <div id="msgListe"></div>
         </div>
         <div class="form-section" id="cpDonnees">
           <h3 data-en="My data">Mes données</h3>
@@ -5751,6 +5805,9 @@ function adaptEphemereType(type){
   if(cpChamp) cpChamp.style.display = /^ex.?libris$/i.test(String(type||'').trim()) ? '' : 'none';
   const tsChamp = document.getElementById('champTamponSec');
   if(tsChamp) tsChamp.style.display = (fam && fam.id === 'estampe') ? '' : 'none';
+  // Certificat d'authenticité / justificatif : même règle que le tampon à sec.
+  const ctChamp = document.getElementById('champCertificat');
+  if(ctChamp) ctChamp.style.display = (fam && fam.id === 'estampe') ? '' : 'none';
   // Rappel de la famille à côté du type
   const hint = document.getElementById('ephFamilyHint');
   if(hint) hint.textContent = fam ? `${fam.icon} ${_modLabelEph(fam)}` : '';
@@ -5896,6 +5953,9 @@ function applyArchetype(arch){
   // Seul sur sa ligne (Signé · Paraphé · Signature dans la planche remplissent la 1re) :
   // le masquer ne décale rien, les dédicaces commencent toujours une nouvelle ligne.
   if(tsChamp && arch.id !== 'ephemere') tsChamp.style.display = 'none';
+  // Le certificat suit le tampon à sec : la fiche Tirage d'art a sa propre case.
+  const ctChamp = document.getElementById('champCertificat');
+  if(ctChamp && arch.id !== 'ephemere') ctChamp.style.display = 'none';
   const cpChamp = document.getElementById('champCollePage');
   if(cpChamp && arch.id !== 'ephemere') cpChamp.style.display = 'none';
   const rattSec = document.getElementById('formSection-rattachement');
@@ -5962,7 +6022,7 @@ const FICHE_MODULES = [
   { id:'serieLimitee', label:'Série limitée', labelEn:'Limited edition', onglet:'caract',
     blocs:['champ:itemPrintRun','champ:itemCopyNumber','champ:itemTirageAnnotations'] },
   { id:'signatures', label:'Signatures et dédicaces', labelEn:'Signatures and dedications', onglet:'caract',
-    blocs:['champ:itemSigned','champ:itemParaphe','champ:itemSignaturePlanche','#champTamponSec',
+    blocs:['champ:itemSigned','champ:itemParaphe','champ:itemSignaturePlanche','#champTamponSec','#champCertificat',
            'champ:itemDedicaceTampon','champ:itemDedicaceSignature','champ:itemDedicaceDessin','champ:itemDedication'] },
   { id:'visuels', label:'Visuels et diaporama', labelEn:'Images and slideshow', onglet:'caract',
     blocs:['section:itemDropZone'] },
@@ -8533,6 +8593,7 @@ function _cpMajSectionsCompte(){
     const e = document.getElementById(id); if(e) e.value = ''; });
   const b = document.getElementById('cpDonneesBilan'); if(b) b.textContent = _bilanDonneesCompte();
   _cpMajInvitations();
+  _cpMajMessages();
 }
 function _bilanDonneesCompte(){
   const tout = cache.items || [];
@@ -10436,6 +10497,22 @@ const SB = (() => {
       }
       return data;
     },
+    // Formulaire « Nous contacter » : Edge Function « envoyer-contact » (enregistre puis
+    // envoie l'e-mail). Si la fonction est indisponible, le message est déposé directement
+    // dans la table (droit d'insertion limité à son propre compte) : il ne se perd pas.
+    async envoyerContact(objet, message, contexte){
+      ensureClient();
+      const {data, error} = await client.functions.invoke('envoyer-contact', { body:{ objet, message, contexte } });
+      if(!error) return data;
+      let detail = error.message, statut = error.context?.status;
+      try { const j = await error.context?.json?.(); if(j && j.erreur) detail = j.erreur; } catch(_){}
+      if(statut && statut < 500 && statut !== 404) throw new Error(detail);   // refus explicite (limite, contenu…)
+      if(!uid){ const {data:se} = await client.auth.getSession(); uid = se?.session?.user?.id || null; courriel = se?.session?.user?.email || courriel; }
+      const {error:e2} = await client.from('messages_contact')
+        .insert({ user_id: uid, courriel, objet, message, contexte });
+      if(e2) throw new Error(e2.message);
+      return { ok:true, enregistre:true, envoye:false };
+    },
     // Re-signe toutes les images avec une durée longue, pour la page invité.
     // Renvoie { items:{id:[url…]}, authors:{id:url} } — même ordre que dans le cache.
     async signLong(ttlSeconds){
@@ -10832,6 +10909,122 @@ document.addEventListener('DOMContentLoaded', ()=>{
   ['invNote','invCourriel'].forEach(id=>document.getElementById(id)?.addEventListener('keydown', e=>{
     if(e.key === 'Enter'){ e.preventDefault(); creerInvitationCompte(); } }));
 });
+
+// ── Nous contacter ──────────────────────────────────────────────────────────
+const CONTACT_COURRIEL = 'contact@collecmania.fr';
+const CONTACT_OBJETS = {
+  bug:            { fr:'Rapporter un bug',            en:'Report a bug',
+                    ph:['Que faisiez-vous, que s’est-il passé, qu’attendiez-vous ? Sur quelle fiche ou quel écran ?',
+                        'What were you doing, what happened, what did you expect? On which record or screen?'] },
+  modification:   { fr:'Suggérer une modification',   en:'Suggest a change',
+                    ph:['Qu’aimeriez-vous voir changer, et pourquoi ?','What would you like to change, and why?'] },
+  fonctionnalite: { fr:'Suggérer une fonctionnalité', en:'Suggest a feature',
+                    ph:['Décrivez la fonctionnalité et ce qu’elle vous permettrait de faire.','Describe the feature and what it would let you do.'] },
+  developpeur:    { fr:'Contacter le développeur',    en:'Contact the developer',
+                    ph:['Votre message…','Your message…'] },
+};
+function ouvrirContact(objet){
+  // Hors cloud (mode local) ou page invité : pas de compte, on passe par la messagerie.
+  if(!CLOUD || GUEST){
+    location.href = 'mailto:' + CONTACT_COURRIEL + '?subject=' + encodeURIComponent('[Ma Collection] ' + T('Contact','Contact'));
+    return;
+  }
+  const f = document.getElementById('contactForm');
+  f.reset();
+  const choix = objet && CONTACT_OBJETS[objet] ? objet : 'bug';
+  f.querySelector(`input[name=ctObjet][value="${choix}"]`).checked = true;
+  _ctMaj();
+  openModal('contactModal');
+  setTimeout(()=>document.getElementById('ctMessage').focus(), 50);
+}
+function _ctObjet(){ return document.querySelector('#contactForm input[name=ctObjet]:checked')?.value || ''; }
+function _ctMaj(){
+  const o = CONTACT_OBJETS[_ctObjet()];
+  const ta = document.getElementById('ctMessage');
+  if(o) ta.placeholder = T(o.ph[0], o.ph[1]);
+  // Les informations techniques ne servent vraiment qu'aux bugs : cochées par défaut pour eux seuls.
+  document.getElementById('ctTechnique').checked = _ctObjet() === 'bug';
+  const mail = (typeof nomCompte === 'function' && document.getElementById('cmMail')?.textContent) || '';
+  document.getElementById('ctReponse').textContent = mail
+    ? T(`La réponse vous parviendra à ${mail}.`, `The reply will be sent to ${mail}.`)
+    : T('La réponse vous parviendra à l’adresse de votre compte.', 'The reply will be sent to your account address.');
+}
+function _ctContexte(){
+  const vue = document.querySelector('.view.active')?.id?.replace(/^view-/, '') || '';
+  return {
+    version:    document.getElementById('app-version')?.textContent?.trim() || '',
+    adresse:    location.origin + location.pathname,
+    collection: (typeof _activeCollection !== 'undefined' ? _activeCollection : ''),
+    vue,
+    langue:     (typeof _lang !== 'undefined' ? _lang : ''),
+    interface:  document.body.classList.contains('ui-verre') ? 'verre' : 'classique',
+    theme:      document.body.classList.contains('theme-light') ? 'clair' : 'sombre',
+    ecran:      `${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio||1}x`,
+    navigateur: navigator.userAgent,
+  };
+}
+async function envoyerContact(e){
+  e.preventDefault();
+  const objet = _ctObjet();
+  const message = document.getElementById('ctMessage').value.trim();
+  if(!CONTACT_OBJETS[objet]) return toast(T('Choisissez un objet.','Choose a subject.'), 'error');
+  if(message.length < 5) return toast(T('Votre message est un peu court.','Your message is a bit short.'), 'error');
+  const contexte = document.getElementById('ctTechnique').checked ? _ctContexte() : {};
+  const btn = document.getElementById('ctEnvoyer'); btn.disabled = true;
+  try{
+    await SB.envoyerContact(objet, message, contexte);
+    closeModal('contactModal');
+    toast(T('Merci ! Votre message a bien été transmis.','Thank you! Your message has been sent.'));
+  }catch(err){
+    toast(_sansPrefixeRpc(err) + ' — ' + T(`vous pouvez aussi écrire à ${CONTACT_COURRIEL}`, `you can also write to ${CONTACT_COURRIEL}`), 'error');
+  }finally{ btn.disabled = false; }
+}
+
+// ── Mon compte → Messages reçus (administrateur) ────────────────────────────
+let _msgCache = [];
+async function _cpMajMessages(){
+  const s = document.getElementById('cpMessages');
+  if(!s) return;
+  s.style.display = 'none';
+  if(!CLOUD || GUEST) return;
+  let admin = false;
+  try{ admin = await SB.rpc('est_admin'); }catch(e){ return; }
+  if(!admin) return;
+  try{ _msgCache = (await SB.rpc('lister_messages_contact')) || []; }
+  catch(e){ return; }                   // script contact-supabase.sql pas encore exécuté
+  s.style.display = '';
+  _msgAfficher();
+}
+function _msgAfficher(){
+  const box = document.getElementById('msgListe');
+  const voirTraites = document.getElementById('msgVoirTraites')?.checked;
+  const aTraiter = _msgCache.filter(m=>!m.traite_le).length;
+  document.getElementById('msgCompte').textContent = aTraiter ? `(${aTraiter} ${T('à traiter','to handle')})` : '';
+  const l = _msgCache.filter(m=>voirTraites || !m.traite_le);
+  if(!l.length){ box.innerHTML = `<p class="muted" style="font-size:12px;margin-top:12px">${T('Aucun message à traiter.','No messages to handle.')}</p>`; return; }
+  const lignes = l.map(m=>{
+    const o = CONTACT_OBJETS[m.objet];
+    const envoi = m.envoye_le ? '' : `<br><small title="${escapeHTML(m.erreur_envoi||'')}">⚠︎ ${T('e-mail non parti','email not sent')}</small>`;
+    const ctx = m.contexte && Object.keys(m.contexte).length
+      ? `<details style="margin-top:4px"><summary style="font-size:11px;color:var(--ink-soft);cursor:pointer">${T('Informations techniques','Technical details')}</summary><small style="white-space:pre-wrap">${escapeHTML(Object.entries(m.contexte).map(([k,v])=>k+' : '+v).join('\n'))}</small></details>` : '';
+    const repondre = `mailto:${encodeURIComponent(m.courriel||'')}?subject=${encodeURIComponent('Re: [Ma Collection] ' + (o ? o.fr : m.objet))}`;
+    return `<tr class="${m.traite_le?'msg-traite':''}">
+      <td><span class="msg-objet">${escapeHTML(o ? T(o.fr,o.en) : m.objet)}</span><br><small>${_dateCourte(m.cree_le)}</small><br><small>${escapeHTML(m.courriel||'')}</small>${envoi}</td>
+      <td><div class="msg-texte">${escapeHTML(m.message)}</div>${ctx}</td>
+      <td class="inv-actions">
+        <a class="ghost" style="padding:3px 7px;text-decoration:none" href="${repondre}" title="${escapeHTML(T('Répondre','Reply'))}">↩︎</a>
+        <button type="button" class="ghost" title="${escapeHTML(m.traite_le ? T('Remettre à traiter','Mark as to handle') : T('Marquer comme traité','Mark as handled'))}" onclick="traiterMessage('${m.id}', ${!m.traite_le})">${m.traite_le ? '↺' : '✓'}</button>
+      </td></tr>`;
+  }).join('');
+  box.innerHTML = `<table class="inv-table"><tbody>${lignes}</tbody></table>`;
+}
+async function traiterMessage(id, traite){
+  try{
+    await SB.rpc('traiter_message_contact', { p_id:id, p_traite:traite });
+    const m = _msgCache.find(x=>x.id===id); if(m) m.traite_le = traite ? new Date().toISOString() : null;
+    _msgAfficher();
+  }catch(e){ toast(_sansPrefixeRpc(e), 'error'); }
+}
 
 // ── Mon compte → Invitations (administrateur) ────────────────────────────────
 let _invCache = [];
@@ -11941,6 +12134,7 @@ function openItemForm(id=null, opts={}){
     document.getElementById("itemDedicaceDessin").checked = !!it.dedicaceDessin;
     document.getElementById("itemDedicaceTampon").checked = !!it.dedicaceTampon;
     document.getElementById("itemTamponSec").checked = !!it.cachetSec;
+    if(document.getElementById("itemCertificat")) document.getElementById("itemCertificat").checked = !!it.certificat;
     document.getElementById("itemSignaturePlanche").checked = !!it.signaturePlanche;
     document.getElementById("itemParaphe").checked = !!it.paraphe;
     document.getElementById("itemExlibris").checked = !!it.exlibris;
@@ -12345,7 +12539,7 @@ async function _saveItemCore(e){
     const tagsRaw = document.getElementById("itemTags").value.trim();
     // Cases à cocher : appliquer seulement si non-indéterminées
     const cbIds = [
-      "itemLu","itemFirstEdition","itemSigned","itemDedicaceSignature","itemDedicaceDessin","itemDedicaceTampon","itemTamponSec","itemParaphe",
+      "itemLu","itemFirstEdition","itemSigned","itemDedicaceSignature","itemDedicaceDessin","itemDedicaceTampon","itemTamponSec","itemCertificat","itemParaphe",
       "itemExlibris","itemExlibrisColle","itemExlibrisSigne","itemExlibrisNumerote","itemTirageInclus","itemSerigraphie",
       "itemMarquePage","itemTimbre","itemCarnetCroquis","itemAutocollant","itemDecalcomanie","itemCartePostale",
       "itemPoster","itemSupplementRedactionnel",
@@ -12358,7 +12552,7 @@ async function _saveItemCore(e){
     ];
     const cbMap = { // id → clé objet
       itemLu:"lu", itemFirstEdition:"editionOriginale", itemSigned:"signe",
-      itemDedicaceSignature:"dedicaceSignature", itemDedicaceDessin:"dedicaceDessin", itemDedicaceTampon:"dedicaceTampon", itemTamponSec:"cachetSec",
+      itemDedicaceSignature:"dedicaceSignature", itemDedicaceDessin:"dedicaceDessin", itemDedicaceTampon:"dedicaceTampon", itemTamponSec:"cachetSec", itemCertificat:"certificat",
       itemSignaturePlanche:"signaturePlanche", itemParaphe:"paraphe",
       itemExlibris:"exlibris", itemExlibrisColle:"exlibrisColle", itemExlibrisSigne:"exlibrisSigne", itemExlibrisNumerote:"exlibrisNumerote",
       itemTirageInclus:"tirageInclus", itemSerigraphie:"serigraphie",
@@ -12641,6 +12835,7 @@ async function _saveItemCore(e){
     // Tampon à sec des éphémères ; pour un tirage d'art, _taCollecter() ci-dessous
     // fournit sa propre valeur (case « Cachet sec ») et la remplace.
     cachetSec: !!document.getElementById("itemTamponSec")?.checked,
+    certificat: !!document.getElementById("itemCertificat")?.checked,
     ..._taCollecter(),
     evenement:       document.getElementById("itemEvenement")?.value.trim()||"",
     dateEvenement:   document.getElementById("itemDateEvenement")?.value.trim()||"",
@@ -21012,7 +21207,7 @@ function _taDetailHTML(it){
   const conds = [...TA_CONDITIONNEMENTS.affiche, ...TA_CONDITIONNEMENTS.estampe];
   const tech = it.technique ? `${escapeHTML(T(it.technique, TA_TECH_EN[it.technique]||it.technique))} <button type="button" class="aide-btn" style="vertical-align:1px" onclick="ouvrirLexiqueImpressions('${_taDetailArch(it)}')" title="${T('Lexique des procédés','Process glossary')}">?</button>`
     + (it.appellationEditeur ? ` <span class="muted" style="font-size:12.5px">— ${T('vendu comme','sold as')} « ${E(it.appellationEditeur)} »</span>` : '') : '';
-  const extras = [it.cachetSec ? T('cachet sec','blind stamp') : '', it.certificat ? T("certificat d'authenticité",'certificate of authenticity') : ''].filter(Boolean).join(' · ');
+  const extras = [it.cachetSec ? T('cachet sec','blind stamp') : '', it.certificat ? T("certificat d'authenticité / justificatif",'certificate of authenticity / proof') : ''].filter(Boolean).join(' · ');
   return L(T("Type d'affiche",'Poster type'), tr(TA_AFFICHE_TYPES, it.afficheType))
     + L(T('Diffusion','Distribution'), tr(TA_AFFICHE_DIFFUSION, it.afficheDiffusion))
     + L(T('Événement','Event'), E(it.commanditaire))
@@ -21119,6 +21314,7 @@ function renderEphemereDetail(it, imgs, imgNames, authors, pushHistory){
     it.paraphe          ? T('Paraphé','Initialled') : '',
     it.signaturePlanche ? T('Signature dans la planche','Signature in the artwork') : '',
     it.cachetSec        ? T('Tampon à sec','Blind stamp') : '',
+    it.certificat       ? T("Certificat d'authenticité / justificatif",'Certificate of authenticity / proof') : '',
   ].filter(Boolean).join(' · ');
   const dedicaceRows = F(T('Mentions','Marks'), _mentions) + F(T('Détail','Details'), it.dedicace);
   const dedicacePanel = dedicaceRows
