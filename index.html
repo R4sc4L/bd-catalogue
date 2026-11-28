@@ -120,6 +120,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   #compteModal .cp-zone-danger{border:1px solid rgba(192,57,43,.45);border-radius:10px;padding:14px 16px}
   #compteModal .cp-zone-danger h3{color:#c0392b}
   #compteModal .cp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  /* Souhaits → Chercher ailleurs */
+  .ca-menu{position:fixed;z-index:4000;min-width:230px;background:var(--bg-panel,#1b1a22);border:1px solid var(--border-warm);border-radius:10px;
+    box-shadow:0 14px 34px rgba(0,0,0,.45);padding:6px;font-size:13px}
+  .ca-menu .ca-titre{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);padding:8px 10px 4px}
+  .ca-menu a{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;color:var(--ink);text-decoration:none}
+  .ca-menu a:hover,.ca-menu a:focus-visible{background:var(--accent-soft);outline:none}
+  .ca-menu .ca-req{font-size:11px;color:var(--ink-soft);padding:6px 10px 4px;border-top:1px solid var(--border);margin-top:4px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
   /* Nous contacter */
   #contactModal .modal{max-width:560px}
   #contactModal textarea{min-height:170px;resize:vertical}
@@ -22746,6 +22754,7 @@ function applyWishFilters(items){
         <button class="ghost" style="font-size:12px;color:var(--danger)" onclick="deleteWishById('${w.id}')" title="Supprimer">🗑️</button>
       </td>
       <td style="white-space:nowrap">
+        <button class="ghost" style="font-size:12px;padding:4px 8px" onclick="ouvrirChercherAilleurs(event,'${w.id}')" title="${T('Chercher cet album en vente (neuf, occasion, enchères)','Look for this album for sale (new, second-hand, auctions)')}">🔎 ${T('Chercher','Find')}</button>
         <button class="secondary" style="font-size:12px;padding:4px 8px" onclick="acquireWish('${w.id}')" title="${T(`Cette œuvre rejoint la collection ; elle quitte la liste des souhaits`,`This work joins the collection and leaves the wishlist`)}">➕ ${T("Ajouter à ma collection","Add to my collection")}</button>
       </td>
     </tr>`).join("")}
@@ -22889,6 +22898,61 @@ async function deleteWishById(id){
   renderWishlist();
   applyFilters();
 }
+
+// ── Souhaits → « Chercher ailleurs » ─────────────────────────────────────
+// Liens de recherche tout faits vers les sites de vente : aucune clé, aucun
+// serveur, rien d'automatisé — c'est la recherche que l'on taperait soi-même,
+// ouverte dans un nouvel onglet. Les adresses sont réunies ici pour être
+// corrigées d'un seul endroit si un site change de format.
+const SITES_VENTE = [
+  { groupe:'neuf', nom:'Fnac',      ico:'🛒', isbn:true,  url:q=>`https://www.fnac.com/SearchResult/ResultList.aspx?Search=${q}` },
+  { groupe:'neuf', nom:'Amazon',    ico:'🛒', isbn:true,  url:q=>`https://www.amazon.fr/s?k=${q}&i=stripbooks` },
+  { groupe:'neuf', nom:'Cultura',   ico:'🛒', isbn:true,  url:q=>`https://www.cultura.com/search/results?search_query=${q}` },
+  { groupe:'occasion', nom:'eBay',      ico:'🔨', url:q=>`https://www.ebay.fr/sch/i.html?_nkw=${q}` },
+  { groupe:'occasion', nom:'Delcampe',  ico:'🔨', url:q=>`https://www.delcampe.net/fr/collections/search?term=${q}` },
+  { groupe:'occasion', nom:'Leboncoin', ico:'🏷️', url:q=>`https://www.leboncoin.fr/recherche?text=${q}` },
+  { groupe:'occasion', nom:'Vinted',    ico:'🏷️', url:q=>`https://www.vinted.fr/catalog?search_text=${q}` },
+];
+// Texte de recherche : série + titre (sans doublon) + premier auteur. L'ISBN,
+// quand il existe, vise l'édition exacte chez les libraires du neuf.
+function _requeteSouhait(w){
+  const norm = x => _normCat(String(x||''));
+  const parts = [];
+  if(w.collection && !norm(w.titre).includes(norm(w.collection))) parts.push(w.collection);
+  if(w.titre) parts.push(w.titre);
+  const auteur = String(w.auteurs||'').split(/[,;&]| et /)[0].trim();
+  if(auteur && !parts.some(p=>norm(p).includes(norm(auteur)))) parts.push(auteur);
+  return parts.join(' ').replace(/\s+/g,' ').trim();
+}
+function _isbnSouhait(w){ const d = String(w.isbn||'').replace(/[^0-9Xx]/g,''); return (d.length===10||d.length===13) ? d : ''; }
+function fermerChercherAilleurs(){ document.getElementById('caMenu')?.remove(); document.removeEventListener('pointerdown', _caDehors, true); }
+function _caDehors(e){ if(!e.target.closest('#caMenu')) fermerChercherAilleurs(); }
+async function ouvrirChercherAilleurs(ev, id){
+  ev.stopPropagation();
+  fermerChercherAilleurs();
+  const w = (await getWishlist()).find(x=>x.id===id);
+  if(!w) return;
+  const texte = _requeteSouhait(w), isbn = _isbnSouhait(w);
+  if(!texte && !isbn) return toast(T('Ajoutez un titre à ce souhait pour lancer la recherche.','Add a title to this wish to search.'), 'error');
+  const lien = s => {
+    const q = encodeURIComponent((s.isbn && isbn) ? isbn : (texte || isbn));
+    return `<a href="${s.url(q)}" target="_blank" rel="noopener noreferrer" onclick="fermerChercherAilleurs()">${s.ico} ${escapeHTML(s.nom)}</a>`;
+  };
+  const m = document.createElement('div');
+  m.id = 'caMenu'; m.className = 'ca-menu'; m.setAttribute('role','menu');
+  m.innerHTML =
+      `<div class="ca-titre">${T('Neuf','New')}</div>` + SITES_VENTE.filter(s=>s.groupe==='neuf').map(lien).join('')
+    + `<div class="ca-titre">${T('Occasion & enchères','Second-hand & auctions')}</div>` + SITES_VENTE.filter(s=>s.groupe==='occasion').map(lien).join('')
+    + `<div class="ca-req" title="${escapeHTML(texte)}">🔎 ${escapeHTML(texte || isbn)}${isbn && texte ? ` · ISBN ${isbn}` : ''}</div>`;
+  document.body.appendChild(m);
+  // Placé sous le bouton, sans sortir de l'écran.
+  const r = ev.currentTarget.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(r.right - mw, window.innerWidth - mw - 8)) + 'px';
+  m.style.top  = (r.bottom + 6 + mh > window.innerHeight ? Math.max(8, r.top - mh - 6) : r.bottom + 6) + 'px';
+  setTimeout(()=>document.addEventListener('pointerdown', _caDehors, true), 0);
+  m.querySelector('a')?.focus();
+}
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && document.getElementById('caMenu')) fermerChercherAilleurs(); });
 
 async function acquireWish(id){
   const all = await getWishlist();
