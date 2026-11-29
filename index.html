@@ -1608,14 +1608,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     transform:translate(-50%,-50%);box-shadow:none;border-radius:0;filter:drop-shadow(0 3px 8px rgba(0,0,0,.28))}
   .fb-imgwrap .fb-echelle.fb-quart img{width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(var(--fb-rot))}
   .fb-imgwrap .fb-echelle.fb-demi img{transform:translate(-50%,-50%) rotate(180deg)}
-  /* Fiche : visuel principal tourné selon l'orientation mémorisée (1er visuel seulement) */
-  .detail-cover.vis-tournable{container-type:size}
-  .detail-cover img[data-idx="0"][data-rot="90"],.detail-cover img[data-idx="0"][data-rot="270"]{width:100cqh;height:100cqw;max-width:none;max-height:none;flex:none}
-  .detail-cover img[data-idx="0"][data-rot="90"]{transform:rotate(90deg)}
-  .detail-cover img[data-idx="0"][data-rot="270"]{transform:rotate(-90deg)}
-  .detail-cover img[data-idx="0"][data-rot="180"]{transform:rotate(180deg)}
-  .vis-rotation{display:flex;gap:6px;justify-content:center;margin-top:8px}
-  .vis-rotation button{font-size:15px;padding:3px 10px}
+  /* Classeur : boutons ↺ ↻ sous la page (orientation propre au classeur) */
+  .fb-rot{display:inline-flex;gap:2px;margin-left:8px;vertical-align:middle;opacity:.45;transition:opacity .15s}
+  .fb-page:hover .fb-rot{opacity:1}
+  .fb-rot button{background:none;border:1px solid rgba(0,0,0,.12);border-radius:5px;color:#5a4d3a;font-size:13px;line-height:1;padding:2px 6px;cursor:pointer}
+  .fb-rot button:hover{background:rgba(0,0,0,.06)}
   .fb-cap{flex-shrink:0;padding:8px 14px 12px;font-size:12.5px;line-height:1.4;text-align:center;color:#5a4d3a;border-top:1px solid rgba(0,0,0,.06)}
   .fb-cap b{color:#3a2f24;font-weight:700}
   .fb-empty{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#b7ab95;font-size:14px;text-align:center;padding:20px}
@@ -21252,16 +21249,20 @@ function _taDetailHTML(it){
     + L(T('Marques','Marks'), extras)
     + L(T('Conditionnement','Storage'), tr(conds, it.conditionnement));
 }
-// Orientation d'affichage du premier visuel (ex-libris scanné de travers, pièce en
-// paysage) : un quart de tour par clic, mémorisé sur la fiche et repris au classeur.
-async function tournerVisuel(id, delta){
+// Orientation du document dans le classeur feuilletable (ex-libris en paysage) : un quart
+// de tour par clic, mémorisé sur la fiche (rotationVisuel) mais appliqué au classeur
+// seulement — la fiche, elle, montre toujours le visuel tel qu'il a été enregistré.
+async function fbTourner(e, id, delta){
+  if(e){ e.stopPropagation(); e.preventDefault(); }
   const it = cache.items.find(i=>i.id===id);
   if(!it || GUEST) return;
   it.rotationVisuel = (((+it.rotationVisuel||0) + delta) % 360 + 360) % 360;
-  const img = document.getElementById('detailMainImg');
-  if(img) img.dataset.rot = it.rotationVisuel;          // effet immédiat
+  if(_fbState){
+    _fbState.pages.forEach(pg=>{ if(pg && pg.id===id && pg.type==='img') pg.rot = it.rotationVisuel; });
+    _fbRender();
+  }
   try{ await dbPut('items', it); }
-  catch(e){ toast(T('Orientation non enregistrée : ','Orientation not saved: ') + (e.message||e), 'error'); }
+  catch(err){ toast(T('Orientation non enregistrée : ','Orientation not saved: ') + (err.message||err), 'error'); }
 }
 function renderEphemereDetail(it, imgs, imgNames, authors, pushHistory){
   const type = it.typeDocument || (_lang==='en'?'Ephemera':'Éphémère');
@@ -21284,18 +21285,13 @@ function renderEphemereDetail(it, imgs, imgNames, authors, pushHistory){
   const locId  = _eloc.id, locVal = _eloc.loc;
 
   // Visuel (réutilise le style .detail-cover ; cycle d'images si plusieurs)
-  const _rot = ((+it.rotationVisuel||0) % 360 + 360) % 360;
-  const cover = `<div class="detail-cover vis-tournable">${locVal
+  const cover = `<div class="detail-cover">${locVal
       ? `<button class="card-locate-btn${GUEST?" guest-hidden":""}" title="${glued?T(`Localiser l'album qui le contient`,`Locate the album holding it`):T(`Localiser sur l'étagère`,`Locate on shelf`)}" onclick="event.stopPropagation();locateOnShelf('${locId}')">📍</button>`
       : `<button class="card-locate-btn card-locate-empty${GUEST?" guest-hidden":""}" title="${T(`Aucune localisation — cliquer pour la définir`,`No location — click to set it`)}" onclick="event.stopPropagation();openItemForm('${it.id}')">📍</button>`}
     ${imgs[0]
-      ? `<img id="detailMainImg" src="${_safeUrl(imgs[0])}" data-imgs="${escapeHTML(JSON.stringify(imgs))}" data-idx="0" data-rot="${_rot}"${diapoActif?` style="cursor:pointer" title="${_lang==='en'?'Open slideshow':'Ouvrir le diaporama'}" onclick="pcOpenLightbox(0)"`:imgs.length>1?` class="cycable" title="${_lang==='en'?'Click to cycle images':'Cliquer pour l\'image suivante'}" onclick="cycleDetailImg()"`:''}>`
+      ? `<img id="detailMainImg" src="${_safeUrl(imgs[0])}" data-imgs="${escapeHTML(JSON.stringify(imgs))}" data-idx="0"${diapoActif?` style="cursor:pointer" title="${_lang==='en'?'Open slideshow':'Ouvrir le diaporama'}" onclick="pcOpenLightbox(0)"`:imgs.length>1?` class="cycable" title="${_lang==='en'?'Click to cycle images':'Cliquer pour l\'image suivante'}" onclick="cycleDetailImg()"`:''}>`
       : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:60px;color:var(--ink-soft)">🗂️</div>`}
     </div>
-    ${(imgs[0] && !GUEST) ? `<div class="vis-rotation">
-        <button type="button" class="ghost" onclick="tournerVisuel('${it.id}',-90)" title="${T('Tourner à gauche — mémorisé sur la fiche (classeur compris)','Rotate left — saved on the record (binder included)')}">↺</button>
-        <button type="button" class="ghost" onclick="tournerVisuel('${it.id}',90)" title="${T('Tourner à droite — mémorisé sur la fiche (classeur compris)','Rotate right — saved on the record (binder included)')}">↻</button>
-      </div>` : ''}
     ${imgs.length>1?`<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${imgs.map((s,i2)=>{const n=imgNames[i2]||"";const tl=n?escapeHTML(n):(_lang==='en'?`Visual ${i2+1}`:`Visuel ${i2+1}`);return`<div class="detail-thumb${i2===0?' active':''}" data-idx="${i2}" title="${tl}" style="width:60px;height:90px;border:1px solid var(--border);border-radius:4px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--bg-panel);cursor:pointer" onclick="${diapoActif?`pcOpenLightbox(${i2})`:`jumpDetailImg(${i2})`}"><img src="${_safeUrl(s)}" style="max-width:100%;max-height:100%;object-fit:contain;pointer-events:none"></div>`}).join("")}</div>`:""}`;
 
   // « Livré avec l'album » : lien cliquable si l'album source existe encore, sinon texte
@@ -28124,7 +28120,7 @@ function _fbPageInner(pg){
   // Les marges de la page restent réservées au feuilletage (voir le rappel en bas de liseuse).
   const oc = pg.id ? ' fb-open' : '';
   const oa = pg.id ? ` title="${T('Voir la fiche','View the record')}" onclick="_fbOpenFiche(event,'${pg.id}')"` : '';
-  if(pg.type==='img')    return `${edit}<div class="fb-imgwrap${oc}"${oa}>${pg.infos?`<div class="fb-info-tip">${escapeHTML(pg.infos)}</div>`:''}${_fbVisuel(pg)}</div><div class="fb-cap">${pg.cap}</div>`;
+  if(pg.type==='img')    return `${edit}<div class="fb-imgwrap${oc}"${oa}>${pg.infos?`<div class="fb-info-tip">${escapeHTML(pg.infos)}</div>`:''}${_fbVisuel(pg)}</div><div class="fb-cap">${pg.cap}${(pg.id && !GUEST) ? `<span class="fb-rot"><button type="button" title="${T('Tourner à gauche (classeur seulement)','Rotate left (binder only)')}" onclick="fbTourner(event,'${pg.id}',-90)">↺</button><button type="button" title="${T('Tourner à droite (classeur seulement)','Rotate right (binder only)')}" onclick="fbTourner(event,'${pg.id}',90)">↻</button></span>` : ''}</div>`;
   if(pg.type==='locked') return `${edit}<div class="fb-empty${oc}"${oa}><div class="fb-emoji">🔒</div><div>${T("Contenu protégé","Protected content")}</div></div><div class="fb-cap">${pg.cap}</div>`;
   return `${edit}<div class="fb-empty${oc}"${oa}>${pg.infos?`<div class="fb-info-tip">${escapeHTML(pg.infos)}</div>`:''}<div class="fb-emoji">🖼️</div><div>${T("Pas d'image","No image")}</div></div><div class="fb-cap">${pg.cap}</div>`;
 }
