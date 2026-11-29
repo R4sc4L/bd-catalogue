@@ -1600,6 +1600,22 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   .fb-imgwrap.fb-open:hover img{box-shadow:0 5px 18px rgba(0,0,0,.38)}
   .fb-imgwrap{flex:1;display:flex;align-items:center;justify-content:center;padding:14px;min-height:0;background:#faf6ec}
   .fb-imgwrap img{max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 3px 12px rgba(0,0,0,.28);border-radius:2px}
+  /* Classeur : document à l'échelle de son Format (page = A4, --fb-cm px par cm) et/ou tourné.
+     La boîte prend la taille et l'orientation affichées ; l'image tourne à l'intérieur. */
+  .fb-echelle{position:relative;container-type:size;max-width:100%;max-height:100%;flex:none}
+  .fb-echelle.fb-plein{width:100%;height:100%}
+  .fb-imgwrap .fb-echelle img{position:absolute;left:50%;top:50%;width:100%;height:100%;max-width:none;max-height:none;
+    transform:translate(-50%,-50%);box-shadow:none;border-radius:0;filter:drop-shadow(0 3px 8px rgba(0,0,0,.28))}
+  .fb-imgwrap .fb-echelle.fb-quart img{width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(var(--fb-rot))}
+  .fb-imgwrap .fb-echelle.fb-demi img{transform:translate(-50%,-50%) rotate(180deg)}
+  /* Fiche : visuel principal tourné selon l'orientation mémorisée (1er visuel seulement) */
+  .detail-cover.vis-tournable{container-type:size}
+  .detail-cover img[data-idx="0"][data-rot="90"],.detail-cover img[data-idx="0"][data-rot="270"]{width:100cqh;height:100cqw;max-width:none;max-height:none;flex:none}
+  .detail-cover img[data-idx="0"][data-rot="90"]{transform:rotate(90deg)}
+  .detail-cover img[data-idx="0"][data-rot="270"]{transform:rotate(-90deg)}
+  .detail-cover img[data-idx="0"][data-rot="180"]{transform:rotate(180deg)}
+  .vis-rotation{display:flex;gap:6px;justify-content:center;margin-top:8px}
+  .vis-rotation button{font-size:15px;padding:3px 10px}
   .fb-cap{flex-shrink:0;padding:8px 14px 12px;font-size:12.5px;line-height:1.4;text-align:center;color:#5a4d3a;border-top:1px solid rgba(0,0,0,.06)}
   .fb-cap b{color:#3a2f24;font-weight:700}
   .fb-empty{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#b7ab95;font-size:14px;text-align:center;padding:20px}
@@ -9672,6 +9688,7 @@ const SB = (() => {
     'afficheType','afficheDiffusion','commanditaire','appellationEditeur','imprimeur','dimImage','typeEpreuve','cachetSec','certificat','conditionnement',
     'publication','dateParution','rubrique','pagination','sourceUrl','albumSource','albumSourceId','exlibrisImageIdx',
     'etendue','etendueUnite','ephPages','ephFeuillets','ephVolets','ephVolantes',
+    'rotationVisuel',   // orientation d'affichage du 1er visuel (0, 90, 180, 270°) — ex. ex-libris paysage
     'ephCahiers','ephVolants','ephVolantsRectoSeul','ephVolantsEncartes',
     'titrePromu','support','diffusion','matiere','quantite','expediteur','destinataire','dateCorrespondance','supportCorr',
     'colleDansAlbum','collePage','lu','dateLecture','preteA','datePret','retourPrevu',
@@ -21235,6 +21252,17 @@ function _taDetailHTML(it){
     + L(T('Marques','Marks'), extras)
     + L(T('Conditionnement','Storage'), tr(conds, it.conditionnement));
 }
+// Orientation d'affichage du premier visuel (ex-libris scanné de travers, pièce en
+// paysage) : un quart de tour par clic, mémorisé sur la fiche et repris au classeur.
+async function tournerVisuel(id, delta){
+  const it = cache.items.find(i=>i.id===id);
+  if(!it || GUEST) return;
+  it.rotationVisuel = (((+it.rotationVisuel||0) + delta) % 360 + 360) % 360;
+  const img = document.getElementById('detailMainImg');
+  if(img) img.dataset.rot = it.rotationVisuel;          // effet immédiat
+  try{ await dbPut('items', it); }
+  catch(e){ toast(T('Orientation non enregistrée : ','Orientation not saved: ') + (e.message||e), 'error'); }
+}
 function renderEphemereDetail(it, imgs, imgNames, authors, pushHistory){
   const type = it.typeDocument || (_lang==='en'?'Ephemera':'Éphémère');
   const norm = _normCat(type);
@@ -21256,13 +21284,18 @@ function renderEphemereDetail(it, imgs, imgNames, authors, pushHistory){
   const locId  = _eloc.id, locVal = _eloc.loc;
 
   // Visuel (réutilise le style .detail-cover ; cycle d'images si plusieurs)
-  const cover = `<div class="detail-cover">${locVal
+  const _rot = ((+it.rotationVisuel||0) % 360 + 360) % 360;
+  const cover = `<div class="detail-cover vis-tournable">${locVal
       ? `<button class="card-locate-btn${GUEST?" guest-hidden":""}" title="${glued?T(`Localiser l'album qui le contient`,`Locate the album holding it`):T(`Localiser sur l'étagère`,`Locate on shelf`)}" onclick="event.stopPropagation();locateOnShelf('${locId}')">📍</button>`
       : `<button class="card-locate-btn card-locate-empty${GUEST?" guest-hidden":""}" title="${T(`Aucune localisation — cliquer pour la définir`,`No location — click to set it`)}" onclick="event.stopPropagation();openItemForm('${it.id}')">📍</button>`}
     ${imgs[0]
-      ? `<img id="detailMainImg" src="${_safeUrl(imgs[0])}" data-imgs="${escapeHTML(JSON.stringify(imgs))}" data-idx="0"${diapoActif?` style="cursor:pointer" title="${_lang==='en'?'Open slideshow':'Ouvrir le diaporama'}" onclick="pcOpenLightbox(0)"`:imgs.length>1?` class="cycable" title="${_lang==='en'?'Click to cycle images':'Cliquer pour l\'image suivante'}" onclick="cycleDetailImg()"`:''}>`
+      ? `<img id="detailMainImg" src="${_safeUrl(imgs[0])}" data-imgs="${escapeHTML(JSON.stringify(imgs))}" data-idx="0" data-rot="${_rot}"${diapoActif?` style="cursor:pointer" title="${_lang==='en'?'Open slideshow':'Ouvrir le diaporama'}" onclick="pcOpenLightbox(0)"`:imgs.length>1?` class="cycable" title="${_lang==='en'?'Click to cycle images':'Cliquer pour l\'image suivante'}" onclick="cycleDetailImg()"`:''}>`
       : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:60px;color:var(--ink-soft)">🗂️</div>`}
     </div>
+    ${(imgs[0] && !GUEST) ? `<div class="vis-rotation">
+        <button type="button" class="ghost" onclick="tournerVisuel('${it.id}',-90)" title="${T('Tourner à gauche — mémorisé sur la fiche (classeur compris)','Rotate left — saved on the record (binder included)')}">↺</button>
+        <button type="button" class="ghost" onclick="tournerVisuel('${it.id}',90)" title="${T('Tourner à droite — mémorisé sur la fiche (classeur compris)','Rotate right — saved on the record (binder included)')}">↻</button>
+      </div>` : ''}
     ${imgs.length>1?`<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${imgs.map((s,i2)=>{const n=imgNames[i2]||"";const tl=n?escapeHTML(n):(_lang==='en'?`Visual ${i2+1}`:`Visuel ${i2+1}`);return`<div class="detail-thumb${i2===0?' active':''}" data-idx="${i2}" title="${tl}" style="width:60px;height:90px;border:1px solid var(--border);border-radius:4px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--bg-panel);cursor:pointer" onclick="${diapoActif?`pcOpenLightbox(${i2})`:`jumpDetailImg(${i2})`}"><img src="${_safeUrl(s)}" style="max-width:100%;max-height:100%;object-fit:contain;pointer-events:none"></div>`}).join("")}</div>`:""}`;
 
   // « Livré avec l'album » : lien cliquable si l'album source existe encore, sinon texte
@@ -28020,7 +28053,11 @@ function _classeurPages(pile){
       // Les visuels suivants ne sont pas feuilletés ; le bouton ▶ les rend
       // accessibles sans quitter le classeur.
       const diapo = (diaporamaAutorise(it) && imgs.length > 1) ? imgs.length : 0;
-      return [{type:'img', src:imgs[0], id:it.id, infos, cap:legende, diapo}];
+      // Taille réelle (champ Format, ex. « 15 × 10 cm ») et orientation mémorisée.
+      const d = parseDimensions(it.format);
+      const dim = (d && d.hauteur > 0 && d.largeur > 0) ? { h:d.hauteur, w:d.largeur } : null;
+      const rot = ((+it.rotationVisuel||0) % 360 + 360) % 360;
+      return [{type:'img', src:imgs[0], id:it.id, infos, cap:legende, diapo, dim, rot}];
     }
     return [{type:'empty', cap, id:it.id, infos}];
   };
@@ -28043,6 +28080,38 @@ function _classeurPages(pile){
   if(pages.length) pages.unshift({type:'cover', color: (pile && pile.color) || '#6d3c3c'});
   return pages;
 }
+// Visuel d'une page de classeur. Sans dimensions ni rotation : comme avant (l'image
+// remplit la page). Avec un Format : l'image prend sa taille réelle sur une page A4
+// (21 × 29,7 cm, plafonnée à la page). Avec une rotation : elle tourne d'un quart de tour.
+function _fbVisuel(pg){
+  const src = _safeUrl(pg.src);
+  const rot = pg.rot || 0, quart = rot === 90 || rot === 270;
+  if(!pg.dim && !rot) return `<img src="${src}" alt="">`;
+  const cls = 'fb-echelle' + (quart ? ' fb-quart' : rot === 180 ? ' fb-demi' : '') + (pg.dim ? '' : ' fb-plein');
+  let style = quart ? `--fb-rot:${rot === 90 ? 90 : -90}deg;` : '';
+  let data = '';
+  if(pg.dim){
+    // Le Format donne la taille ; le sens (portrait ou paysage) est celui de l'image une
+    // fois tournée — on ne sait jamais dans quel ordre les deux côtés ont été saisis.
+    // Valeur provisoire (sens saisi), corrigée par _fbAjuster dès que l'image est chargée.
+    const lg = Math.max(pg.dim.h, pg.dim.w), ct = Math.min(pg.dim.h, pg.dim.w);
+    style += `width:calc(var(--fb-cm, 20px) * ${pg.dim.w});aspect-ratio:${pg.dim.w}/${pg.dim.h};`;
+    data = ` data-long="${lg}" data-court="${ct}" data-quart="${quart?1:0}"`;
+  }
+  return `<div class="${cls}" style="${style}"${data} title="${pg.dim ? escapeHTML(T(`Taille réelle : ${pg.dim.h} × ${pg.dim.w} cm`, `Actual size: ${pg.dim.h} × ${pg.dim.w} cm`)) : ''}"><img src="${src}" alt=""${pg.dim ? ' onload="_fbAjuster(this)"' : ''}></div>`;
+}
+// Oriente la boîte « taille réelle » comme l'image affichée (tournée le cas échéant).
+function _fbAjuster(img){
+  const box = img.parentElement;
+  const lg = +box.dataset.long, ct = +box.dataset.court;
+  if(!lg || !img.naturalWidth) return;
+  let nw = img.naturalWidth, nh = img.naturalHeight;
+  if(box.dataset.quart === '1') [nw, nh] = [nh, nw];
+  const paysage = nw > nh;
+  const w = paysage ? lg : ct, h = paysage ? ct : lg;
+  box.style.width = `calc(var(--fb-cm, 20px) * ${w})`;
+  box.style.aspectRatio = `${w}/${h}`;
+}
 function _fbPageInner(pg){
   if(!pg) return `<div class="fb-imgwrap fb-blank"></div>`;
   if(pg.type==='cover') return `<div class="fb-imgwrap fb-cover" style="background:${pg.color||'#6d3c3c'}"></div>`;
@@ -28055,7 +28124,7 @@ function _fbPageInner(pg){
   // Les marges de la page restent réservées au feuilletage (voir le rappel en bas de liseuse).
   const oc = pg.id ? ' fb-open' : '';
   const oa = pg.id ? ` title="${T('Voir la fiche','View the record')}" onclick="_fbOpenFiche(event,'${pg.id}')"` : '';
-  if(pg.type==='img')    return `${edit}<div class="fb-imgwrap${oc}"${oa}>${pg.infos?`<div class="fb-info-tip">${escapeHTML(pg.infos)}</div>`:''}<img src="${_safeUrl(pg.src)}" alt=""></div><div class="fb-cap">${pg.cap}</div>`;
+  if(pg.type==='img')    return `${edit}<div class="fb-imgwrap${oc}"${oa}>${pg.infos?`<div class="fb-info-tip">${escapeHTML(pg.infos)}</div>`:''}${_fbVisuel(pg)}</div><div class="fb-cap">${pg.cap}</div>`;
   if(pg.type==='locked') return `${edit}<div class="fb-empty${oc}"${oa}><div class="fb-emoji">🔒</div><div>${T("Contenu protégé","Protected content")}</div></div><div class="fb-cap">${pg.cap}</div>`;
   return `${edit}<div class="fb-empty${oc}"${oa}>${pg.infos?`<div class="fb-info-tip">${escapeHTML(pg.infos)}</div>`:''}<div class="fb-emoji">🖼️</div><div>${T("Pas d'image","No image")}</div></div><div class="fb-cap">${pg.cap}</div>`;
 }
@@ -28159,7 +28228,7 @@ function openClasseurReader(pileId, focusItemId=null){
         <button class="fb-jump" id="fbFirst" title="${T(`Première page (Début)`,`First page (Home)`)}">⏮</button>
         <button class="fb-arrow" id="fbPrev" title="${T(`Précédent`,`Previous`)}">‹</button>
       </div>
-      <div class="fb-book" id="fbBook" style="width:${W*2}px;height:${H}px"></div>
+      <div class="fb-book" id="fbBook" style="width:${W*2}px;height:${H}px;--fb-cm:${(W/21).toFixed(3)}px"></div>
       <div class="fb-nav">
         <button class="fb-arrow" id="fbNext" title="${T(`Suivant`,`Next`)}">›</button>
         <button class="fb-jump" id="fbLast" title="${T(`Dernière page (Fin)`,`Last page (End)`)}">⏭</button>
