@@ -49,6 +49,17 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     --radius:8px;
   }
   /* ───────── Thème clair ───────── */
+  /* ── Bascule de thème : dévoilement circulaire à bord doux ── */
+  @property --vt-rayon { syntax:'<length>'; inherits:false; initial-value:0px; }
+  html.vt-theme::view-transition-old(root),
+  html.vt-theme::view-transition-new(root){ animation:none; mix-blend-mode:normal; }
+  html.vt-theme::view-transition-new(root){
+    --vt-frange: 70px;
+    -webkit-mask-image: radial-gradient(circle at var(--vt-x) var(--vt-y), #000 calc(var(--vt-rayon) - var(--vt-frange)), transparent var(--vt-rayon));
+            mask-image: radial-gradient(circle at var(--vt-x) var(--vt-y), #000 calc(var(--vt-rayon) - var(--vt-frange)), transparent var(--vt-rayon));
+    animation: vt-cercle 650ms cubic-bezier(.55,0,.35,1) both;
+  }
+  @keyframes vt-cercle { from{ --vt-rayon:0px } to{ --vt-rayon:var(--vt-r) } }
   body.theme-light{
     --bg:#f3efe6;
     --bg-alt:#ffffff;
@@ -10695,7 +10706,7 @@ function showLoginScreen__cloud(){
    déclencheur de inscriptions-invitations-supabase.sql) : la page ne fait que guider. */
 const CONDITIONS_VERSION = 'test-2026-11';
 // Adresse de contact citée dans les conditions. Vide : « la personne qui vous a invité ».
-const CONTACT_CONDITIONS = '';
+const CONTACT_CONDITIONS = 'contact@collecmania.fr';
 const _PANNEAUX_CONNEXION = ['loginFields','setupFields','forgotFields','inscriptionFields','attenteFields','oubliFields','nouveauMdpFields'];
 const _ERREURS_CONNEXION = ['loginError','setupError','forgotError','inscriptionError','attenteError','oubliError','nouveauMdpError'];
 
@@ -28928,7 +28939,23 @@ function applyTheme(theme){
   majMenuCompte();
 }
 function setTheme(theme){ localStorage.setItem('bdapp_theme', theme); applyTheme(theme); _noterPreferenceCompte('theme', theme); }
-function toggleTheme(){ setTheme(document.body.classList.contains('theme-light') ? 'dark' : 'light'); }
+// Bascule clair/sombre : le nouveau thème se dévoile en cercle à bord doux,
+// depuis le point cliqué (View Transitions API). Repli instantané sinon.
+let _dernierClic = null;
+document.addEventListener('pointerdown', e => { _dernierClic = {x:e.clientX, y:e.clientY}; }, true);
+function toggleTheme(){
+  const cible = document.body.classList.contains('theme-light') ? 'dark' : 'light';
+  const reduit = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!document.startViewTransition || reduit){ setTheme(cible); return; }
+  const w = innerWidth, h = innerHeight;
+  const x = _dernierClic ? _dernierClic.x : w - 40, y = _dernierClic ? _dernierClic.y : 40;
+  const rayon = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 80; // +80 : la frange floue sort de l'écran
+  const r = document.documentElement.style;
+  r.setProperty('--vt-x', x + 'px'); r.setProperty('--vt-y', y + 'px'); r.setProperty('--vt-r', rayon + 'px');
+  document.documentElement.classList.add('vt-theme');
+  const t = document.startViewTransition(() => setTheme(cible));
+  t.finished.finally(() => document.documentElement.classList.remove('vt-theme'));
+}
 
 // En-tête collant : propage la hauteur réelle de <header> à --header-h
 // (utilisée par la barre d'outils sticky), et la maintient à jour.
