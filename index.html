@@ -112,13 +112,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           #000 calc(var(--vt-rayon) - var(--vt-frange)), transparent var(--vt-rayon));
       -webkit-mask-image: var(--vt-masque);
       mask-image: var(--vt-masque);
-      animation: vt-cercle 1500ms cubic-bezier(.16, .85, .3, 1) both;
+      /* Calage sur le bump : le cercle part au pic du bump (150 ms).
+         Variante « tout finit ensemble » : départ 0ms et durée 900ms. */
+      animation: vt-cercle 1500ms cubic-bezier(.16, .85, .3, 1) 150ms both;
       /* départ rapide, fin lente */
     }
 
     html.vt-theme::view-transition-image-pair(root) {
       transform-origin: var(--vt-x) var(--vt-y);
-      animation: vt-vibre 1800ms both;
+      animation: vt-bump 900ms both;
     }
 
     @keyframes vt-cercle {
@@ -131,22 +133,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       }
     }
 
-    /* Un seul rebond : montée brève qui accélère jusqu'au pic, puis longue
-     redescente douce (toujours ≥ 1, donc aucun bord vide n'apparaît). */
-    @keyframes vt-vibre {
-      0% {
-        transform: scale(1);
-        animation-timing-function: cubic-bezier(.5, 0, .9, .5);
-      }
-
-      10% {
-        transform: scale(1.01);
-        animation-timing-function: cubic-bezier(.1, .55, .25, 1);
-      }
-
-      100% {
-        transform: scale(1);
-      }
+    /* « Bump » calqué sur la vidéo de référence : attaque brutale (moitié de
+       l'amplitude en une image), pic à ~150 ms — la page gonfle depuis le clic,
+       s'éclaircit et floute légèrement — puis long retour doux. Toujours ≥ 1. */
+    @keyframes vt-bump {
+      0%   { transform: scale(1);     filter: brightness(1)    blur(0);     animation-timing-function: steps(1, end); }
+      2%   { transform: scale(1.005); filter: brightness(1.08) blur(.6px);  animation-timing-function: cubic-bezier(.3, .6, .4, 1); }
+      17%  { transform: scale(1.01);  filter: brightness(1.18) blur(1.2px); animation-timing-function: cubic-bezier(.25, .1, .25, 1); }
+      100% { transform: scale(1);     filter: brightness(1)    blur(0); }
     }
 
     body.theme-light {
