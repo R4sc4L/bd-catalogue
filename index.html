@@ -25524,12 +25524,12 @@ ${nom ? '\n' + nom : ''}`)
             const fx = x - x0, fy = y - y0;
             const p00 = (y0 * sw + x0) * 4, p10 = (y0 * sw + x1) * 4;
             const p01 = (y1 * sw + x0) * 4, p11 = (y1 * sw + x1) * 4;
-            for (let k = 0; k < 3; k++) {
+            // k < 4 : la transparence suit le redressement (pin's détourés).
+            for (let k = 0; k < 4; k++) {
               const haut = sd[p00 + k] + (sd[p10 + k] - sd[p00 + k]) * fx;
               const bas = sd[p01 + k] + (sd[p11 + k] - sd[p01 + k]) * fx;
               od[i + k] = haut + (bas - haut) * fy;
             }
-            od[i + 3] = 255;
           }
         }
         octx.putImageData(out, 0, 0);
@@ -26312,7 +26312,22 @@ ${nom ? '\n' + nom : ''}`)
           c.getContext('2d').drawImage(toile, 0, 0, w, h);
           toile = c;
         }
-        return toile.toDataURL('image/jpeg', 0.85);
+        // Le JPEG ne connaît pas la transparence : il la remplirait de noir.
+        return _toileATransparence(toile) ? toile.toDataURL('image/png') : toile.toDataURL('image/jpeg', 0.85);
+      }
+      // Vrai si au moins un pixel est (partiellement) transparent. Sondage sur une
+      // réduction : rapide même pour une image de 2400 px.
+      function _toileATransparence(toile) {
+        try {
+          const k = Math.min(1, 256 / Math.max(toile.width, toile.height));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(toile.width * k)); c.height = Math.max(1, Math.round(toile.height * k));
+          const x = c.getContext('2d', { willReadFrequently: true });
+          x.drawImage(toile, 0, 0, c.width, c.height);
+          const d = x.getImageData(0, 0, c.width, c.height).data;
+          for (let p = 3; p < d.length; p += 4) if (d[p] < 250) return true;
+        } catch (e) { }
+        return false;
       }
 
 
@@ -28696,7 +28711,9 @@ ${nom ? '\n' + nom : ''}`)
             if (w > MAX || h > MAX) { if (w > h) { h = Math.round(h * MAX / w); w = MAX; } else { w = Math.round(w * MAX / h); h = MAX; } }
             canvas.width = w; canvas.height = h;
             canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-            const data = canvas.toDataURL("image/jpeg", 0.85);
+            // Un PNG/WebP détouré (pin's) garde sa transparence ; le reste passe en JPEG.
+            const data = (/^image\/(png|webp|gif)$/i.test(file.type) && _toileATransparence(canvas))
+              ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", 0.85);
             if (type === "item") { _recevoirImageItem({ data, name: nameNoExt }); }
             else if (type === "wish") { currentWishImage = data; renderImagePreview("wish"); }
             else { currentAuthorImage = data; renderImagePreview("author"); }
