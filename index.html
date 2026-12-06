@@ -1343,6 +1343,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       position: relative
     }
 
+    /* Pin's : photos détourées sur fond noir → toute la zone image en noir,
+       pour que la photo s'y fonde et que les vignettes soient homogènes. */
+    .card-img.card-img-pin {
+      background: #000;
+    }
+
+    .card-img.card-img-pin img {
+      box-shadow: none;
+    }
+
     .card-img img {
       max-width: 100%;
       max-height: 100%;
@@ -31136,7 +31146,7 @@ ${nom ? '\n' + nom : ''}`)
           return `<div class="card wish-item" role="button" tabindex="0" aria-label="${escapeHTML(i.titre || T('Sans titre', 'Untitled'))}" style="position:relative" onclick="openWishForm('${i.id}')">
       <button class="card-edit-btn" title="${T(`Ajouter à ma collection`, `Add to my collection`)}" onclick="event.stopPropagation();acquireWish('${i.id}')">➕</button>
       <div style="position:absolute;top:8px;left:8px;z-index:2"><span class="badge-wish">${prioLabel} ${T("Souhaité", "Wished")}</span></div>
-      <div class="card-img">${i.images?.[0] ? `<img src="${_safeUrl(i.images[0])}">` : '<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:40px">🎯</div>'}</div>
+      <div class="card-img${(i.collectionType || 'bd') === 'pins' ? ' card-img-pin' : ''}">${i.images?.[0] ? `<img src="${_safeUrl(i.images[0])}">` : '<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:40px">🎯</div>'}</div>
       <div class="card-body">
         <div class="card-title">${escapeHTML(i.titre || T("Sans titre", "Untitled"))}</div>
         ${compact ? "" : ` <div class="card-sub">${escapeHTML(i._wishAuteurs || "—")}</div>`}
@@ -31205,7 +31215,7 @@ ${nom ? '\n' + nom : ''}`)
         const _mCollIt = isAllCollection() ? moduleById(i.collectionType || 'bd') : null;
         return `<div class="card${selClass}${_mCollIt ? ' card-coll' : ''}" role="button" tabindex="0" aria-label="${escapeHTML(i.titre || T('Sans titre', 'Untitled'))}" style="position:relative${_mCollIt ? `;${_teinteCollection(_mCollIt)}` : ''}" ${isCoverLocked ? adultClickHandler : clickHandler} oncontextmenu="showCardContextMenu(event,'${i.id}')">
     ${locateBtn}
-    <div class="card-img${isCoverLocked ? ' card-img-adult' : ''}">
+    <div class="card-img${isPins ? ' card-img-pin' : ''}${isCoverLocked ? ' card-img-adult' : ''}">
       ${i.images?.[0] ? `<img src="${_safeUrl(i.images[0])}">` : (isPins ? iconeColl(moduleById('pins')) : (archetypeForItem(i).id === 'disque' ? "💿" : archetypeForItem(i).id === 'video' ? "🎬" : "📖"))}
       ${isCoverLocked ? `<div class="adult-overlay"><span class="adult-lock-icon">🔒</span><span class="adult-badge">🔞 ADULTE</span></div>` : ""}
       ${selCb}
@@ -33676,7 +33686,7 @@ ${nom ? '\n' + nom : ''}`)
           const role = (i.auteurs || []).find(au => au.auteurId === id)?.role || "";
           return `<div class="card" role="button" tabindex="0" aria-label="${escapeHTML(i.titre || '')}" style="position:relative" onclick="renderItemDetail('${i.id}')">
               ${(i.editionOriginale || i.signe || i.dedicaceSignature || i.dedicaceCheck || i.dedicaceDessin || i.dedicaceTampon) ? `<div style="position:absolute;top:8px;left:8px;display:flex;gap:4px;flex-wrap:wrap;z-index:2">${i.editionOriginale ? '<span class="badge-eo">EO</span>' : ""}${i.signe ? `<span class="badge-signed">${T('Signé', 'Signed')}</span>` : ""}${(i.dedicaceSignature || i.dedicaceCheck) ? `<span class="badge-signed">${T('Dédicace sig.', 'Dedication sig.')}</span>` : ""}${i.dedicaceDessin ? `<span class="badge-signed">${T('Dédicace dessin', 'Dedication drawing')}</span>` : ""}</div>` : ""}
-              <div class="card-img">${i.images?.[0] ? `<img src="${_safeUrl(i.images[0])}">` : "📖"}</div>
+              <div class="card-img${(i.collectionType || 'bd') === 'pins' ? ' card-img-pin' : ''}">${i.images?.[0] ? `<img src="${_safeUrl(i.images[0])}">` : "📖"}</div>
               <div class="card-body">
                 <div class="card-title">${escapeHTML(i.titre || "")}</div>
                 <div class="card-sub">${escapeHTML(i.editeur || "")} ${i.anneeEdition || ""}</div>
