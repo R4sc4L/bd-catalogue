@@ -1343,10 +1343,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       position: relative
     }
 
-    /* Pin's : photos détourées sur fond noir → toute la zone image en noir,
-       pour que la photo s'y fonde et que les vignettes soient homogènes. */
+    /* Pin's : toute la zone image prend une couleur unie (noir en thème sombre,
+       clair en thème clair), visible derrière les PNG transparents. */
     .card-img.card-img-pin {
-      background: #000;
+      background: var(--fond-pin, #000);
+    }
+
+    /* Thème clair : fond clair derrière les PNG transparents (réglable ici). */
+    body.theme-light .card-img.card-img-pin {
+      --fond-pin: #f1eee8;
     }
 
     .card-img.card-img-pin img {
