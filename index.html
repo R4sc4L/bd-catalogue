@@ -112,15 +112,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           #000 calc(var(--vt-rayon) - var(--vt-frange)), transparent var(--vt-rayon));
       -webkit-mask-image: var(--vt-masque);
       mask-image: var(--vt-masque);
-      /* Calage sur le bump : le cercle part au pic du bump (150 ms).
-         Variante « tout finit ensemble » : départ 0ms et durée 900ms. */
-      animation: vt-cercle 1500ms cubic-bezier(.16, .85, .3, 1) 150ms both;
+      /* Le cercle part tout de suite ; le bump arrive quand le cercle couvre
+         environ la moitié de l'écran (≈ 20 % de sa durée : 180ms pour 900ms). */
+      animation: vt-cercle 900ms cubic-bezier(.16, .85, .3, 1) 0ms both;
       /* départ rapide, fin lente */
     }
 
     html.vt-theme::view-transition-image-pair(root) {
       transform-origin: var(--vt-x) var(--vt-y);
-      animation: vt-bump 900ms both;
+      /* Bump à 180ms : le cercle couvre alors environ la moitié de l'écran. */
+      animation: vt-bump 900ms 180ms both;
     }
 
     @keyframes vt-cercle {
