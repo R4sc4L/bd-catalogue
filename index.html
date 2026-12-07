@@ -24066,11 +24066,14 @@ ${nom ? '\n' + nom : ''}`)
         // dessinateur de bande dessinée pour un disque n'aurait aucun sens.
         const _refs = authorsReferencedInActiveCollection();
         let auths = cache.authors.filter(a => _auteurProposable(a, _refs) || String(a.id) === String(selectedId));
-        if (applyFilter && _authorsCollectedOnly) auths = auths.filter(a => a.estCollectionne || String(a.id) === String(selectedId));
+        // Fiche pin's : la liste des artistes du motif est courte et cloisonnée —
+        // on les propose tous, sans filtre « collectionnés ».
+        const filtrer = applyFilter && _authorsCollectedOnly && !_ficheEstPin;
+        if (filtrer) auths = auths.filter(a => a.estCollectionne || String(a.id) === String(selectedId));
         // Classement alphabétique par NOM DE FAMILLE (pseudonyme s'il en tient lieu),
         // et affichage « Nom, Prénom » pour que l'ordre soit lisible d'un coup d'œil.
         auths.sort((a, b) => authorSortKey(a).localeCompare(authorSortKey(b), 'fr'));
-        const showStars = !(applyFilter && _authorsCollectedOnly);
+        const showStars = !filtrer && !_ficheEstPin;
         return auths.map(a => `<option value="${a.id}" ${String(a.id) === String(selectedId) ? "selected" : ""}>${escapeHTML(authorDisplaySurnameFirst(a))}${(a.estCollectionne && showStars) ? ' ⭐' : ''}</option>`).join("");
       }
       // Entêtes communes à tous les menus d'auteur (création + bascule de portée)
@@ -24082,7 +24085,9 @@ ${nom ? '\n' + nom : ''}`)
     <option value="__new__">${T("+ Créer un artiste du motif", "+ Create a pin design artist")}</option>`
           : `<option value="">${T("— Choisir un auteur —", "— Choose an author —")}</option>
     <option value="__new__">${T("+ Créer un nouvel auteur", "+ Create a new author")}</option>`)
-          + (_authorsCollectedOnly
+          // Pas de bascule collectionnés ⇄ tous sur une fiche pin's : tout y est déjà.
+          + (_ficheEstPin ? ''
+            : _authorsCollectedOnly
             ? `<option value="__all__">${T(`👥 Tous les auteurs (${nTot})`, `👥 All authors (${nTot})`)}</option>`
             : `<option value="__collected__">${T("⭐ Revenir aux collectionnés", "⭐ Back to collected")}</option>`);
       }
