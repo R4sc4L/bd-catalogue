@@ -13174,6 +13174,10 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
           <div class="field adv-filter"><label data-en="Location">Localisation</label><select id="filterLocation">
               <option value="">Toutes</option>
             </select></div>
+          <div class="field" id="filterFieldPinsTheme" style="display:none"><label data-en="Theme">Thème</label><select
+              id="filterPinsTheme">
+              <option value="">Tous</option>
+            </select></div>
           <div class="field adv-filter" style="display:flex;align-items:center;height:38px;align-self:end">
             <div class="checkbox-row" style="align-items:center"><input type="checkbox" id="filterCollected"><label
                 for="filterCollected"
@@ -29488,10 +29492,24 @@ ${nom ? '\n' + nom : ''}`)
         // Masquer / adapter les filtres selon la collection active
         const isPins = _activeCollection === 'pins';
         // Filtres BD-seulement
-        ['filterFieldSigned', 'filterFieldDedicaceSig', 'filterFieldDedicaceDes', 'filterFieldFirstEdition', 'filterFieldAuthor'].forEach(id => {
+        ['filterFieldSigned', 'filterFieldDedicaceSig', 'filterFieldDedicaceDes', 'filterFieldFirstEdition', 'filterFieldAuthor', 'filterFieldLu', 'filterFieldPrete'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.style.display = isPins ? 'none' : '';
         });
+        // Pin's : un filtre « Thème » alimenté par les thèmes saisis sur les fiches.
+        const champTheme = document.getElementById('filterFieldPinsTheme');
+        if (champTheme) champTheme.style.display = isPins ? '' : 'none';
+        const themeSel = document.getElementById('filterPinsTheme');
+        if (themeSel) {
+          const themes = new Map();
+          if (isPins) cache.items.filter(i => itemInActiveCollection(i)).forEach(i => {
+            const v = String(i.pinsTheme || '').trim(); if (v && !themes.has(v.toLowerCase())) themes.set(v.toLowerCase(), v);
+          });
+          themeSel.innerHTML = `<option value="">${T('Tous', 'All')}</option>`
+            + [...themes.values()].sort((a, b) => a.localeCompare(b, 'fr')).map(v => `<option value="${escapeHTML(v)}">${escapeHTML(v)}</option>`).join('');
+          themeSel.value = '';
+        }
+        if (isPins) { const l = document.getElementById('filterLu'), pr = document.getElementById('filterPrete'); if (l) l.value = ''; if (pr) pr.value = ''; }
         // Filtre de consultation : « Lu / Lus / Non lus » en BD, « Écouté / Écoutés /
         // Non écoutés » dans la CDthèque. La valeur stockée ('', 'true', 'false') ne change pas.
         const ts = termesSuivi();
@@ -29503,9 +29521,9 @@ ${nom ? '\n' + nom : ''}`)
           if (opts[1]) opts[1].textContent = T(ts.ouiPl.fr, ts.ouiPl.en);
           if (opts[2]) opts[2].textContent = T(ts.nonPl.fr, ts.nonPl.en);
         }
-        // Label "Catégorie" → "Thème" pour les pin's
+        // Les catégories des pin's sont bien des catégories ; le thème a son propre filtre.
         const catLabel = document.getElementById('filterCategoryLabel');
-        if (catLabel) catLabel.textContent = isPins ? T('Thème', 'Theme') : T('Catégorie', 'Category');
+        if (catLabel) catLabel.textContent = T('Catégorie', 'Category');
 
         // Populate filter selects — save then restore selected values
         const catSel = document.getElementById("filterCategory");
@@ -30938,10 +30956,11 @@ ${nom ? '\n' + nom : ''}`)
         const genre = document.getElementById("filterGenre")?.value || "";
         const style = document.getElementById("filterStyle")?.value || "";
         const filterCollected = document.getElementById("filterCollected").checked;
+        const pinsTheme = _activeCollection === 'pins' ? (document.getElementById("filterPinsTheme")?.value || "") : "";
         const sort = document.getElementById("sortBy").value;
         // Souhaités : dans la collection BD si l'option est activée, MAIS jamais dès qu'une recherche/un filtre est actif
         const _showWish = localStorage.getItem('bd_show_wish_in_coll') === '1';
-        const anyFilterActive = !!(search || cat || auth || pub || yFrom || yTo || cond || signed || dedicaceSig || dedicaceDes || firstEd || location || genre || style || filterCollected);
+        const anyFilterActive = !!(search || cat || auth || pub || yFrom || yTo || cond || signed || dedicaceSig || dedicaceDes || firstEd || location || genre || style || filterCollected || pinsTheme);
         const wishForColl = (_activeCollection === 'bd' && _showWish && !anyFilterActive) ? wishItems : [];
         let list = [...cache.items.filter(i => itemInActiveCollection(i)), ...wishForColl];
 
@@ -30972,6 +30991,7 @@ ${nom ? '\n' + nom : ''}`)
           list = list.filter(i => !i._isWish && stylesDeItem(i).some(v => v.toLowerCase() === st));
         }
         if (filterCollected) list = list.filter(i => !i._isWish && (i.auteurs || []).some(a => { const auth = authorById(a.auteurId); return auth?.estCollectionne; }));
+        if (pinsTheme) { const t = pinsTheme.toLowerCase(); list = list.filter(i => !i._isWish && String(i.pinsTheme || '').trim().toLowerCase() === t); }
         if (search) {
           const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
           const tokens = norm(search).split(/\s+/).filter(Boolean);   // recherche par mots (ET)
@@ -31285,7 +31305,7 @@ ${nom ? '\n' + nom : ''}`)
   </div>`;
       }
 
-      ["filterCategory", "filterAuthor", "filterPublisher", "filterYearFrom", "filterYearTo", "filterCondition", "filterSigned", "filterDedicaceSignature", "filterDedicaceDessin", "filterFirstEdition", "filterLu", "filterPrete", "filterCollected", "filterGenre", "filterStyle", "sortBy"].forEach(id => {
+      ["filterCategory", "filterAuthor", "filterPublisher", "filterYearFrom", "filterYearTo", "filterCondition", "filterSigned", "filterDedicaceSignature", "filterDedicaceDessin", "filterFirstEdition", "filterLu", "filterPrete", "filterCollected", "filterGenre", "filterStyle", "filterPinsTheme", "sortBy"].forEach(id => {
         document.getElementById(id).addEventListener("change", () => {
           // Changer de genre restreint les styles proposés : on refait la liste avant
           // de filtrer, sinon un style d'un autre genre resterait sélectionné.
@@ -31337,7 +31357,7 @@ ${nom ? '\n' + nom : ''}`)
       }
 
       function resetFilters() {
-        ["filterCategory", "filterAuthor", "filterPublisher", "filterYearFrom", "filterYearTo", "filterCondition", "filterSigned", "filterDedicaceSignature", "filterDedicaceDessin", "filterFirstEdition", "filterLu", "filterPrete", "filterSearch", "filterLocation", "filterGenre", "filterStyle"].forEach(id => {
+        ["filterCategory", "filterAuthor", "filterPublisher", "filterYearFrom", "filterYearTo", "filterCondition", "filterSigned", "filterDedicaceSignature", "filterDedicaceDessin", "filterFirstEdition", "filterLu", "filterPrete", "filterSearch", "filterLocation", "filterGenre", "filterStyle", "filterPinsTheme"].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.value = "";
         });
@@ -31456,6 +31476,18 @@ ${nom ? '\n' + nom : ''}`)
         ])].sort((a, b) => a.localeCompare(b, "fr"));
         roleSel.innerHTML = '<option value="">Tous</option>' + rolesUsed.map(r => `<option>${escapeHTML(r)}</option>`).join("");
 
+        // Éditeurs de pin's : ni rôle, ni statut « collectionné » — on retire le filtre
+        // Rôle, la bascule collectionnés ⇄ tous et le tri « collectionnés en premier ».
+        const _pinsEd = _activeCollection === 'pins';
+        if (roleSel.parentElement) roleSel.parentElement.style.display = _pinsEd ? 'none' : '';
+        if (_pinsEd) roleSel.value = '';
+        const scopeBtn = document.getElementById('authorsScopeBtn');
+        if (scopeBtn?.parentElement) scopeBtn.parentElement.style.display = _pinsEd ? 'none' : '';
+        const optColl = triSel && [...triSel.options].find(o => o.value === 'collected_first');
+        if (optColl) { optColl.hidden = _pinsEd; optColl.disabled = _pinsEd; }
+        if (_pinsEd && triSel && triSel.value === 'collected_first') triSel.value = 'nom';
+        if (!_pinsEd && triSel && !triSel.value) triSel.value = 'collected_first';
+
         applyAuthorFilters();
       }
 
@@ -31477,7 +31509,9 @@ ${nom ? '\n' + nom : ''}`)
         const n = document.getElementById("authorNationality").value;
         const role = document.getElementById("authorRole").value;
         const sort = document.getElementById("authorSort").value;
-        const filterCollectedOnly = !_authorsViewAll;   // par défaut : uniquement les collectionnés
+        // Par défaut : uniquement les collectionnés. Les éditeurs de pin's ne se
+        // « collectionnent » pas : on les montre tous.
+        const filterCollectedOnly = !_authorsViewAll && _activeCollection !== 'pins';
         // Un groupe se retrouve aussi par le nom d'un de ses membres : c'est souvent
         // par le musicien que l'on se souvient de la formation.
         if (s) list = list.filter(a => [a.nom, a.prenom, a.pseudonyme, a.bio, a.notes,
