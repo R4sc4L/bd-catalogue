@@ -29183,11 +29183,28 @@ ${nom ? '\n' + nom : ''}`)
         const totalValue = collItems.reduce((s, i) => s + (i.cote || i.prixAchat || 0), 0);
         const categoriesUsed = new Set(collItems.map(i => i.categorie).filter(Boolean)).size;
         const masquees = new Set((moduleById(_activeCollection)?.dashboard?.statsMasquees) || []);
+        // Pin's : artistes du motif et éditeurs sont deux métiers distincts, comptés
+        // séparément. Éditions limitées et signatures n'y ont pas de sens.
+        if (isPins) {
+          const _ficheAut = cache.authors.filter(a => authorInActiveCollection(a, _refs));
+          const nArtistes = _ficheAut.filter(a => estArtistePin(a)).length;
+          const _norm = v => String(v || '').trim().toLowerCase();
+          const editeurs = new Set([
+            ..._ficheAut.filter(a => !estArtistePin(a)).map(a => _norm(authorDisplay(a))),
+            ...collItems.map(i => _norm(i.pinsMarque || i.editeur))
+          ].filter(Boolean));
+          masquees.add('auteurs'); masquees.add('eo'); masquees.add('signes');
+          var _tuilesPins = [
+            { cle: 'artistes', num: nArtistes, lbl: T("Artistes", "Artists") },
+            { cle: 'editeurs', num: editeurs.size, lbl: T("Éditeurs", "Publishers") }
+          ];
+        }
         const html = [
           { cle: 'items', num: totalItems, lbl: isPins ? T("Pin's", "Pins") : T("Œuvres", "Works") },
           { cle: 'auteurs', num: totalAuthors, lbl: T(`${libelleCreateurs()} / Créateurs`, `${libelleCreateurs()} / Creators`) },
           { cle: 'eo', num: eoCount, lbl: isPins ? T("Éditions limitées", "Limited editions") : T("Éditions originales", "First editions") },
           { cle: 'signes', num: signedCount, lbl: T("Signés / Dédicacés", "Signed / Dedicated") },
+          ...(isPins ? _tuilesPins : []),
           { cle: 'cats', num: categoriesUsed + "/" + activeCategories().length, lbl: T("Catégories", "Categories") },
           { cle: 'valeur', num: totalValue.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }), lbl: T("Valeur estimée", "Estimated value") }
         ].filter(s => !masquees.has(s.cle))
