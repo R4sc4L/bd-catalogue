@@ -7278,6 +7278,20 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       background: transparent
     }
 
+    /* Fiche d'un pin's : même fond uni que sa vignette (noir en sombre, clair en
+       clair) et pas d'ombre rectangulaire autour d'un visuel détouré. */
+    .detail-cover.detail-cover-pin {
+      background: var(--fond-pin, #000);
+    }
+
+    body.theme-light .detail-cover.detail-cover-pin {
+      --fond-pin: #f1eee8;
+    }
+
+    .detail-cover.detail-cover-pin img {
+      box-shadow: none;
+    }
+
     .detail-cover img.cycable {
       cursor: pointer;
       transition: opacity .15s
@@ -33460,7 +33474,7 @@ ${nom ? '\n' + nom : ''}`)
         const detailHeader = `
     <div class="detail-header">
       <div>
-        <div class="detail-cover">${it.localisation
+        <div class="detail-cover${(it.collectionType || 'bd') === 'pins' ? ' detail-cover-pin' : ''}">${it.localisation
             ? `<button class="card-locate-btn${GUEST ? " guest-hidden" : ""}" title="${T(`Localiser sur l'étagère`, `Locate on shelf`)} « ${escapeHTML(friendlyLocation(it.localisation))} »" onclick="event.stopPropagation();locateOnShelf('${it.id}')">📍</button>`
             : `<button class="card-locate-btn card-locate-empty${GUEST ? " guest-hidden" : ""}" title="${T(`Aucune localisation — cliquer pour la définir`, `No location — click to set it`)}" onclick="event.stopPropagation();openItemForm('${it.id}')">📍</button>`
           }${imgs[0]
