@@ -25547,10 +25547,13 @@ ${nom ? '\n' + nom : ''}`)
         for (let v = 0; v < hauteur; v++) {
           for (let u = 0; u < largeur; u++) {
             const w = g * u + h * v + 1;
-            const x = (a * u + b * v + c) / w;
-            const y = (d * u + e * v + f) / w;
+            let x = (a * u + b * v + c) / w;
+            let y = (d * u + e * v + f) / w;
             const i = (v * largeur + u) * 4;
-            if (x < 0 || y < 0 || x > sw - 1 || y > sh - 1) { od[i + 3] = 255; continue; }
+            // Hors de l'image de plus d'un pixel : noir opaque, comme avant. À moins
+            // d'un pixel (cadre posé pile sur le bord), on lit le pixel du bord.
+            if (x < -1 || y < -1 || x > sw || y > sh) { od[i + 3] = 255; continue; }
+            x = Math.max(0, Math.min(sw - 1, x)); y = Math.max(0, Math.min(sh - 1, y));
             const x0 = x | 0, y0 = y | 0;
             const x1 = Math.min(x0 + 1, sw - 1), y1 = Math.min(y0 + 1, sh - 1);
             const fx = x - x0, fy = y - y0;
@@ -26725,7 +26728,7 @@ ${nom ? '\n' + nom : ''}`)
           boutons, onFin: opts.onFin || (() => { }), occupe: false
         };
         // Un fichier importé est en général déjà cadré : on part de l'image entière,
-        // légèrement rentrée pour que les poignées se voient. Le portrait 2:3 reste
+        // sans marge — une marge rognait l'image à chaque validation. Le portrait 2:3 reste
         // à un clic pour une photo de téléphone.
         _eiCadre('entier', true);
         if (recette && recette.quad) _eiState.quad = recette.quad.map(pt => [...pt]);
@@ -26793,10 +26796,8 @@ ${nom ? '\n' + nom : ''}`)
         const st = _eiState; if (!st) return;
         const L = st.source.width, H = st.source.height;
         if (mode === 'portrait') st.quad = _quadDepart(L, H);
-        else {
-          const m = Math.round(Math.min(L, H) * 0.03);
-          st.quad = [[m, m], [L - m, m], [L - m, H - m], [m, H - m]];
-        }
+        // « Image entière » : le cadre épouse exactement les bords, sans marge.
+        else st.quad = [[0, 0], [L, 0], [L, H], [0, H]];
         // En mode ellipse, les mêmes boutons posent l'ellipse inscrite dans ce cadre.
         if (st.outil === 'ellipse') st.ellipse = _eiEllipseDuQuad(st.quad);
         if (!silencieux) _eiDessiner();
@@ -26955,6 +26956,9 @@ ${nom ? '\n' + nom : ''}`)
       function _eiDessinerBase() {
         const st = _eiState; if (!st) return;
         const cv = st.canvas, ctx = cv.getContext('2d', { willReadFrequently: true }), e = st.echelle;
+        // On repart d'une toile vide : sur un PNG détouré, l'image ne recouvre pas
+        // le dessin précédent et les cadres s'accumulaient dans la transparence.
+        ctx.clearRect(0, 0, cv.width, cv.height);
         ctx.drawImage(st.source, 0, 0, cv.width, cv.height);
         // Les réglages portent sur l'image, pas sur le voile ni sur les poignées :
         // on les applique avant de les dessiner.
@@ -26974,7 +26978,10 @@ ${nom ? '\n' + nom : ''}`)
           _eiDessinerPoigneeRot(ctx, pr.base.map(v => v * e), pr.pt.map(v => v * e));
           // Un repère discret sur le coin haut-gauche : c'est lui qui décide de
           // l'orientation du résultat, et les boutons de pivot le font tourner.
-          q.forEach(([x, y], i) => {
+          // Un coin posé pile sur le bord de l'image : sa pastille est rentrée
+          // juste assez pour rester entièrement visible.
+          q.forEach(([x0, y0], i) => {
+            const x = Math.max(11, Math.min(cv.width - 11, x0)), y = Math.max(11, Math.min(cv.height - 11, y0));
             ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2);
             ctx.fillStyle = i === 0 ? '#e2b86a' : 'rgba(226,184,106,.85)'; ctx.fill();
             ctx.strokeStyle = '#1a1927'; ctx.lineWidth = 2; ctx.stroke();
