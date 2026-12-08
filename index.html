@@ -1354,8 +1354,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       --fond-pin: #f1eee8;
     }
 
+    /* Ombre portée qui suit la silhouette du pin's ; un peu plus de marge pour
+       qu'elle ne soit pas rognée par le bord de la vignette. */
+    .card-img.card-img-pin {
+      padding: 8px;
+    }
+
     .card-img.card-img-pin img {
       box-shadow: none;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .26)) drop-shadow(0 1px 2px rgba(0, 0, 0, .2));
     }
 
     .card-img img {
