@@ -13201,6 +13201,10 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
               id="filterPinsTheme">
               <option value="">Tous</option>
             </select></div>
+          <div class="field" id="filterFieldPinsOrigine" style="display:none"><label data-en="Origin">Origine</label><select
+              id="filterPinsOrigine">
+              <option value="">Toutes</option>
+            </select></div>
           <div class="field adv-filter" style="display:flex;align-items:center;height:38px;align-self:end">
             <div class="checkbox-row" style="align-items:center"><input type="checkbox" id="filterCollected"><label
                 for="filterCollected"
@@ -14678,6 +14682,24 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
                         for="itemCouvertureSouple" style="margin:0" data-en="Softcover">Souple</label></div>
                     <div class="checkbox-row"><input type="checkbox" id="itemRabats"><label for="itemRabats"
                         style="margin:0" data-en="Softcover with flaps">Souple avec rabats</label></div>
+                  </div>
+                </div>
+                <!-- Tranches décorées -->
+                <div id="formTranches" class="char-group">
+                  <label data-en="Decorated edges">Tranches décorées</label>
+                  <div class="char-row">
+                    <div class="checkbox-row"><input type="checkbox" id="itemTranchesImprimees"><label for="itemTranchesImprimees"
+                        style="margin:0" data-en="Printed">Imprimées</label></div>
+                    <div class="checkbox-row"><input type="checkbox" id="itemTranchesPeintes"><label for="itemTranchesPeintes"
+                        style="margin:0" data-en="Painted">Peintes</label></div>
+                    <div class="checkbox-row"><input type="checkbox" id="itemTranchesDorees"><label for="itemTranchesDorees"
+                        style="margin:0" data-en="Gilt">Dorées</label></div>
+                    <div class="checkbox-row"><input type="checkbox" id="itemTranchesJaspees"><label for="itemTranchesJaspees"
+                        style="margin:0" data-en="Sprinkled">Jaspées</label></div>
+                    <div class="checkbox-row"><input type="checkbox" id="itemTranchesMarbrees"><label for="itemTranchesMarbrees"
+                        style="margin:0" data-en="Marbled">Marbrées</label></div>
+                    <div class="checkbox-row"><input type="checkbox" id="itemTranchesGouttiere"><label for="itemTranchesGouttiere"
+                        style="margin:0" data-en="Fore-edge">En gouttière</label></div>
                   </div>
                 </div>
                 <!-- Bandeau, Ruban marque-page, Jaquette. Le bandeau rejoint « Finition » de l'emboîtage
@@ -16919,6 +16941,8 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         papier: { id: 'formFieldPaperQuality', mode: 'self' },
         reliure: { id: 'formReliure', mode: 'self' },
         couverture: { id: 'formCouverture', mode: 'self' },
+        // Tranches décorées : suivent la reliure (masquées là où elle l'est).
+        tranches: { id: 'formTranches', mode: 'self' },
         finitionsCouverture: { id: 'formFinitionCouverture', mode: 'self' },
         emboitage: { id: 'formEmboitageSection', mode: 'self' },
         // Ruban marque-page et jaquette : propres aux livres reliés.
@@ -16945,7 +16969,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         // poster — c'est même souvent ce qui en fait le prix.
         portfolio: {
           id: 'portfolio', label: 'Portfolio / Recueil de planches', labelEn: 'Portfolio / Plate set', icon: '📁',
-          hidden: ['serie', 'serieNum', 'collection', 'mois', 'reliure', 'couverture', 'formatManga', 'formatComics', 'rubanJaquette'],
+          hidden: ['serie', 'serieNum', 'collection', 'mois', 'reliure', 'tranches', 'couverture', 'formatManga', 'formatComics', 'rubanJaquette'],
           pagesLabel: { fr: 'Nombre de planches', en: 'Number of plates' },
           autoDiaporama: true,
         },
@@ -16968,7 +16992,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         // section « Affiche » (type, événement, technique, conditionnement).
         affiche: {
           id: 'affiche', label: 'Affiche / Poster', labelEn: 'Poster', icon: '🪧',
-          hidden: ['univers', 'serie', 'serieNum', 'collection', 'mois', 'isbn', 'pages', 'reliure', 'couverture',
+          hidden: ['univers', 'serie', 'serieNum', 'collection', 'mois', 'isbn', 'pages', 'reliure', 'tranches', 'couverture',
             'emboitage', 'contenu', 'formatManga', 'formatComics'],
           showTirageArt: true,
           formClass: 'ta-simple',
@@ -16984,7 +17008,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         // autonome. Les petits formats (ex-libris, cartes) restent des éphémères.
         estampe: {
           id: 'estampe', label: "Tirage d'art / Estampe", labelEn: 'Art print', icon: '🖼️',
-          hidden: ['univers', 'serie', 'serieNum', 'collection', 'mois', 'isbn', 'pages', 'reliure', 'couverture',
+          hidden: ['univers', 'serie', 'serieNum', 'collection', 'mois', 'isbn', 'pages', 'reliure', 'tranches', 'couverture',
             'emboitage', 'contenu', 'formatManga', 'formatComics'],
           showTirageArt: true,
           formClass: 'ta-simple',
@@ -17002,7 +17026,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         // sans attributs d'édition imprimée (ISBN, pages, reliure, série…).
         original: {
           id: 'original', label: 'Œuvre originale (pièce unique)', labelEn: 'Original artwork (unique)', icon: '🎭',
-          hidden: ['univers', 'serie', 'serieNum', 'collection', 'mois', 'isbn', 'pages', 'reliure', 'couverture', 'emboitage', 'contenu'],
+          hidden: ['univers', 'serie', 'serieNum', 'collection', 'mois', 'isbn', 'pages', 'reliure', 'tranches', 'couverture', 'emboitage', 'contenu'],
           sectionTitles: { edition: { fr: 'Réalisation', en: 'Creation' } },
         },
         // Disques (CD, vinyles, DVD) : fiche mono-onglet centrée sur le support.
@@ -17011,7 +17035,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         // (l'ISBN y sert de code-barres EAN).
         disque: {
           id: 'disque', label: 'Disque (CD / Vinyle / DVD)', labelEn: 'Disc (CD / Vinyl / DVD)', icon: '💿',
-          hidden: ['univers', 'serie', 'serieNum', 'collection', 'mois', 'pages', 'reliure', 'couverture',
+          hidden: ['univers', 'serie', 'serieNum', 'collection', 'mois', 'pages', 'reliure', 'tranches', 'couverture',
             'emboitage', 'contenu', 'formatManga', 'formatComics'],
           showDisque: true,
           formClass: 'disque-simple',
@@ -17044,7 +17068,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         // d'image, des langues, des bonus — ni pressage ni style Discogs.
         video: {
           id: 'video', label: 'Film (DVD / Blu-ray / VHS)', labelEn: 'Film (DVD / Blu-ray / VHS)', icon: '🎬',
-          hidden: ['univers', 'serie', 'serieNum', 'collection', 'mois', 'pages', 'reliure', 'couverture',
+          hidden: ['univers', 'serie', 'serieNum', 'collection', 'mois', 'pages', 'reliure', 'tranches', 'couverture',
             'emboitage', 'contenu', 'formatManga', 'formatComics'],
           showVideo: true,
           formClass: 'disque-simple',
@@ -17076,13 +17100,13 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         // « Caractéristiques du Pin's » (marque, matière, forme, série…) les remplace.
         pin: {
           id: 'pin', label: "Pin's", labelEn: 'Pin', icon: '📌',
-          hidden: ['univers', 'serie', 'serieNum', 'collection', 'mois', 'isbn', 'pages', 'papier', 'reliure', 'couverture',
+          hidden: ['univers', 'serie', 'serieNum', 'collection', 'mois', 'isbn', 'pages', 'papier', 'reliure', 'tranches', 'couverture',
             'emboitage', 'rubanJaquette', 'contenu', 'formatManga', 'formatComics'],
           sectionTitles: { edition: { fr: 'Informations générales', en: 'General information' } },
         },
         ephemere: {
           id: 'ephemere', label: 'Éphémère (imprimé non relié)', labelEn: 'Ephemera (unbound print)', icon: '🗂️',
-          hidden: ['univers', 'serie', 'serieNum', 'collection', 'mois', 'isbn', 'pages', 'reliure', 'couverture', 'emboitage', 'contenu'],
+          hidden: ['univers', 'serie', 'serieNum', 'collection', 'mois', 'isbn', 'pages', 'reliure', 'tranches', 'couverture', 'emboitage', 'contenu'],
           showEphemere: true,
           formClass: 'eph-simple',
           sectionTitles: { edition: { fr: 'Identité', en: 'Identity' }, acquisition: { fr: 'Conservation', en: 'Conservation' } },
@@ -17614,7 +17638,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         },
         {
           id: 'reliure', label: 'Format, reliure et couverture', labelEn: 'Format, binding and cover', onglet: 'etat',
-          blocs: ['groupe:itemFormatCarre', '#formReliure', '#formCouverture', 'groupe:itemJaquette']
+          blocs: ['groupe:itemFormatCarre', '#formReliure', '#formCouverture', '#formTranches', 'groupe:itemJaquette']
         },
         {
           id: 'finitions', label: 'Finitions', labelEn: 'Finishes', onglet: 'etat',
@@ -21357,6 +21381,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
 
         // ── Constantes de mapping (identiques à l'outil de migration) ────
         const CARACT_KEYS = ['broche', 'relie', 'relieTranchefile', 'dosAgrafe', 'dosSpiral', 'couvertureSouple', 'couvertureCartonnee',
+          'tranchesImprimees', 'tranchesPeintes', 'tranchesDorees', 'tranchesJaspees', 'tranchesMarbrees', 'tranchesGouttiere',
           'rabats', 'aLaSuisse', 'bradel', 'cousu', 'dosCarreColle', 'anneaux', 'formatCarre', 'formatFrancaise', 'formatItalienne', 'formatManga', 'formatComics',
           'dosToile', 'pleineToile', 'vernisSelectif', 'cuirImitation', 'marquageChaud', 'embossageFroid', 'vignetteContrecollee', 'vignetteCuvette', 'rhodoid', 'bandeau', 'rubanMarquePage',
           'jaquette', 'jaquetteEtat', 'emboitageFourreau', 'emboitageCoffret', 'emboitageChemise', 'emboitageEnveloppe',
@@ -23968,6 +23993,12 @@ ${nom ? '\n' + nom : ''}`)
           document.getElementById("itemCouvertureCartonnee").checked = !!it.couvertureCartonnee;
           document.getElementById("itemRabats").checked = !!it.rabats;
           document.getElementById("itemALaSuisse").checked = !!it.aLaSuisse;
+          document.getElementById("itemTranchesImprimees").checked = !!it.tranchesImprimees;
+          document.getElementById("itemTranchesPeintes").checked = !!it.tranchesPeintes;
+          document.getElementById("itemTranchesDorees").checked = !!it.tranchesDorees;
+          document.getElementById("itemTranchesJaspees").checked = !!it.tranchesJaspees;
+          document.getElementById("itemTranchesMarbrees").checked = !!it.tranchesMarbrees;
+          document.getElementById("itemTranchesGouttiere").checked = !!it.tranchesGouttiere;
           document.getElementById("itemBradel").checked = !!it.bradel;
           document.getElementById("itemCousu").checked = !!it.cousu;
           document.getElementById("itemDosCarreColle").checked = !!it.dosCarreColle;
@@ -24340,7 +24371,7 @@ ${nom ? '\n' + nom : ''}`)
             "itemPoster", "itemSupplementRedactionnel",
             "itemObjet", "itemEmboitageFourreau", "itemEmboitageCoffret", "itemEmboitageChemise", "itemEmboitageEnveloppe", "itemEmboitageTyvek", "itemEmboitageMarquageChaud",
             "itemBroche", "itemRelie", "itemRelieTranchefile", "itemDosAgrafe", "itemDosSpiral", "itemCouvertureSouple", "itemCouvertureCartonnee",
-            "itemRabats", "itemALaSuisse", "itemBradel", "itemCousu", "itemDosCarreColle", "itemAnneaux",
+            "itemRabats", "itemALaSuisse", "itemBradel", "itemTranchesImprimees", "itemTranchesPeintes", "itemTranchesDorees", "itemTranchesJaspees", "itemTranchesMarbrees", "itemTranchesGouttiere", "itemCousu", "itemDosCarreColle", "itemAnneaux",
             "itemFormatCarre", "itemFormatFrancaise", "itemFormatItalienne", "itemFormatManga", "itemFormatComics",
             "itemDosToile", "itemPleineToile", "itemVernisSelectif", "itemCuirImitation", "itemMarquageChaud", "itemEmbossageFroid", "itemVignetteContrecollee", "itemVignetteCuvette", "itemRhodoid", "itemEmboitageEmbossageFroid", "itemFinitionCarton", "itemFinitionBristol", "itemFinitionDecoupeLaser", "itemFinitionPlexiglas", "itemEmboitagePleineToile",
             "itemBandeau", "itemRubanMarquePage", "itemJaquette"
@@ -24358,6 +24389,7 @@ ${nom ? '\n' + nom : ''}`)
             itemEmboitageFourreau: "emboitageFourreau", itemEmboitageCoffret: "emboitageCoffret", itemEmboitageChemise: "emboitageChemise", itemEmboitageEnveloppe: "emboitageEnveloppe", itemEmboitageTyvek: "emboitageTyvek", itemEmboitageMarquageChaud: "emboitageMarquageChaud",
             itemBroche: "broche", itemRelie: "relie", itemRelieTranchefile: "relieTranchefile", itemDosAgrafe: "dosAgrafe", itemDosSpiral: "dosSpiral", itemCouvertureSouple: "couvertureSouple", itemCouvertureCartonnee: "couvertureCartonnee",
             itemRabats: "rabats", itemALaSuisse: "aLaSuisse",
+            itemTranchesImprimees: "tranchesImprimees", itemTranchesPeintes: "tranchesPeintes", itemTranchesDorees: "tranchesDorees", itemTranchesJaspees: "tranchesJaspees", itemTranchesMarbrees: "tranchesMarbrees", itemTranchesGouttiere: "tranchesGouttiere",
             itemBradel: "bradel", itemCousu: "cousu", itemDosCarreColle: "dosCarreColle", itemAnneaux: "anneaux",
             itemFormatCarre: "formatCarre", itemFormatFrancaise: "formatFrancaise", itemFormatItalienne: "formatItalienne", itemFormatManga: "formatManga", itemFormatComics: "formatComics",
             itemDosToile: "dosToile", itemPleineToile: "pleineToile",
@@ -24524,6 +24556,12 @@ ${nom ? '\n' + nom : ''}`)
           couvertureCartonnee: document.getElementById("itemCouvertureCartonnee").checked,
           rabats: document.getElementById("itemRabats").checked,
           aLaSuisse: document.getElementById("itemALaSuisse").checked,
+          tranchesImprimees: document.getElementById("itemTranchesImprimees").checked,
+          tranchesPeintes: document.getElementById("itemTranchesPeintes").checked,
+          tranchesDorees: document.getElementById("itemTranchesDorees").checked,
+          tranchesJaspees: document.getElementById("itemTranchesJaspees").checked,
+          tranchesMarbrees: document.getElementById("itemTranchesMarbrees").checked,
+          tranchesGouttiere: document.getElementById("itemTranchesGouttiere").checked,
           bradel: document.getElementById("itemBradel").checked,
           cousu: document.getElementById("itemCousu").checked,
           dosCarreColle: document.getElementById("itemDosCarreColle").checked,
@@ -29539,6 +29577,19 @@ ${nom ? '\n' + nom : ''}`)
             + [...themes.values()].sort((a, b) => a.localeCompare(b, 'fr')).map(v => `<option value="${escapeHTML(v)}">${escapeHTML(v)}</option>`).join('');
           themeSel.value = '';
         }
+        // Pin's : filtre « Origine », alimenté par le pays saisi sur les fiches.
+        const champOrig = document.getElementById('filterFieldPinsOrigine');
+        if (champOrig) champOrig.style.display = isPins ? '' : 'none';
+        const origSel = document.getElementById('filterPinsOrigine');
+        if (origSel) {
+          const pays = new Map();
+          if (isPins) cache.items.filter(i => itemInActiveCollection(i)).forEach(i => {
+            const v = String(i.paysEdition || '').trim(); if (v && !pays.has(v.toLowerCase())) pays.set(v.toLowerCase(), v);
+          });
+          origSel.innerHTML = `<option value="">${T('Toutes', 'All')}</option>`
+            + [...pays.values()].sort((a, b) => a.localeCompare(b, 'fr')).map(v => `<option value="${escapeHTML(v)}">${escapeHTML(v)}</option>`).join('');
+          origSel.value = '';
+        }
         if (isPins) { const l = document.getElementById('filterLu'), pr = document.getElementById('filterPrete'); if (l) l.value = ''; if (pr) pr.value = ''; }
         // Filtre de consultation : « Lu / Lus / Non lus » en BD, « Écouté / Écoutés /
         // Non écoutés » dans la CDthèque. La valeur stockée ('', 'true', 'false') ne change pas.
@@ -30987,10 +31038,11 @@ ${nom ? '\n' + nom : ''}`)
         const style = document.getElementById("filterStyle")?.value || "";
         const filterCollected = document.getElementById("filterCollected").checked;
         const pinsTheme = _activeCollection === 'pins' ? (document.getElementById("filterPinsTheme")?.value || "") : "";
+        const pinsOrigine = _activeCollection === 'pins' ? (document.getElementById("filterPinsOrigine")?.value || "") : "";
         const sort = document.getElementById("sortBy").value;
         // Souhaités : dans la collection BD si l'option est activée, MAIS jamais dès qu'une recherche/un filtre est actif
         const _showWish = localStorage.getItem('bd_show_wish_in_coll') === '1';
-        const anyFilterActive = !!(search || cat || auth || pub || yFrom || yTo || cond || signed || dedicaceSig || dedicaceDes || firstEd || location || genre || style || filterCollected || pinsTheme);
+        const anyFilterActive = !!(search || cat || auth || pub || yFrom || yTo || cond || signed || dedicaceSig || dedicaceDes || firstEd || location || genre || style || filterCollected || pinsTheme || pinsOrigine);
         const wishForColl = (_activeCollection === 'bd' && _showWish && !anyFilterActive) ? wishItems : [];
         let list = [...cache.items.filter(i => itemInActiveCollection(i)), ...wishForColl];
 
@@ -31021,6 +31073,7 @@ ${nom ? '\n' + nom : ''}`)
           list = list.filter(i => !i._isWish && stylesDeItem(i).some(v => v.toLowerCase() === st));
         }
         if (filterCollected) list = list.filter(i => !i._isWish && (i.auteurs || []).some(a => { const auth = authorById(a.auteurId); return auth?.estCollectionne; }));
+        if (pinsOrigine) { const o = pinsOrigine.toLowerCase(); list = list.filter(i => !i._isWish && String(i.paysEdition || '').trim().toLowerCase() === o); }
         if (pinsTheme) { const t = pinsTheme.toLowerCase(); list = list.filter(i => !i._isWish && String(i.pinsTheme || '').trim().toLowerCase() === t); }
         if (search) {
           const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -31335,7 +31388,7 @@ ${nom ? '\n' + nom : ''}`)
   </div>`;
       }
 
-      ["filterCategory", "filterAuthor", "filterPublisher", "filterYearFrom", "filterYearTo", "filterCondition", "filterSigned", "filterDedicaceSignature", "filterDedicaceDessin", "filterFirstEdition", "filterLu", "filterPrete", "filterCollected", "filterGenre", "filterStyle", "filterPinsTheme", "sortBy"].forEach(id => {
+      ["filterCategory", "filterAuthor", "filterPublisher", "filterYearFrom", "filterYearTo", "filterCondition", "filterSigned", "filterDedicaceSignature", "filterDedicaceDessin", "filterFirstEdition", "filterLu", "filterPrete", "filterCollected", "filterGenre", "filterStyle", "filterPinsTheme", "filterPinsOrigine", "sortBy"].forEach(id => {
         document.getElementById(id).addEventListener("change", () => {
           // Changer de genre restreint les styles proposés : on refait la liste avant
           // de filtrer, sinon un style d'un autre genre resterait sélectionné.
@@ -31387,7 +31440,7 @@ ${nom ? '\n' + nom : ''}`)
       }
 
       function resetFilters() {
-        ["filterCategory", "filterAuthor", "filterPublisher", "filterYearFrom", "filterYearTo", "filterCondition", "filterSigned", "filterDedicaceSignature", "filterDedicaceDessin", "filterFirstEdition", "filterLu", "filterPrete", "filterSearch", "filterLocation", "filterGenre", "filterStyle", "filterPinsTheme"].forEach(id => {
+        ["filterCategory", "filterAuthor", "filterPublisher", "filterYearFrom", "filterYearTo", "filterCondition", "filterSigned", "filterDedicaceSignature", "filterDedicaceDessin", "filterFirstEdition", "filterLu", "filterPrete", "filterSearch", "filterLocation", "filterGenre", "filterStyle", "filterPinsTheme", "filterPinsOrigine"].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.value = "";
         });
@@ -33583,6 +33636,9 @@ ${nom ? '\n' + nom : ''}`)
             if (it.emboitageQualite) carRows.push({ k: (_lang === 'en' ? 'Slipcase quality' : "Qualité de l'emboîtage"), v: escapeHTML(it.emboitageQualite) });
             if (it.relie || it.relieTranchefile || it.bradel || it.broche || it.cousu || it.dosCarreColle || it.dosAgrafe || it.dosSpiral || it.anneaux || it.aLaSuisse) carRows.push({ k: t('caract.reliure'), v: [it.relie ? (_lang === 'en' ? 'Hardcover' : 'Relié') : "", it.relieTranchefile ? (_lang === 'en' ? 'Hardcover with headband' : 'Relié avec tranchefile') : "", it.bradel ? (_lang === 'en' ? 'Bradel binding' : 'Bradel') : "", it.broche ? (_lang === 'en' ? 'Paperback' : 'Broché') : "", it.cousu ? (_lang === 'en' ? 'Sewn' : 'Cousu') : "", it.dosCarreColle ? (_lang === 'en' ? 'Perfect bound' : 'Dos carré collé') : "", it.dosAgrafe ? (_lang === 'en' ? 'Staple-bound' : 'Agrafé') : "", it.dosSpiral ? (_lang === 'en' ? 'Spiral-bound' : 'Spirale') : "", it.anneaux ? (_lang === 'en' ? 'Ring binder' : 'À anneaux') : "", it.aLaSuisse ? (_lang === 'en' ? 'Swiss-bound' : 'À la Suisse') : ""].filter(Boolean).join(" + ") });
             if (it.couvertureCartonnee || it.couvertureSouple || it.rabats) carRows.push({ k: t('caract.couverture'), v: [it.couvertureCartonnee ? (_lang === 'en' ? 'Hardcover' : 'Cartonnée') : "", it.couvertureSouple ? (_lang === 'en' ? 'Softcover' : 'Souple') : "", it.rabats ? (_lang === 'en' ? 'Softcover with flaps' : 'Souple avec rabats') : ""].filter(Boolean).join(" + ") });
+            // Tranches décorées
+            { const tr = [it.tranchesImprimees ? T('Imprimées', 'Printed') : '', it.tranchesPeintes ? T('Peintes', 'Painted') : '', it.tranchesDorees ? T('Dorées', 'Gilt') : '', it.tranchesJaspees ? T('Jaspées', 'Sprinkled') : '', it.tranchesMarbrees ? T('Marbrées', 'Marbled') : '', it.tranchesGouttiere ? T('En gouttière', 'Fore-edge') : ''].filter(Boolean);
+              if (tr.length) carRows.push({ k: T('Tranches décorées', 'Decorated edges'), v: tr.join(' + ') }); }
             if (it.formatCarre || it.formatFrancaise || it.formatItalienne || it.formatManga || it.formatComics) carRows.push({ k: t('caract.format'), v: [it.formatCarre ? (_lang === 'en' ? 'Square' : 'Carré') : "", it.formatFrancaise ? (_lang === 'en' ? 'Portrait' : 'À la française') : "", it.formatItalienne ? (_lang === 'en' ? 'Landscape' : 'À l\'italienne') : "", it.formatManga ? 'Manga' : "", it.formatComics ? 'Comics' : ""].filter(Boolean).join(" + ") });
             const finitions = [];
             if (it.dosToile) finitions.push(_lang === 'en' ? 'Cloth spine' : 'Dos toilé');
