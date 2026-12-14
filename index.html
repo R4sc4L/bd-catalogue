@@ -1329,6 +1329,42 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       font-weight: 400
     }
 
+    /* Filtre Auteur : la case « Collectionnés » se range sur la ligne du libellé. */
+    .filtre-auteur-tete {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px
+    }
+
+    .filtre-auteur-tete>label {
+      margin-bottom: 0
+    }
+
+    .filtre-collectionnes {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin: 0;
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--ink-soft);
+      cursor: pointer;
+      white-space: nowrap
+    }
+
+    .filtre-collectionnes input {
+      width: auto;
+      margin: 0
+    }
+
+    .filtre-collectionnes:has(input:checked) {
+      color: var(--ink)
+    }
+
     .card-img {
       width: 100%;
       aspect-ratio: 2/3;
@@ -13145,7 +13181,10 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
               id="filterStyle">
               <option value="">Tous</option>
             </select></div>
-          <div class="field" id="filterFieldAuthor"><label data-en="Author">Auteur</label><select id="filterAuthor">
+          <div class="field" id="filterFieldAuthor"><div class="filtre-auteur-tete"><label for="filterAuthor" data-en="Author">Auteur</label><label
+              class="filtre-collectionnes" for="filterCollected" title="Ne montrer que les œuvres de vos auteurs collectionnés"
+              data-en-title="Only show works by your collected authors"><input type="checkbox" id="filterCollected"><span
+                data-en="⭐ Collected">⭐ Collectionnés</span></label></div><select id="filterAuthor">
               <option value="">Tous</option>
             </select></div>
           <div class="field adv-filter"><label data-en="Publisher">Éditeur</label><select id="filterPublisher">
@@ -13205,12 +13244,6 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
               id="filterPinsOrigine">
               <option value="">Toutes</option>
             </select></div>
-          <div class="field adv-filter" style="display:flex;align-items:center;height:38px;align-self:end">
-            <div class="checkbox-row" style="align-items:center"><input type="checkbox" id="filterCollected"><label
-                for="filterCollected"
-                style="margin:0;text-transform:none;letter-spacing:0;font-weight:600;font-size:13px;color:var(--ink);cursor:pointer"><span
-                  data-en="⭐ Collected author">⭐ Auteur collectionné</span></label></div>
-          </div>
           <div class="field"><label data-en="Sort by">Trier par</label><select id="sortBy">
               <option value="cat_chrono" selected data-en="Category + cycle + no.">Catégorie + cycle + n°</option>
               <option value="annee_asc" data-en="Year (oldest first)">Année (plus ancien)</option>
@@ -23335,7 +23368,6 @@ ${nom ? '\n' + nom : ''}`)
       function _syncAdvFilters() {
         const ids = ['filterPublisher', 'filterYearFrom', 'filterYearTo', 'filterCondition', 'filterSigned', 'filterDedicaceSignature', 'filterDedicaceDessin', 'filterFirstEdition', 'filterLu', 'filterPrete', 'filterLocation'];
         let active = ids.some(id => { const el = document.getElementById(id); return el && el.value; });
-        const cb = document.getElementById('filterCollected'); if (cb && cb.checked) active = true;
         const f = document.getElementById('itemFilters');
         if (active && f && !f.classList.contains('show-adv')) toggleAdvFilters(document.getElementById('advFiltersToggle'));
       }
