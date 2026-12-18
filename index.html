@@ -17199,6 +17199,12 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
           .map(_nomMarque).filter(Boolean));
       }
       function marqueDuPin(i) { return _nomMarque(i.pinsMarque || i.editeur); }
+      // L'éditeur d'une œuvre tel qu'on l'affiche : la marque pour un pin's, l'éditeur
+      // pour le reste. Une seule règle pour la liste, les filtres, la recherche et les tris.
+      function editeurDe(i) {
+        if (!i) return '';
+        return String(((i.collectionType || 'bd') === 'pins' ? (i.pinsMarque || i.editeur) : i.editeur) || '').trim();
+      }
       function pinsDeLEditeur(a) {
         if (!estEditeurPin(a)) return [];
         const noms = _nomsEditeur(a);
@@ -30059,7 +30065,7 @@ ${nom ? '\n' + nom : ''}`)
         catSel.value = ""; // Force reset: empêche la restauration de l'ancienne valeur par le navigateur
         refreshAuthorFilterOptions();
         authSel.value = ""; // Force reset
-        const pubs = [...new Set(cache.items.filter(i => itemInActiveCollection(i)).map(i => i.editeur).filter(Boolean))].sort();
+        const pubs = [...new Set(cache.items.filter(i => itemInActiveCollection(i)).map(editeurDe).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
         pubSel.innerHTML = '<option value="">Tous</option>' + pubs.map(p => `<option>${escapeHTML(p)}</option>`).join("");
         pubSel.value = ""; // Force reset
         condSel.innerHTML = '<option value="">Tous</option>' + CONDITIONS.map(c => `<option>${escapeHTML(c)}</option>`).join("");
@@ -31495,7 +31501,7 @@ ${nom ? '\n' + nom : ''}`)
             : (i.categorie === cat || (i.categoriesSecondaires || []).includes(cat)));
         }
         if (auth) list = list.filter(i => i._isWish || (i.auteurs || []).some(a => a.auteurId === auth));
-        if (pub) list = list.filter(i => i._isWish || i.editeur === pub);
+        if (pub) list = list.filter(i => i._isWish || editeurDe(i) === pub);
         if (yFrom) list = list.filter(i => i._isWish || (i.anneeEdition || 0) >= yFrom);
         if (yTo) list = list.filter(i => i._isWish || (i.anneeEdition || 9999) <= yTo);
         if (cond) list = list.filter(i => !i._isWish && i.etat === cond);
@@ -31520,7 +31526,7 @@ ${nom ? '\n' + nom : ''}`)
           const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
           const tokens = norm(search).split(/\s+/).filter(Boolean);   // recherche par mots (ET)
           list = list.filter(i => {
-            const txt = norm([i.titre, i.sousTitre, i.serie, i.univers, i.collection, i.numeroSerie, i.editeur, i.notes, (i.tags || []).join(" "),
+            const txt = norm([i.titre, i.sousTitre, i.serie, i.univers, i.collection, i.numeroSerie, i.editeur, i.pinsMarque, i.notes, (i.tags || []).join(" "),
             // Le groupe et ses musiciens : chercher « Herbie Hancock » doit ramener
             // les albums du quintet, même si son nom n'est plus sur l'album mais
             // dans la fiche du groupe. L'ancien texte libre reste interrogé pour
@@ -31716,7 +31722,7 @@ ${nom ? '\n' + nom : ''}`)
             <td><span class="tag cat">${escapeHTML(i.categorie || "")}</span></td>
             <td style="line-height:1.6">${authors}</td>
             <td style="text-align:center;font-size:18px" title="${escapeHTML(_drapeauxItem(i).titre)}">${_drapeauxItem(i).flags}</td>
-            <td>${escapeHTML(i.editeur || "")}</td>
+            <td>${escapeHTML(editeurDe(i))}</td>
             <td>${(() => { const d = dateAffichee(i); return d.titre ? `<span title="${escapeHTML(d.titre)}">${escapeHTML(d.texte)}</span>` : escapeHTML(d.texte); })()}</td>
             <td style="white-space:nowrap">${escapeHTML(i.etat || "")}</td>
             <td class="right">${i.cote ? i.cote.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }) : ""}</td>
@@ -33463,7 +33469,7 @@ ${nom ? '\n' + nom : ''}`)
         function renderLemList(query) {
           const q = query.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
           const correspond = i => {
-            const fields = [i.titre, i.sousTitre, i.editeur, i.serie,
+            const fields = [i.titre, i.sousTitre, editeurDe(i), i.serie,
             ...(i.auteurs || []).map(a => authorDisplay(authorById(a.auteurId)))].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
             return !q || fields.includes(q);
           };
@@ -34311,7 +34317,7 @@ ${nom ? '\n' + nom : ''}`)
               <div class="card-img${(i.collectionType || 'bd') === 'pins' ? ' card-img-pin' : ''}">${i.images?.[0] ? `<img src="${_safeUrl(i.images[0])}">` : "📖"}</div>
               <div class="card-body">
                 <div class="card-title">${escapeHTML(i.titre || "")}</div>
-                <div class="card-sub">${escapeHTML(i.editeur || "")} ${i.anneeEdition || ""}</div>
+                <div class="card-sub">${escapeHTML(editeurDe(i))} ${i.anneeEdition || ""}</div>
                 <div class="card-meta">${role ? `<span class="tag">${escapeHTML(role)}</span>` : ""}</div>
               </div>
             </div>`;
@@ -38343,7 +38349,7 @@ ${nom ? '\n' + nom : ''}`)
         annee: { fr: "Année d'édition", en: 'Publication year', t: 'n', get: it => it.anneeEdition ? (+it.anneeEdition) * 100 + (+it.moisEdition || 0) : null },
         dessinateur: { fr: 'Dessinateur', en: 'Artist', t: 's', get: it => _rgAuteur(it, 'Dessinateur') || null },
         scenariste: { fr: 'Scénariste', en: 'Writer', t: 's', get: it => _rgAuteur(it, 'Scénariste') || null },
-        editeur: { fr: 'Éditeur', en: 'Publisher', t: 's', get: it => it.editeur || null },
+        editeur: { fr: 'Éditeur', en: 'Publisher', t: 's', get: it => editeurDe(it) || null },
         collection: { fr: 'Collection éditoriale', en: 'Imprint', t: 's', get: it => it.collection || null },
         format: { fr: 'Format (hauteur)', en: 'Format (height)', t: 'n', get: it => itemHeightCm(it) },
         acquisition: { fr: "Date d'acquisition", en: 'Acquisition date', t: 's', get: it => it.dateAcquisition || null },
