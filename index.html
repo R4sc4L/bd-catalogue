@@ -2459,13 +2459,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       pointer-events: none
     }
 
+    /* Le trait est dessiné en haut d'une boîte qui couvre sa course (12 % → 88 % du
+       cadre) ; la boîte glisse de sa propre hauteur. On anime transform, pas top :
+       pas de recalcul de mise en page à chaque image, et la vidéo tourne en dessous. */
     #scanOverlay .scan-line {
       position: absolute;
       left: 6px;
       right: 6px;
-      top: 50%;
-      height: 2px;
-      background: var(--gold);
+      top: 12%;
+      height: 76%;
+      background: linear-gradient(var(--gold), var(--gold)) top / 100% 2px no-repeat;
       opacity: .85;
       animation: scanSweep 1.8s ease-in-out infinite
     }
@@ -2474,11 +2477,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
       0%,
       100% {
-        top: 12%
+        transform: translateY(0)
       }
 
       50% {
-        top: 88%
+        transform: translateY(100%)
       }
     }
 
@@ -5479,7 +5482,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       height: 15px;
       border-radius: 50%;
       background: #fff;
-      transition: left .15s;
+      transition: transform .15s ease-out;
       box-shadow: 0 1px 2px rgba(0, 0, 0, .3)
     }
 
@@ -5488,7 +5491,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     }
 
     .fe-inter input:checked+span::after {
-      left: 17px
+      transform: translateX(15px)
     }
 
     .fe-inter input:focus-visible+span {
@@ -12664,6 +12667,82 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
     body.ui-verre .modal-backdrop.active>.modal {
       animation: verreEntree .32s cubic-bezier(.2, .8, .2, 1)
+    }
+
+    /* ── Fenêtres : entrée et sortie par le même chemin (apple-design §7) ──
+       En verre, le fond s'éclaircit avec la fenêtre ; la sortie est jouée en JS
+       (_modalSortie) depuis la position affichée, et .modal-sortante garde la
+       fenêtre visible, sans clic possible, le temps qu'elle s'en aille. */
+    @keyframes fondEntree {
+      from {
+        opacity: 0
+      }
+
+      to {
+        opacity: 1
+      }
+    }
+
+    body.ui-verre .modal-backdrop.active {
+      animation: fondEntree .2s ease-out
+    }
+
+    .modal-backdrop.modal-sortante {
+      display: flex;
+      pointer-events: none
+    }
+
+    /* ── Téléphone (≤ 560px) : la fenêtre plein écran devient un panneau. Elle monte
+       du bas, redescend en se fermant, et se referme en la tirant vers le bas par son
+       en-tête (poignée). Courbe de la feuille iOS, telle que Vaul la reprend. */
+    @keyframes feuilleEntree {
+      from {
+        transform: translateY(100%)
+      }
+
+      to {
+        transform: none
+      }
+    }
+
+    @media (max-width:560px) {
+
+      body .modal-backdrop.active>.modal,
+      body.ui-verre .modal-backdrop.active>.modal {
+        animation: feuilleEntree .5s cubic-bezier(.32, .72, 0, 1)
+      }
+
+      body .modal-backdrop.active {
+        animation: fondEntree .2s ease-out
+      }
+
+      .modal-backdrop {
+        overscroll-behavior: contain
+      }
+
+      .modal-header {
+        position: relative;
+        padding-top: 22px
+      }
+
+      .modal-header::before {
+        content: '';
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        width: 36px;
+        height: 5px;
+        margin-left: -18px;
+        border-radius: 3px;
+        background: var(--ink-soft);
+        opacity: .45;
+        pointer-events: none
+      }
+
+      .modal-backdrop.feuille-saisie {
+        -webkit-user-select: none;
+        user-select: none
+      }
     }
 
     @media (prefers-reduced-motion:reduce) {
@@ -23970,6 +24049,188 @@ ${nom ? '\n' + nom : ''}`)
         toast(T(`"${val}" ajoutée`, `"${val}" added`));
       }
 
+      // --------- Fenêtres : sortie animée et panneaux glissables (apple-design) ---------
+      // Une fenêtre sort par le chemin qu'elle a pris pour entrer : en verre (bureau),
+      // elle recule et s'efface ; sur téléphone, le panneau redescend. Le mouvement part
+      // toujours de la position affichée à l'écran : refermée en pleine entrée, rouverte
+      // en pleine sortie ou rattrapée du doigt, la fenêtre ne saute jamais.
+      // Tout est en déclarations de fonction (hissées) : openModal/closeModal peuvent
+      // être appelées avant que le script n'arrive ici.
+      function _feuilleMobile() { return !!(window.matchMedia && matchMedia('(max-width:560px)').matches); }
+      function _mouvementReduit() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+      function _etatAffiche(dlg) {
+        const cs = getComputedStyle(dlg);
+        return { transform: cs.transform && cs.transform !== 'none' ? cs.transform : 'none', opacity: cs.opacity || '1' };
+      }
+      function _arreterAnims(el) {
+        if (el && el.getAnimations) el.getAnimations().forEach(a => { try { a.cancel(); } catch (_) { } });
+      }
+      function _feuillePose(dlg, y) {
+        dlg._feuilleY = y;
+        dlg.style.transform = y ? `translate3d(0,${y}px,0)` : '';
+      }
+      function _feuilleReset(dlg) {
+        if (!dlg) return;
+        if (dlg._ressort) { dlg._ressort.stop(); dlg._ressort = null; }
+        dlg._feuilleY = 0;
+        dlg.style.transform = '';
+      }
+      // Ressort réglé à la manière d'Apple : amortissement (1 = sans rebond) et réponse
+      // (en secondes). Il part de la vitesse du doigt (px/s), si bien qu'on ne voit pas
+      // la jointure entre le geste et l'animation.
+      function _ressort(o) {
+        const k = Math.pow(2 * Math.PI / o.reponse, 2), c = 4 * Math.PI * o.amortissement / o.reponse;
+        let x = o.de, v = o.v || 0, avant = performance.now(), id = 0;
+        const h = {
+          get x() { return x; },
+          stop() { cancelAnimationFrame(id); }
+        };
+        function pas(t) {
+          const dt = Math.min(.064, Math.max(0, (t - avant) / 1000)); avant = t;
+          const n = Math.max(1, Math.ceil(dt / .004)), pasT = dt / n;
+          for (let i = 0; i < n; i++) { v += (-k * (x - o.vers) - c * v) * pasT; x += v * pasT; }
+          const atteint = o.depasse ? x >= o.vers - 1 : (Math.abs(x - o.vers) < .5 && Math.abs(v) < 8);
+          if (atteint) { x = o.vers; o.pose(x); if (o.fin) o.fin(); return; }
+          o.pose(x);
+          id = requestAnimationFrame(pas);
+        }
+        id = requestAnimationFrame(pas);
+        return h;
+      }
+      // Sortie d'une fenêtre qui vient de perdre .active. Renvoie false quand il n'y a
+      // rien à jouer (style classique sur bureau, qui n'a pas d'entrée animée non plus,
+      // ou mouvement réduit) : la fenêtre disparaît alors tout de suite, comme avant.
+      function _modalSortie(bd, dlg, depart, opts) {
+        if (!dlg || !bd.animate || _mouvementReduit()) return false;
+        const feuille = _feuilleMobile(), verre = document.body.classList.contains('ui-verre');
+        if (!feuille && !verre) return false;
+        _arreterAnims(bd); _arreterAnims(dlg);
+        if (dlg._ressort) { dlg._ressort.stop(); dlg._ressort = null; }
+        bd.classList.add('modal-sortante');
+        let a;
+        if (opts && opts.dejaSortie) {
+          // Panneau déjà glissé hors de l'écran par le doigt : il ne reste que le fond.
+          a = bd.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' });
+        } else if (feuille) {
+          const hauteur = dlg.offsetHeight || window.innerHeight;
+          a = dlg.animate([{ transform: depart.transform }, { transform: `translate3d(0,${hauteur}px,0)` }],
+            { duration: 350, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
+          bd.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: 150, easing: 'ease-out', fill: 'forwards' });
+        } else {
+          // Verre sur bureau : le chemin inverse de verreEntree.
+          a = dlg.animate([{ transform: depart.transform, opacity: depart.opacity },
+          { transform: 'perspective(1200px) translateY(18px) rotateX(7deg) scale(.97)', opacity: 0 }],
+            { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+          bd.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' });
+        }
+        bd._sortie = a;
+        a.onfinish = () => {
+          if (bd._sortie !== a) return;
+          bd._sortie = null;
+          bd.classList.remove('modal-sortante');
+          _arreterAnims(bd); _arreterAnims(dlg); _feuilleReset(dlg);
+        };
+        return true;
+      }
+      // Fenêtre rouverte pendant sa sortie : elle repart de là où elle en est.
+      function _modalReprise(bd, dlg) {
+        if (!bd.classList.contains('modal-sortante')) return null;
+        const etat = dlg ? _etatAffiche(dlg) : null;
+        bd._sortie = null;
+        bd.classList.remove('modal-sortante');
+        _arreterAnims(bd); _arreterAnims(dlg); _feuilleReset(dlg);
+        return etat;
+      }
+      // Panneau glissable sur téléphone : on le saisit par son en-tête. Vers le bas, il
+      // suit le doigt 1:1 ; vers le haut ou de côté, l'en-tête garde le défilement normal.
+      // Au lâcher, on projette l'élan (formule d'Apple) : au-delà de 40 % de la hauteur,
+      // le panneau part ; sinon il revient, avec un léger rebond puisque le doigt l'a lancé.
+      // Écouteurs posés sur l'en-tête seulement (et non sur document) : le reste de la
+      // page défile sans attendre le JavaScript.
+      function _brancherFeuille(dlg) {
+        const head = dlg && dlg.querySelector(':scope > .modal-header');
+        if (!head || head._feuilleBranchee) return;
+        head._feuilleBranchee = true;
+        let g = null;
+        const elastique = (d, dim) => (d * dim * .55) / (dim + .55 * d);
+        const projeter = v => (v / 1000) * .998 / (1 - .998);
+        // Vitesse sur les 100 dernières ms du geste ; nulle si le doigt s'est arrêté avant de lâcher.
+        const vitesse = (hist, t) => {
+          const der = hist[hist.length - 1];
+          if (!der || t - der.t > 80) return 0;
+          const r = hist.filter(p => der.t - p.t <= 100);
+          if (r.length < 2) return 0;
+          const dt = (r[r.length - 1].t - r[0].t) / 1000;
+          return dt > 0 ? (r[r.length - 1].y - r[0].y) / dt : 0;
+        };
+        head.addEventListener('touchstart', e => {
+          g = null;
+          if (!_feuilleMobile() || e.touches.length !== 1) return;
+          const bd = dlg.parentElement;
+          if (!bd || !bd.classList.contains('active')) return;
+          if (e.target.closest('input, select, textarea, [contenteditable], [data-no-drag]')) return;
+          if (bd.scrollTop > 2) return;
+          let base = 0, enVol = false;
+          if (dlg._ressort) {
+            // Rattrapé en plein mouvement : on reprend le panneau là où il est.
+            dlg._ressort.stop(); dlg._ressort = null; base = dlg._feuilleY || 0; enVol = true;
+          } else if (dlg.getAnimations && dlg.getAnimations().length) {
+            // Rattrapé pendant son entrée.
+            const tr = getComputedStyle(dlg).transform;
+            base = tr && tr !== 'none' ? new DOMMatrixReadOnly(tr).m42 : 0;
+            _arreterAnims(dlg); _feuillePose(dlg, base); enVol = true;
+          }
+          const t = e.touches[0];
+          g = { bd, x0: t.clientX, y0: t.clientY, base, y: base, actif: enVol, h: dlg.offsetHeight || window.innerHeight, hist: [{ y: t.clientY, t: e.timeStamp }] };
+          if (enVol) bd.classList.add('feuille-saisie');
+        }, { passive: true });
+        head.addEventListener('touchmove', e => {
+          if (!g) return;
+          const t = e.touches[0];
+          if (!t) return;
+          if (!g.actif) {
+            const dx = t.clientX - g.x0, dy = t.clientY - g.y0;
+            if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+            if (dy <= 0 || Math.abs(dx) > Math.abs(dy)) { g = null; return; }
+            g.actif = true; g.y0 = t.clientY;            // départ ici : pas de saut de 8 px
+            g.bd.classList.add('feuille-saisie');
+          }
+          if (e.cancelable) e.preventDefault();
+          let y = g.base + (t.clientY - g.y0);
+          if (y < 0) y = -elastique(-y, g.h);            // vers le haut : il résiste
+          g.y = y; _feuillePose(dlg, y);
+          g.hist.push({ y: t.clientY, t: e.timeStamp });
+          if (g.hist.length > 12) g.hist.shift();
+        }, { passive: false });
+        const fin = e => {
+          if (!g) return;
+          const s = g; g = null;
+          s.bd.classList.remove('feuille-saisie');
+          if (!s.actif) return;
+          const annule = e.type === 'touchcancel';
+          const v = annule ? 0 : vitesse(s.hist, e.timeStamp);
+          const fermer = !annule && s.y + projeter(v) > s.h * .4;
+          const refermer = () => {
+            if (s.bd.id) closeModal(s.bd.id, { dejaSortie: true });
+            else { s.bd.classList.remove('active'); _feuilleReset(dlg); }
+          };
+          if (_mouvementReduit()) { if (fermer) refermer(); else _feuilleReset(dlg); return; }
+          if (fermer) {
+            dlg._ressort = _ressort({
+              de: s.y, vers: s.h, v: Math.max(v, 0), amortissement: 1, reponse: .3, depasse: true,
+              pose: y => _feuillePose(dlg, y), fin: () => { dlg._ressort = null; refermer(); }
+            });
+          } else {
+            dlg._ressort = _ressort({
+              de: s.y, vers: 0, v, amortissement: .85, reponse: .32,
+              pose: y => _feuillePose(dlg, y), fin: () => { dlg._ressort = null; _feuilleReset(dlg); }
+            });
+          }
+        };
+        head.addEventListener('touchend', fin);
+        head.addEventListener('touchcancel', fin);
+      }
+
       // --------- Modals ---------
       let _modalPrevFocus = null;
       function _modalFocusables(bd) {
@@ -23980,9 +24241,17 @@ ${nom ? '\n' + nom : ''}`)
         const bd = document.getElementById(id);
         if (!bd) return;
         _modalPrevFocus = document.activeElement;
+        const dlg = bd.querySelector(":scope > .modal") || bd.querySelector(".modal");
+        const reprise = _modalReprise(bd, dlg);
         bd.classList.add("active");
+        if (reprise && dlg && dlg.animate && !_mouvementReduit()) {
+          // Rouverte en pleine sortie : elle revient depuis sa position affichée.
+          _arreterAnims(bd); _arreterAnims(dlg);
+          dlg.animate([{ transform: reprise.transform, opacity: reprise.opacity }, { transform: 'none', opacity: 1 }],
+            { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        }
         document.body.style.overflow = "hidden";
-        const dlg = bd.querySelector(".modal");
+        _brancherFeuille(dlg);
         if (dlg) {
           dlg.setAttribute("role", "dialog");
           dlg.setAttribute("aria-modal", "true");
@@ -23993,15 +24262,22 @@ ${nom ? '\n' + nom : ''}`)
           }
         }
         const f = _modalFocusables(bd);
-        (f[0] || dlg || bd).focus();
+        (f[0] || dlg || bd).focus({ preventScroll: true });
       }
-      function closeModal(id) {
+      function closeModal(id, opts) {
         const bd = document.getElementById(id);
         if (!bd) return;
         // Quitter la recherche automatique sans rien retenir n'annule pas le code
         // qu'on vient de lire : il part sur la fiche, prêt pour une saisie à la main.
         if (id === 'autofillModal') _reporterCodeSurLaFiche(false);
+        const dlg = bd.querySelector(":scope > .modal") || bd.querySelector(".modal");
+        const etaitActive = bd.classList.contains("active");
+        const depart = etaitActive && dlg ? _etatAffiche(dlg) : null;
         bd.classList.remove("active");
+        // Une fenêtre déjà en train de sortir garde sa sortie ; sinon on joue la sortie,
+        // ou, faute d'animation, on la remet simplement d'aplomb.
+        if (!etaitActive) { if (!bd.classList.contains("modal-sortante")) _feuilleReset(dlg); }
+        else if (!_modalSortie(bd, dlg, depart, opts)) _feuilleReset(dlg);
         if (!document.querySelector(".modal-backdrop.active")) document.body.style.overflow = "";
         if (_modalPrevFocus && document.contains(_modalPrevFocus)) { try { _modalPrevFocus.focus(); } catch (e) { } }
         _modalPrevFocus = null;
