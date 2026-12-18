@@ -30408,7 +30408,7 @@ ${nom ? '\n' + nom : ''}`)
       }
 
       // ===== Langues (puces multi) + drapeaux =====
-      const LANGUES_COURANTES = ["Français", "Anglais", "Néerlandais", "Allemand", "Espagnol", "Italien", "Portugais", "Japonais", "Chinois", "Coréen", "Russe", "Suédois", "Danois", "Norvégien", "Finnois", "Polonais", "Grec", "Latin", "Arabe"];
+      const LANGUES_COURANTES = ["Français", "Français (Belgique)", "Anglais", "Néerlandais", "Flamand", "Allemand", "Espagnol", "Italien", "Portugais", "Japonais", "Chinois", "Coréen", "Russe", "Suédois", "Danois", "Norvégien", "Finnois", "Polonais", "Grec", "Latin", "Arabe"];
       // Un drapeau dessiné plutôt qu'un émoji, quand aucun pays ne suffit. Le
       // rendu est une petite image vectorielle calée sur la taille du texte : elle
       // prend la place d'un émoji et se lit comme lui, à toutes les tailles.
@@ -30420,7 +30420,11 @@ ${nom ? '\n' + nom : ''}`)
         return `<svg class="dr-lang" viewBox="0 0 36 27" aria-hidden="true"><use href="#${cle}"></use></svg>`;
       }
       const _LANG_FLAG = {
-        "francais": "🇫🇷", "neerlandais": "🇳🇱", "flamand": "🇧🇪", "allemand": "🇩🇪",
+        "francais": "🇫🇷", "neerlandais": "🇳🇱", "allemand": "🇩🇪",
+        // Belgique : les deux langues de la BD belge portent le drapeau belge ; le nom
+        // de la langue (infobulle des vignettes, fiche) dit laquelle.
+        "flamand": "🇧🇪", "neerlandais (belgique)": "🇧🇪", "neerlandais de belgique": "🇧🇪",
+        "francais (belgique)": "🇧🇪", "francais de belgique": "🇧🇪",
         "espagnol": "🇪🇸", "catalan": "🇪🇸", "basque": "🇪🇸", "italien": "🇮🇹", "portugais": "🇵🇹",
         "japonais": "🇯🇵", "chinois": "🇨🇳", "coreen": "🇰🇷", "russe": "🇷🇺", "suedois": "🇸🇪",
         "danois": "🇩🇰", "norvegien": "🇳🇴", "finnois": "🇫🇮", "polonais": "🇵🇱", "grec": "🇬🇷",
