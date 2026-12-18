@@ -12683,7 +12683,385 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         --verre-fort: var(--bg-panel)
       }
     }
+  
+    /* ═══════════════════════════════════════════════════════════════════════
+       LIQUID GLASS — couche ajoutée à l'habillage « Verre » (body.ui-verre)
+       Règles suivies (skill liquid-glass, transposées au web) :
+       1. Le verre est réservé à la couche fonctionnelle qui flotte au-dessus du
+          contenu : en-tête, barre d'outils de vue, commandes posées sur les
+          couvertures, menus, fenêtres, notifications. Le contenu (panneaux,
+          cartes, tuiles, tableaux) redevient une surface, sans flou.
+       2. Jamais de verre sur du verre : un bouton dans un menu ou une fenêtre
+          en verre est un simple bouton.
+       3. Le verre a besoin de quelque chose à réfracter : halos de fond plus
+          présents en sombre, pas de noir pur derrière.
+       4. Accessibilité : sur le web, aucun système n'adapte le matériau à notre
+          place — transparence réduite = verre dépoli (pas supprimé), contraste
+          renforcé = surfaces opaques et vrai contour, mouvement réduit = pas
+          de pression animée.
+       La loupe (réfraction sur les bords) n'est posée que sous Chromium, par la
+       classe html.lg-lentille (voir le script juste après cette feuille).
+       ═══════════════════════════════════════════════════════════════════════ */
+    body.ui-verre {
+      --bg: #0c0e17;
+      --halo-1: rgba(200, 144, 74, .28);
+      --halo-2: rgba(84, 118, 255, .26);
+      --halo-3: rgba(168, 92, 224, .20);
+      --lg-fill: rgba(255, 255, 255, .085);
+      --lg-fill-fort: rgba(26, 28, 42, .62);
+      --lg-flou: blur(12px) saturate(190%) brightness(1.06);
+      --lg-flou-fort: blur(28px) saturate(170%);
+      --lg-rim: inset 1px 1px 0 rgba(255, 255, 255, .30), inset -1px -1px 0 rgba(255, 255, 255, .07),
+        inset 0 0 0 .5px rgba(255, 255, 255, .10), inset 0 0 14px rgba(255, 255, 255, .05);
+      --lg-ombre: 0 10px 30px rgba(0, 0, 0, .38), 0 1px 3px rgba(0, 0, 0, .28);
+      --lg-reflet: rgba(255, 255, 255, .20);
+      --lg-selection: rgba(255, 255, 255, .13);
+      --surface: rgba(22, 24, 36, .74);
+      --surface-bord: rgba(255, 255, 255, .08);
+      --bord-fondu: color-mix(in srgb, var(--bg) 78%, transparent)
+    }
+
+    body.ui-verre.theme-light {
+      --bg: #e9ecf3;
+      --lg-fill: rgba(255, 255, 255, .30);
+      --lg-fill-fort: rgba(255, 255, 255, .64);
+      --lg-flou: blur(12px) saturate(180%) brightness(1.07);
+      --lg-flou-fort: blur(28px) saturate(160%);
+      --lg-rim: inset 1px 1px 0 rgba(255, 255, 255, .95), inset -1px -1px 0 rgba(255, 255, 255, .40),
+        inset 0 0 0 .5px rgba(20, 30, 60, .08), inset 0 0 16px rgba(255, 255, 255, .40);
+      --lg-ombre: 0 10px 30px rgba(40, 50, 90, .14), 0 1px 3px rgba(40, 50, 90, .10);
+      --lg-reflet: rgba(255, 255, 255, .55);
+      --lg-selection: rgba(255, 255, 255, .92);
+      --surface: rgba(255, 255, 255, .78);
+      --surface-bord: rgba(20, 30, 60, .07);
+      --bord-fondu: color-mix(in srgb, var(--bg) 82%, transparent)
+    }
+
+    /* ── 1. Le contenu redevient une surface (plus de flou, plus de reflet) ── */
+    body.ui-verre .panel,
+    body.ui-verre .stat-card,
+    body.ui-verre .hub-tile,
+    body.ui-verre .hero,
+    body.ui-verre table {
+      background: var(--surface);
+      border: 1px solid var(--surface-bord);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: var(--shadow)
+    }
+
+    body.ui-verre .hero {
+      background: linear-gradient(135deg, var(--surface), color-mix(in srgb, var(--surface) 45%, transparent))
+    }
+
+    body.ui-verre .hub-tile {
+      border-color: color-mix(in srgb, var(--mod-accent, var(--accent)) 28%, var(--surface-bord))
+    }
+
+    body.ui-verre .card {
+      background: var(--surface);
+      border-color: var(--surface-bord);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, .10)
+    }
+
+    /* ── 2. En-tête : plus de bandeau plein, des capsules qui flottent ──
+       Le fond de la barre devient un fondu flou (« scroll edge » doux) qui garde
+       le contenu lisible quand il passe dessous. */
+    body.ui-verre header {
+      background: transparent;
+      border-bottom: 0;
+      box-shadow: none
+    }
+
+    body.ui-verre header::before {
+      inset: 0 0 -26px 0;
+      background: linear-gradient(to bottom, var(--bord-fondu) 0%, color-mix(in srgb, var(--bg) 35%, transparent) 72%, transparent);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent);
+      mask-image: linear-gradient(to bottom, #000 62%, transparent);
+      box-shadow: none
+    }
+
+    body.ui-verre header nav {
+      flex: 0 1 auto;
+      padding: 4px;
+      gap: 2px;
+      border-radius: 22px
+    }
+
+    body.ui-verre header .search-global {
+      margin-left: auto;
+      background: var(--lg-fill);
+      border-color: transparent
+    }
+
+    body.ui-verre header .search-global input {
+      background: transparent
+    }
+
+    body.ui-verre header .collection-switcher {
+      border-radius: 999px;
+      padding: 5px 12px 5px 11px;
+      border-color: transparent;
+      white-space: nowrap
+    }
+
+    body.ui-verre header #app-version {
+      white-space: nowrap
+    }
+
+    /* Les boutons de la navigation sont dans la capsule : pas de verre à eux ;
+       l'onglet actif est une « lentille » plus claire, dans le même verre. */
+    body.ui-verre header nav button,
+    body.ui-verre header .nav-more-trigger {
+      background: transparent;
+      border-color: transparent;
+      border-radius: 18px;
+      font-weight: 600
+    }
+
+    body.ui-verre header nav button:hover,
+    body.ui-verre header .nav-more-trigger:hover {
+      background: color-mix(in srgb, var(--lg-selection) 55%, transparent)
+    }
+
+    /* La couleur de la collection marque l'endroit où l'on est (un sens, pas un décor). */
+    body.ui-verre header nav button.active,
+    body.ui-verre header .nav-more-trigger.active {
+      background: var(--lg-selection);
+      color: var(--gold);
+      font-weight: 700;
+      border-color: transparent;
+      box-shadow: var(--lg-rim), 0 1px 4px rgba(20, 30, 60, .10) !important
+    }
+
+    /* Barre d'outils de vue (titre + actions), collante sous l'en-tête :
+       même fondu ; ses boutons deviennent des capsules de verre. */
+    body.ui-verre .toolbar {
+      background: transparent;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border-bottom-color: transparent
+    }
+
+    /* Le fondu est porté par un calque à part : masquer la barre elle-même
+       estomperait aussi ses boutons (sur mobile, elle passe sur plusieurs lignes). */
+    body.ui-verre .toolbar::before {
+      content: "";
+      position: absolute;
+      top: -1px;
+      bottom: -22px;
+      left: 50%;
+      width: 100vw;
+      margin-left: -50vw;
+      z-index: -1;
+      pointer-events: none;
+      background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 90%, transparent) 0%,
+          color-mix(in srgb, var(--bg) 82%, transparent) 72%, transparent);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      -webkit-mask-image: linear-gradient(to bottom, #000 76%, transparent);
+      mask-image: linear-gradient(to bottom, #000 76%, transparent)
+    }
+
+    /* ── 3. Le matériau ── */
+    body.ui-verre :is(header nav, header .collection-switcher, header .search-global,
+      .toolbar-actions > button, .card-edit-btn, .card-locate-btn) {
+      background-color: var(--lg-fill);
+      background-image: radial-gradient(140px circle at 30% -60%, var(--lg-reflet), transparent 70%);
+      border: 1px solid transparent;
+      -webkit-backdrop-filter: var(--lg-flou);
+      backdrop-filter: var(--lg-flou);
+      box-shadow: var(--lg-rim), var(--lg-ombre) !important
+    }
+
+    /* Au survol, le reflet suit le pointeur (position posée par le script). */
+    body.ui-verre :is(header nav, header .collection-switcher, header .search-global,
+      .toolbar-actions > button, .card-edit-btn, .card-locate-btn):hover {
+      background-image: radial-gradient(140px circle at var(--lx, 30%) var(--ly, -60%), var(--lg-reflet), transparent 70%)
+    }
+
+    /* Action principale : verre teinté de la couleur de la collection
+       (la teinte porte un sens : c'est l'action à faire). */
+    body.ui-verre .toolbar-actions > button:not(.secondary):not(.ghost):not(.danger) {
+      background-color: color-mix(in srgb, var(--accent) 80%, transparent);
+      color: var(--on-accent, #16141c)
+    }
+
+    /* Commandes posées sur les couvertures : petit verre, légèrement assombri
+       pour rester lisible sur une image claire. */
+    body.ui-verre .card-edit-btn,
+    body.ui-verre .card-locate-btn {
+      background-color: color-mix(in srgb, var(--lg-fill-fort) 70%, transparent);
+      color: var(--ink)
+    }
+
+    body.ui-verre .card-locate-btn.card-locate-empty {
+      color: var(--ink-soft)
+    }
+
+    /* Pression : le verre s'enfonce légèrement sous le doigt ou le clic. */
+    body.ui-verre :is(header nav button, header .nav-more-trigger, header .collection-switcher,
+      .toolbar-actions > button, .card-edit-btn, .card-locate-btn) {
+      transition: transform .18s cubic-bezier(.3, .7, .4, 1), background-color .2s
+    }
+
+    body.ui-verre :is(header nav button, header .nav-more-trigger, header .collection-switcher,
+      .toolbar-actions > button, .card-edit-btn, .card-locate-btn):active {
+      transform: scale(.95)
+    }
+
+    /* Loupe (Chromium seulement) : les bords du verre courbent ce qui passe dessous. */
+    html.lg-lentille body.ui-verre :is(header nav, header .collection-switcher, header .search-global,
+      .toolbar-actions > button, .card-edit-btn, .card-locate-btn) {
+      -webkit-backdrop-filter: url(#lg-lentille) var(--lg-flou);
+      backdrop-filter: url(#lg-lentille) var(--lg-flou)
+    }
+
+    /* ── 4. Calques flottants : menus, fenêtres, notifications ──
+       Verre plus dépoli (contenu dense à lire), liseré et ombre du matériau. */
+    body.ui-verre .modal,
+    body.ui-verre .compte-menu,
+    body.ui-verre .nav-more-menu,
+    body.ui-verre .cat-tag-dropdown,
+    body.ui-verre .role-dropdown-menu,
+    body.ui-verre #cardContextMenu,
+    body.ui-verre #imgRenamePopup,
+    body.ui-verre .shelf-move-dropdown,
+    body.ui-verre .pile-popup,
+    body.ui-verre .collection-picker,
+    body.ui-verre .toast:not(.success):not(.error) {
+      background: var(--lg-fill-fort);
+      border: 1px solid transparent;
+      -webkit-backdrop-filter: var(--lg-flou-fort);
+      backdrop-filter: var(--lg-flou-fort);
+      box-shadow: var(--lg-rim), var(--shadow-lg)
+    }
+
+    body.ui-verre .modal {
+      background: color-mix(in srgb, var(--lg-fill-fort) 70%, var(--bg-panel))
+    }
+
+    /* Pas de verre sur du verre : dans un calque, les boutons secondaires
+       sont de simples boutons. */
+    body.ui-verre :is(.modal, .compte-menu, .nav-more-menu, .collection-picker, .pile-popup) button.secondary {
+      background: var(--surface-tint);
+      border-color: var(--border);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: none
+    }
+
+    /* Hors calque, sur une surface de contenu : bouton discret, sans flou —
+       il n'y aurait rien à réfracter derrière lui. */
+    body.ui-verre .panel button.secondary,
+    body.ui-verre .filters button.secondary {
+      background: var(--surface-tint);
+      border-color: var(--border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25)
+    }
+
+    /* ── 5. Accessibilité ── */
+    @media (prefers-reduced-motion: reduce) {
+      body.ui-verre :is(header nav button, header .nav-more-trigger, header .collection-switcher,
+        .toolbar-actions > button, .card-edit-btn, .card-locate-btn):active {
+        transform: none
+      }
+    }
+
+    /* Transparence réduite : le verre est dépoli et plus opaque, il ne disparaît pas. */
+    @media (prefers-reduced-transparency: reduce) {
+      body.ui-verre {
+        --lg-fill: rgba(30, 32, 46, .92);
+        --lg-fill-fort: rgba(26, 28, 40, .96);
+        --lg-flou: blur(30px) saturate(120%);
+        --lg-flou-fort: blur(30px) saturate(120%);
+        --lg-reflet: transparent
+      }
+
+      body.ui-verre.theme-light {
+        --lg-fill: rgba(250, 251, 254, .92);
+        --lg-fill-fort: rgba(250, 251, 254, .96)
+      }
+
+      html.lg-lentille body.ui-verre :is(header nav, header .collection-switcher, header .search-global,
+        .toolbar-actions > button, .card-edit-btn, .card-locate-btn) {
+        -webkit-backdrop-filter: var(--lg-flou);
+        backdrop-filter: var(--lg-flou)
+      }
+    }
+
+    /* Contraste renforcé : surfaces opaques, vrai contour, pas de reflet. */
+    @media (prefers-contrast: more) {
+      body.ui-verre {
+        --lg-fill: #161826;
+        --lg-fill-fort: #12131c;
+        --surface: #161826;
+        --lg-reflet: transparent;
+        --lg-rim: inset 0 0 0 1.5px rgba(255, 255, 255, .55)
+      }
+
+      body.ui-verre.theme-light {
+        --lg-fill: #ffffff;
+        --lg-fill-fort: #ffffff;
+        --surface: #ffffff;
+        --lg-rim: inset 0 0 0 1.5px rgba(10, 12, 20, .6)
+      }
+
+      body.ui-verre :is(header nav, header .collection-switcher, header .search-global,
+        .toolbar-actions > button, .card-edit-btn, .card-locate-btn, .modal, .compte-menu, .nav-more-menu, .collection-picker) {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important
+      }
+    }
   </style>
+  <!-- Liquid Glass : filtre de loupe (Chromium) et reflet qui suit le pointeur. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="lg-lentille" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"
+      primitiveUnits="objectBoundingBox">
+      <feImage id="lgCarte" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="carte" />
+      <feDisplacementMap in="SourceGraphic" in2="carte" scale="0.03" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </svg>
+  <script>
+    (() => {
+      // Loupe : seul Chromium applique un filtre SVG à backdrop-filter. Ailleurs (Safari,
+      // Firefox), une déclaration avec url() ferait perdre tout le flou : on ne la pose
+      // donc que sur preuve, via la classe html.lg-lentille.
+      try {
+        const marques = (navigator.userAgentData && navigator.userAgentData.brands) || [];
+        if (marques.some(m => /Chromium/i.test(m.brand))) {
+          // Carte de déplacement : neutre au centre, elle repousse vers l'intérieur
+          // près des bords — ce qui passe sous le verre s'y courbe, comme sous une lentille.
+          const N = 128, toile = document.createElement('canvas');
+          toile.width = toile.height = N;
+          const ctx = toile.getContext('2d'), img = ctx.createImageData(N, N), d = img.data, bande = .24;
+          const f = t => t >= bande ? 0 : (1 - t / bande) ** 2;
+          for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+            const fx = (x + .5) / N, fy = (y + .5) / N, k = (y * N + x) * 4;
+            d[k] = 128 + (f(fx) - f(1 - fx)) * 127;
+            d[k + 1] = 128 + (f(fy) - f(1 - fy)) * 127;
+            d[k + 2] = 128; d[k + 3] = 255;
+          }
+          ctx.putImageData(img, 0, 0);
+          document.getElementById('lgCarte').setAttribute('href', toile.toDataURL());
+          document.documentElement.classList.add('lg-lentille');
+        }
+      } catch (e) { }
+      // Reflet : la lumière suit le pointeur sur les commandes en verre (souris seulement).
+      if (!matchMedia('(hover: hover)').matches) return;
+      const VERRE = '.ui-verre :is(header nav, header .collection-switcher, header .search-global, .toolbar-actions > button, .card-edit-btn, .card-locate-btn)';
+      document.addEventListener('pointermove', e => {
+        const el = e.target && e.target.closest ? e.target.closest(VERRE) : null;
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--lx', (e.clientX - r.left) + 'px');
+        el.style.setProperty('--ly', (e.clientY - r.top) + 'px');
+      }, { passive: true });
+    })();
+  </script>
+
   <script>try { if ((localStorage.getItem('bdapp_theme') || 'dark') === 'light') document.body.classList.add('theme-light'); if (localStorage.getItem('bdapp_style') === 'verre') document.body.classList.add('ui-verre'); } catch (e) { }</script>
 
   <!-- ══ SPRITE D'ICÔNES (bloc Images des fiches) ══
