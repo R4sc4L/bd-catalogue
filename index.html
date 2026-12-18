@@ -17188,6 +17188,27 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         const id = (a && a.id) || a;
         return !!(id && _artistesPins && _artistesPins[id]);
       }
+      // Éditeurs de pin's : un pin's ne les cite pas par un lien mais par leur NOM,
+      // dans le champ « Éditeur / Marque » (texte libre, avec suggestions). La fiche
+      // d'un éditeur retrouve donc ses pin's par ce nom — casse, accents et espaces
+      // ignorés —, sous son nom affiché, son pseudonyme ou son nom complet.
+      function estEditeurPin(a) { return !!a && (a.collectionType || 'bd') === 'pins' && !estArtistePin(a); }
+      function _nomMarque(v) { return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
+      function _nomsEditeur(a) {
+        return new Set([authorDisplay(a), a.pseudonyme, a.nom, [a.prenom, a.nom].filter(Boolean).join(' '), [a.nom, a.prenom].filter(Boolean).join(' ')]
+          .map(_nomMarque).filter(Boolean));
+      }
+      function marqueDuPin(i) { return _nomMarque(i.pinsMarque || i.editeur); }
+      function pinsDeLEditeur(a) {
+        if (!estEditeurPin(a)) return [];
+        const noms = _nomsEditeur(a);
+        return cache.items.filter(i => (i.collectionType || 'bd') === 'pins' && noms.has(marqueDuPin(i)));
+      }
+      // La fiche d'éditeur qui porte ce nom de marque, s'il y en a une.
+      function editeurDeLaMarque(marque) {
+        const m = _nomMarque(marque); if (!m) return null;
+        return cache.authors.find(a => estEditeurPin(a) && _nomsEditeur(a).has(m)) || null;
+      }
       let _authorFormArtistePin = false;   // la fiche auteur ouverte est-elle celle d'un artiste du motif ?
       function estGroupe(a) {
         const id = (a && a.id) || a;
@@ -32043,6 +32064,16 @@ ${nom ? '\n' + nom : ''}`)
           const g = groupeDeItem(i);
           if (g && !(i.auteurs || []).some(a => a.auteurId === g.id)) counts[g.id] = (counts[g.id] || 0) + 1;
         });
+        // Éditeurs de pin's : comptés par le nom de marque inscrit sur les pin's.
+        if (list.some(estEditeurPin)) {
+          const parMarque = {};
+          collItems.forEach(i => { if ((i.collectionType || 'bd') === 'pins') { const m = marqueDuPin(i); if (m) parMarque[m] = (parMarque[m] || 0) + 1; } });
+          list.forEach(a => {
+            if (!estEditeurPin(a)) return;
+            let n = 0; _nomsEditeur(a).forEach(m => { n += parMarque[m] || 0; });
+            counts[a.id] = (counts[a.id] || 0) + n;
+          });
+        }
         // Ordre des collections : celui du registre des modules, pour que la BD reste
         // en tête et que le classement ne dépende pas de l'alphabet.
         const rangColl = a => { const i = MODULES.findIndex(m => m.id === (a.collectionType || 'bd')); return i < 0 ? MODULES.length : i; };
@@ -33925,7 +33956,12 @@ ${nom ? '\n' + nom : ''}`)
           [T("Événement d'origine", 'Original event'), it.pinsEvenement],
           [T('Édition limitée', 'Limited edition'), it.pinsEditionLimitee ? T('oui', 'yes') : ''],
         ].filter(([, v]) => v !== null && v !== undefined && v !== '')
-          .map(([l, v]) => `<dt>${escapeHTML(l)}</dt><dd>${escapeHTML(String(v))}</dd>`).join('');
+          .map(([l, v]) => {
+            const ed = l === T('Éditeur / Marque', 'Publisher / Brand') ? editeurDeLaMarque(v) : null;
+            return `<dt>${escapeHTML(l)}</dt><dd>${ed
+              ? `<a href="#" onclick="event.preventDefault();renderAuthorDetail('${ed.id}')">${escapeHTML(String(v))}</a>`
+              : escapeHTML(String(v))}</dd>`;
+          }).join('');
         const hasDiaporama = !!(it.diaporama ?? isPortfolio); // rétrocompat : Portfolio = diapo par défaut
         // Init carousel state si diaporama activé
         if (hasDiaporama) { _pcImgs = imgs; _pcNames = imgNames; _pcIdx = 0; }
@@ -34215,8 +34251,10 @@ ${nom ? '\n' + nom : ''}`)
         if (!a) return;
         const grp = estGroupe(a);
         const membres = grp ? membresDuGroupe(a) : [];
+        const _pinsEd = estEditeurPin(a) ? new Set(pinsDeLEditeur(a).map(i => i.id)) : null;
         const items = cache.items.filter(i => (i.auteurs || []).some(x => x.auteurId === id)
-          || (grp && groupeDeItem(i)?.id === id))
+          || (grp && groupeDeItem(i)?.id === id)
+          || (_pinsEd && _pinsEd.has(i.id)))
           .sort((x, y) => (x.anneeEdition || 9999) - (y.anneeEdition || 9999) || (x.titre || "").localeCompare(y.titre || "", "fr", _CMP_NUM));
 
         // Group by category
@@ -34262,7 +34300,7 @@ ${nom ? '\n' + nom : ''}`)
     </div>`: ""}
     ${a.notes ? `<div class="panel" style="margin-bottom:20px"><h3>${T("Notes privées", "Private notes")}</h3><div style="white-space:pre-wrap">${escapeHTML(a.notes)}</div></div>` : ""}
     <div class="panel">
-      <h3><span>${grp ? '💿' : '📚'} ${T('Œuvres dans la collection', 'Works in the collection')} (${items.length})</span></h3>
+      <h3><span>${_pinsEd ? `${iconeColl(moduleById('pins'))} ${T("Pin's de cet éditeur", 'Pins from this publisher')}` : `${grp ? '💿' : '📚'} ${T('Œuvres dans la collection', 'Works in the collection')}`} (${items.length})</span></h3>
       ${items.length ? Object.entries(byCat).map(([cat, its]) => `
         <h4 style="margin-top:16px;color:var(--accent-dark)">${escapeHTML(cat)} <span class="muted" style="font-weight:normal;font-size:14px">(${its.length})</span></h4>
         <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">
@@ -34279,7 +34317,9 @@ ${nom ? '\n' + nom : ''}`)
             </div>`;
         }).join("")}
         </div>
-      `).join("") : `<div class="empty">${T("Aucune œuvre de cet auteur dans votre collection.", "No works by this author in your collection.")}</div>`}
+      `).join("") : `<div class="empty">${_pinsEd
+            ? T(`Aucun pin's ne porte ce nom dans « Éditeur / Marque ».`, `No pin uses this name in "Publisher / Brand".`)
+            : T("Aucune œuvre de cet auteur dans votre collection.", "No works by this author in your collection.")}</div>`}
     </div>
   `;
         document.getElementById("authorDetailContent").innerHTML = html;
