@@ -18758,6 +18758,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
       function _collectionDeLaFiche(cat) {
         const id = document.getElementById('itemId')?.value;
         const it = id && (cache.items || []).find(i => i.id === id);
+        if (!it && _bulkEditIds && _bulkColl) return _bulkColl;
         return it ? (it.collectionType || 'bd') : _collPourNouvelleFiche(cat);
       }
 
@@ -24128,6 +24129,9 @@ ${nom ? '\n' + nom : ''}`)
       }
 
       let _bulkEditIds = null; // null = pas en mode édition groupée
+      // Collection commune aux fiches sélectionnées (null si elles sont mêlées) : une
+      // sélection de pin's ouvre une fiche de pin's, pas une fiche d'album.
+      let _bulkColl = null;
       let _bulkClearLocation = false; // édition groupée : vider explicitement la localisation
 
       // Charge étagères/piles/meubles puis alimente la datalist + le menu déroulant de localisation.
@@ -24177,6 +24181,8 @@ ${nom ? '\n' + nom : ''}`)
         if (!n) return;
         _bulkEditIds = ids;
         _bulkClearLocation = false;
+        const _colls = new Set(ids.map(id => ((cache.items.find(i => i.id === id) || {}).collectionType) || 'bd'));
+        _bulkColl = _colls.size === 1 ? [..._colls][0] : null;
 
         currentItemImages = [];
         currentItemImageNames = [];
@@ -24205,6 +24211,11 @@ ${nom ? '\n' + nom : ''}`)
         const catSel = document.getElementById("itemCategory");
         catSel.removeAttribute("required");
         catSel.innerHTML = '<option value="">— Ne pas modifier —</option>' + activeCategoriesSorted().map(c => `<option>${escapeHTML(c)}</option>`).join("");
+        // La fiche prend la forme de la collection des œuvres choisies (pin's : ni ISBN,
+        // ni Bédéthèque, ni pages ; les champs du pin's à la place).
+        if (_activeCollection === 'pins' || _bulkColl === 'pins') adaptFormToCollection();
+        adaptFormToCategory('');
+        _majListesPins();
 
         // État : option "ne pas modifier" en premier
         const condSel = document.getElementById("itemCondition");
@@ -24243,6 +24254,7 @@ ${nom ? '\n' + nom : ''}`)
         _tiroirRetour = null;
         _lastSavedItemId = null;
         _bulkEditIds = null;
+        _bulkColl = null;
         _bulkClearLocation = false;
         currentItemImages = [];
         currentItemImageNames = [];
@@ -24794,6 +24806,17 @@ ${nom ? '\n' + nom : ''}`)
             notes: document.getElementById("itemNotes").value.trim(),
             informations: document.getElementById("itemInfos").value.trim(),
           };
+          // Pin's : leurs champs propres (la série est saisie dans la section pin's).
+          // Comme les autres, un champ laissé vide ne modifie rien.
+          if (_bulkColl === 'pins') {
+            const v = id => (document.getElementById(id)?.value || '').trim();
+            Object.assign(fields, {
+              serie: v('itemPinsSerie'), pinsMarque: v('itemPinsMarque'), pinsTheme: v('itemPinsTheme'),
+              pinsMatiere: v('itemPinsMatiere'), pinsForme: v('itemPinsForme'), pinsDimensions: v('itemPinsDimensions'),
+              pinsEvenement: v('itemPinsEvenement'), pinsReference: v('itemPinsReference'), pinsFabricant: v('itemPinsFabricant'),
+              pinsCollection: v('itemPinsCollection'), pinsAttache: v('itemPinsAttache'), pinsVerso: v('itemPinsVerso'),
+            });
+          }
           const numFields = {
             moisEdition: parseInt(document.getElementById("itemMonth").value) || null,
             anneeEdition: parseInt(document.getElementById("itemYear").value) || null,
@@ -24817,7 +24840,7 @@ ${nom ? '\n' + nom : ''}`)
             "itemRabats", "itemALaSuisse", "itemBradel", "itemTranchesImprimees", "itemTranchesPeintes", "itemTranchesDorees", "itemTranchesJaspees", "itemTranchesMarbrees", "itemTranchesGouttiere", "itemCousu", "itemDosCarreColle", "itemAnneaux",
             "itemFormatCarre", "itemFormatFrancaise", "itemFormatItalienne", "itemFormatManga", "itemFormatComics",
             "itemDosToile", "itemPleineToile", "itemVernisSelectif", "itemCuirImitation", "itemMarquageChaud", "itemEmbossageFroid", "itemVignetteContrecollee", "itemVignetteCuvette", "itemRhodoid", "itemEmboitageEmbossageFroid", "itemFinitionCarton", "itemFinitionBristol", "itemFinitionDecoupeLaser", "itemFinitionPlexiglas", "itemEmboitagePleineToile",
-            "itemBandeau", "itemRubanMarquePage", "itemJaquette"
+            "itemBandeau", "itemRubanMarquePage", "itemJaquette", "itemPinsEditionLimitee"
           ];
           const cbMap = { // id → clé objet
             itemLu: "lu", itemFirstEdition: "editionOriginale", itemSigned: "signe",
@@ -24840,7 +24863,8 @@ ${nom ? '\n' + nom : ''}`)
             itemEmbossageFroid: "embossageFroid", itemVignetteContrecollee: "vignetteContrecollee", itemVignetteCuvette: "vignetteCuvette", itemRhodoid: "rhodoid", itemEmboitageEmbossageFroid: "emboitageEmbossageFroid",
             itemFinitionCarton: "finitionCarton", itemFinitionBristol: "finitionBristol", itemFinitionDecoupeLaser: "finitionDecoupeLaser", itemFinitionPlexiglas: "finitionPlexiglas",
             itemEmboitagePleineToile: "emboitagePleineToile",
-            itemBandeau: "bandeau", itemRubanMarquePage: "rubanMarquePage", itemJaquette: "jaquette"
+            itemBandeau: "bandeau", itemRubanMarquePage: "rubanMarquePage", itemJaquette: "jaquette",
+            itemPinsEditionLimitee: "pinsEditionLimitee"
           };
           const authorsList = [...document.querySelectorAll("#itemAuthorsList .author-row")].map(row => ({
             auteurId: row.querySelector(".item-author-select").value,
