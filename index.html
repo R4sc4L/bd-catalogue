@@ -13095,6 +13095,729 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       }
     }
   </style>
+  <style id="styleBarreMobile">
+    /* ══ TÉLÉPHONE : barre d'onglets en bas d'écran ══════════════════════════
+     Sur iPhone, la navigation descend sous le pouce : cinq onglets dessinés au
+     trait (plus d'émojis), le reste dans la feuille « Plus ». Deux habillages :
+     · Verre — monochrome, capsule de verre flottante, recherche dans une bulle
+       à part ; la barre se replie quand on fait défiler vers le bas.
+     · Classique — chaque rubrique a sa couleur, bouton « Ajouter » au centre,
+       et le tableau de bord passe en tuiles (« bento »).
+     La barre n'apparaît qu'une fois construite (classe barre-prete) : si son
+     script échouait, l'ancienne navigation resterait en place. */
+    .barre-onglets,
+    .hdr-recherche,
+    .sc-ico,
+    .sc-raccourci {
+      display: none
+    }
+
+    .feuille-plus[hidden] {
+      display: none !important
+    }
+
+    .barre-onglets svg,
+    .feuille-plus svg,
+    .hdr-recherche svg,
+    .sc-ico svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: none
+    }
+
+    /* Couleurs des rubriques (habillage Classique) : teinte de fond --t, plein --s,
+       texte foncé --p, icône posée sur le plein --i. Sombre d'abord, clair ensuite. */
+    body:not(.ui-verre) [data-rub] { --t: #2a2733; --s: #b9b2c6; --p: #e3dfe9; --i: #2a2733 }
+    body:not(.ui-verre) [data-rub="violet"] { --t: #2e2450; --s: #c8a6ff; --p: #ddd0ff; --i: #2e2450 }
+    body:not(.ui-verre) [data-rub="bleu"] { --t: #1d2a4d; --s: #8fb6ff; --p: #c9dbff; --i: #1d2a4d }
+    body:not(.ui-verre) [data-rub="rose"] { --t: #4a1c2c; --s: #ff8fae; --p: #ffc9d7; --i: #4a1c2c }
+    body:not(.ui-verre) [data-rub="cyan"] { --t: #10343f; --s: #7fd6f0; --p: #bdebf8; --i: #10343f }
+    body:not(.ui-verre) [data-rub="ambre"] { --t: #3d2c12; --s: #f2c26b; --p: #f8deaa; --i: #3d2c12 }
+    body:not(.ui-verre) [data-rub="lime"] { --t: #283312; --s: #c4e27a; --p: #e0f1b5; --i: #283312 }
+    body:not(.ui-verre) [data-rub="vert"] { --t: #133a30; --s: #6fe0b5; --p: #b0f0d6; --i: #133a30 }
+    body.theme-light:not(.ui-verre) [data-rub] { --t: #ecebef; --s: #5b5864; --p: #3d3b44; --i: #fff }
+    body.theme-light:not(.ui-verre) [data-rub="violet"] { --t: #ece5fb; --s: #6a3fd0; --p: #4b2a9e }
+    body.theme-light:not(.ui-verre) [data-rub="bleu"] { --t: #e2eafb; --s: #2a5fc4; --p: #1d4596 }
+    body.theme-light:not(.ui-verre) [data-rub="rose"] { --t: #fbe3ea; --s: #c92f57; --p: #97213f }
+    body.theme-light:not(.ui-verre) [data-rub="cyan"] { --t: #dcf1f5; --s: #0b7f96; --p: #085e70 }
+    body.theme-light:not(.ui-verre) [data-rub="ambre"] { --t: #fbefd9; --s: #b7791f; --p: #7f520f }
+    body.theme-light:not(.ui-verre) [data-rub="lime"] { --t: #edf4d8; --s: #5f8a12; --p: #435f0d }
+    body.theme-light:not(.ui-verre) [data-rub="vert"] { --t: #dff3eb; --s: #13805c; --p: #0d5e43 }
+
+    @media (max-width:560px) {
+
+      /* L'en-tête ne garde que le sélecteur de collection et le compte ; la
+         recherche s'ouvre à la demande (loupe) ou reste visible si elle sert. */
+      body.barre-prete #nav,
+      body.barre-prete .search-global {
+        display: none
+      }
+
+      body.barre-prete.recherche-ouverte .search-global,
+      body.barre-prete .search-global:has(#globalSearch:not(:placeholder-shown)) {
+        display: flex
+      }
+
+      body.barre-prete .compte-zone {
+        margin-left: auto
+      }
+
+      body.barre-prete:not(.ui-verre) .hdr-recherche {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 40px;
+        height: 40px;
+        margin-left: auto;
+        padding: 0;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: var(--bg-panel);
+        color: var(--ink);
+        box-shadow: none
+      }
+
+      body.barre-prete:not(.ui-verre) .hdr-recherche svg {
+        width: 20px;
+        height: 20px
+      }
+
+      body.barre-prete:not(.ui-verre) .compte-zone {
+        margin-left: 0
+      }
+
+      /* Le contenu ne passe pas sous la barre ; notifications et bouton
+         « Retrouver » remontent au-dessus d'elle. */
+      body.barre-prete main {
+        padding-bottom: calc(108px + env(safe-area-inset-bottom))
+      }
+
+      body.barre-prete :is(#toastStack, #locateAgainBtn) {
+        bottom: calc(104px + env(safe-area-inset-bottom))
+      }
+
+      body.barre-prete .barre-onglets {
+        display: flex;
+        position: fixed;
+        z-index: 70;
+        left: 14px;
+        right: 14px;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        align-items: center;
+        gap: 10px
+      }
+
+      /* Clavier ouvert : la barre s'efface. */
+      body.barre-prete:has(:is(input, textarea):focus) .barre-onglets {
+        display: none
+      }
+
+      .bo-capsule {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 68px;
+        padding: 0 4px;
+        border-radius: 24px;
+        display: flex;
+        align-items: center
+      }
+
+      .barre-onglets .bo-onglet {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 60px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 18px;
+        background: none;
+        box-shadow: none;
+        color: var(--ink-soft);
+        font: inherit;
+        letter-spacing: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform .18s cubic-bezier(.3, .7, .4, 1)
+      }
+
+      .barre-onglets .bo-onglet:hover {
+        background: none;
+        box-shadow: none
+      }
+
+      .barre-onglets .bo-onglet:active {
+        transform: scale(.94)
+      }
+
+      .barre-onglets .bo-onglet[hidden] {
+        display: none
+      }
+
+      .barre-onglets :is(.bo-onglet, .bo-recherche):focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -3px
+      }
+
+      .bo-ico {
+        width: 46px;
+        height: 30px;
+        border-radius: 15px;
+        display: grid;
+        place-items: center;
+        transition: background-color .2s, color .2s
+      }
+
+      .bo-lbl {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 10.5px;
+        font-weight: 800;
+        line-height: 1.15
+      }
+
+      .bo-plus svg {
+        stroke-width: 3.2
+      }
+
+      .barre-onglets .bo-recherche {
+        display: none
+      }
+
+      /* ── Classique : rubriques en couleur, bouton « Ajouter » au centre ── */
+      body:not(.ui-verre) .barre-onglets {
+        --bo-violet: #c8a6ff;
+        --bo-sur: #14121a
+      }
+
+      body.theme-light:not(.ui-verre) .barre-onglets {
+        --bo-violet: #6a3fd0;
+        --bo-sur: #fff
+      }
+
+      body:not(.ui-verre) .bo-capsule {
+        background: #221e2b;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .05)
+      }
+
+      body.theme-light:not(.ui-verre) .bo-capsule {
+        background: #fff;
+        box-shadow: 0 10px 28px rgba(60, 40, 20, .14), inset 0 0 0 1px rgba(0, 0, 0, .04)
+      }
+
+      body:not(.ui-verre) .bo-onglet {
+        --bo-c: var(--accent)
+      }
+
+      body:not(.ui-verre) .bo-authors {
+        --bo-c: var(--bo-violet)
+      }
+
+      body:not(.ui-verre) .bo-plus {
+        --bo-c: var(--ink-soft)
+      }
+
+      body:not(.ui-verre) .bo-onglet .bo-ico {
+        color: var(--bo-c)
+      }
+
+      body:not(.ui-verre) .barre-onglets .bo-onglet.active {
+        color: var(--bo-c)
+      }
+
+      body:not(.ui-verre) .bo-onglet.active .bo-ico {
+        background: var(--bo-c);
+        color: var(--bo-sur)
+      }
+
+      body:not(.ui-verre) .barre-onglets .bo-library,
+      body.ui-verre .barre-onglets .bo-ajout {
+        display: none
+      }
+
+      body:not(.ui-verre) .bo-ajout .bo-lbl {
+        display: none
+      }
+
+      body:not(.ui-verre) .bo-ajout .bo-ico {
+        width: 48px;
+        height: 48px;
+        border-radius: 16px;
+        background: var(--ink);
+        color: var(--bg)
+      }
+
+      /* ── Verre : capsule de verre monochrome, bulle de recherche à part ── */
+      body.ui-verre .barre-onglets {
+        left: 16px;
+        right: 16px;
+        bottom: calc(20px + env(safe-area-inset-bottom))
+      }
+
+      body.ui-verre :is(.bo-capsule, .barre-onglets .bo-recherche) {
+        background-color: var(--lg-fill);
+        background-image: radial-gradient(160px circle at 30% -60%, var(--lg-reflet), transparent 70%);
+        -webkit-backdrop-filter: var(--lg-flou);
+        backdrop-filter: var(--lg-flou);
+        box-shadow: var(--lg-rim), var(--lg-ombre)
+      }
+
+      html.lg-lentille body.ui-verre :is(.bo-capsule, .barre-onglets .bo-recherche) {
+        -webkit-backdrop-filter: url(#lg-lentille) var(--lg-flou);
+        backdrop-filter: url(#lg-lentille) var(--lg-flou)
+      }
+
+      body.ui-verre .bo-capsule {
+        height: 64px;
+        padding: 0 5px;
+        border-radius: 32px
+      }
+
+      body.ui-verre .barre-onglets .bo-onglet {
+        height: 54px;
+        border-radius: 27px;
+        color: var(--ink)
+      }
+
+      body.ui-verre .barre-onglets .bo-ico {
+        width: 28px;
+        height: 26px
+      }
+
+      /* Onglet actif : une lentille claire sous l'icône, comme sur iOS. */
+      body.ui-verre .barre-onglets .bo-onglet.active {
+        background: var(--lg-selection);
+        color: var(--gold);
+        box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .35), 0 2px 8px rgba(0, 0, 0, .2)
+      }
+
+      body.ui-verre.theme-light .barre-onglets .bo-onglet.active {
+        box-shadow: inset 1px 1px 0 #fff, 0 2px 6px rgba(40, 50, 90, .12)
+      }
+
+      body.ui-verre .barre-onglets .bo-recherche {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        flex: 0 0 64px;
+        width: 64px;
+        height: 64px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 32px;
+        color: var(--ink);
+        font: inherit;
+        letter-spacing: 0;
+        -webkit-tap-highlight-color: transparent
+      }
+
+      body.ui-verre .barre-onglets .bo-recherche .bo-lbl {
+        display: none;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--ink-soft)
+      }
+
+      /* Repliée (défilement vers le bas) : l'onglet actif seul, en rond, et la
+         recherche qui s'allonge. Un toucher sur le rond rouvre la barre. */
+      body.ui-verre .barre-onglets.repliee .bo-capsule {
+        flex: 0 0 64px;
+        padding: 5px
+      }
+
+      body.ui-verre .barre-onglets.repliee .bo-onglet:not(.active),
+      body.ui-verre .barre-onglets.repliee .bo-onglet.active .bo-lbl {
+        display: none
+      }
+
+      body.ui-verre .barre-onglets.repliee .bo-onglet.active {
+        flex: 0 0 54px;
+        background: none;
+        box-shadow: none
+      }
+
+      body.ui-verre .barre-onglets.repliee .bo-recherche {
+        flex: 1 1 auto;
+        width: auto;
+        justify-content: flex-start;
+        padding: 0 22px
+      }
+
+      body.ui-verre .barre-onglets.repliee .bo-recherche .bo-lbl {
+        display: block
+      }
+
+      body.ui-verre .barre-onglets.repliee > * {
+        animation: boRepli .32s cubic-bezier(.2, .8, .2, 1)
+      }
+
+      @keyframes boRepli {
+        from {
+          transform: scale(.94);
+          opacity: .6
+        }
+      }
+
+      /* ── Feuille « Plus » ── */
+      .feuille-plus {
+        position: fixed;
+        inset: 0;
+        z-index: 95
+      }
+
+      .fp-fond {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, .38);
+        animation: fpFondu .25s ease
+      }
+
+      .fp-panneau {
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        max-height: 78vh;
+        overflow: auto;
+        padding: 8px 14px 16px;
+        border-radius: 28px;
+        background: var(--bg-panel);
+        color: var(--ink);
+        box-shadow: var(--shadow-lg);
+        animation: fpMonte .38s cubic-bezier(.32, .72, 0, 1)
+      }
+
+      .fp-poignee {
+        width: 38px;
+        height: 5px;
+        margin: 4px auto 10px;
+        border-radius: 3px;
+        background: color-mix(in srgb, var(--ink-soft) 45%, transparent)
+      }
+
+      .feuille-plus .fp-titre {
+        margin: 0 4px 12px;
+        font-family: "Nunito", sans-serif;
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: 0;
+        color: var(--ink);
+        border: 0;
+        padding: 0
+      }
+
+      .fp-grille {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px
+      }
+
+      .feuille-plus .fp-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+        min-height: 92px;
+        margin: 0;
+        padding: 12px 6px 10px;
+        border: 0;
+        border-radius: 18px;
+        background: var(--surface-tint);
+        box-shadow: none;
+        color: var(--ink);
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: 0;
+        text-align: center
+      }
+
+      .feuille-plus .fp-item:hover {
+        background: var(--surface-tint);
+        box-shadow: none
+      }
+
+      .fp-ico {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        display: grid;
+        place-items: center
+      }
+
+      body:not(.ui-verre) .fp-ico {
+        background: var(--t);
+        color: var(--s)
+      }
+
+      body.ui-verre .fp-panneau {
+        background-color: var(--lg-fill-fort);
+        -webkit-backdrop-filter: var(--lg-flou-fort);
+        backdrop-filter: var(--lg-flou-fort);
+        box-shadow: var(--lg-rim), var(--lg-ombre)
+      }
+
+      body.ui-verre .feuille-plus .fp-item,
+      body.ui-verre .feuille-plus .fp-item:hover {
+        background: color-mix(in srgb, var(--ink) 6%, transparent)
+      }
+
+      body.ui-verre .fp-ico {
+        color: var(--ink)
+      }
+
+      @keyframes fpFondu {
+        from {
+          opacity: 0
+        }
+      }
+
+      @keyframes fpMonte {
+        from {
+          transform: translateY(105%)
+        }
+      }
+
+      /* ── Classique : tableau de bord en tuiles (« bento ») ── */
+      body:not(.ui-verre) #view-dashboard .hero {
+        display: none
+      }
+
+      body:not(.ui-verre) #statGrid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-flow: row dense;
+        gap: 10px;
+        margin-bottom: 18px
+      }
+
+      body:not(.ui-verre) #statGrid .stat-card {
+        position: relative;
+        min-height: 104px;
+        margin: 0;
+        padding: 14px;
+        border: 0;
+        border-radius: 22px;
+        background: var(--t, var(--bg-panel));
+        color: var(--p, var(--ink));
+        box-shadow: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        text-align: left;
+        overflow: hidden
+      }
+
+      body:not(.ui-verre) #statGrid .sc-ico {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        background: var(--s);
+        color: var(--i)
+      }
+
+      body:not(.ui-verre) #statGrid .sc-ico svg {
+        width: 20px;
+        height: 20px
+      }
+
+      body:not(.ui-verre) #statGrid .stat-card .num {
+        font-family: "Nunito", sans-serif;
+        font-size: 28px;
+        font-weight: 900;
+        line-height: 1;
+        letter-spacing: -.02em;
+        color: var(--ink)
+      }
+
+      body:not(.ui-verre) #statGrid .stat-card .lbl {
+        margin-top: 3px;
+        font-size: 13px;
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--p)
+      }
+
+      body:not(.ui-verre) #statGrid .stat-card:not(.sc-raccourci) .sc-ico {
+        margin-bottom: auto
+      }
+
+      /* Les œuvres : grande tuile à la couleur de la collection. */
+      body:not(.ui-verre) #statGrid .stat-card[data-cle="items"] {
+        grid-row: span 2;
+        min-height: 218px;
+        background: linear-gradient(155deg, var(--accent-bg), color-mix(in srgb, var(--accent) 78%, #000));
+        color: var(--on-accent)
+      }
+
+      body.theme-light:not(.ui-verre) #statGrid .stat-card[data-cle="items"] {
+        background: linear-gradient(155deg, color-mix(in srgb, var(--accent-bg) 70%, var(--accent)), var(--accent));
+        color: #fff
+      }
+
+      body:not(.ui-verre) #statGrid .stat-card[data-cle="items"] :is(.num, .lbl) {
+        color: inherit
+      }
+
+      body:not(.ui-verre) #statGrid .stat-card[data-cle="items"] .num {
+        font-size: 50px;
+        line-height: .95
+      }
+
+      body:not(.ui-verre) #statGrid .stat-card[data-cle="items"] .lbl {
+        font-size: 16px
+      }
+
+      body:not(.ui-verre) #statGrid .stat-card[data-cle="items"] .sc-ico {
+        background: rgba(255, 255, 255, .22);
+        color: inherit
+      }
+
+      body:not(.ui-verre) #statGrid .stat-card.sc-large {
+        grid-column: span 2
+      }
+
+      /* La valeur : une ligne pleine largeur. */
+      body:not(.ui-verre) #statGrid .stat-card[data-cle="valeur"] {
+        grid-column: span 2;
+        min-height: 0;
+        flex-direction: row;
+        align-items: center;
+        gap: 12px
+      }
+
+      body:not(.ui-verre) #statGrid .stat-card[data-cle="valeur"] .sc-ico {
+        margin: 0
+      }
+
+      body:not(.ui-verre) #statGrid .stat-card[data-cle="valeur"] .lbl {
+        order: 1;
+        margin: 0
+      }
+
+      body:not(.ui-verre) #statGrid .stat-card[data-cle="valeur"] .num {
+        order: 2;
+        margin-left: auto;
+        font-size: 22px
+      }
+
+      /* Raccourcis vers les rubriques passées dans « Plus ». */
+      body:not(.ui-verre) #statGrid .sc-raccourci {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+        min-height: 58px;
+        padding: 0 12px;
+        border-radius: 20px;
+        font: inherit;
+        letter-spacing: 0;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent
+      }
+
+      body:not(.ui-verre) #statGrid .sc-raccourci:hover {
+        background: var(--t);
+        box-shadow: none
+      }
+
+      body:not(.ui-verre) #statGrid .sc-raccourci .sc-ico {
+        width: 34px;
+        height: 34px
+      }
+
+      body:not(.ui-verre) #statGrid .sc-raccourci .lbl {
+        margin: 0;
+        font-size: 15px
+      }
+
+      /* Le Verre pose un relief sur tous les boutons (règle très spécifique) :
+         pas sur ceux de la barre ni de la feuille, qui ont leur propre matière. */
+      #barreOnglets .bo-onglet,
+      #feuillePlus .fp-item {
+        box-shadow: none
+      }
+
+      body.ui-verre #barreOnglets .bo-onglet.active {
+        box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .35), 0 2px 8px rgba(0, 0, 0, .2)
+      }
+
+      body.ui-verre.theme-light #barreOnglets .bo-onglet.active {
+        box-shadow: inset 1px 1px 0 #fff, 0 2px 6px rgba(40, 50, 90, .12)
+      }
+
+      body.ui-verre #barreOnglets.repliee .bo-onglet.active {
+        box-shadow: none
+      }
+
+      body.ui-verre #barreOnglets .bo-recherche {
+        box-shadow: var(--lg-rim), var(--lg-ombre)
+      }
+
+      /* Verre : l'accueil garde son titre, sans le paragraphe d'introduction. */
+      body.barre-prete.ui-verre #view-dashboard .hero {
+        padding: 16px 18px
+      }
+
+      body.barre-prete.ui-verre #view-dashboard .hero p {
+        display: none
+      }
+
+      @media (prefers-reduced-transparency: reduce) {
+        body.ui-verre :is(.bo-capsule, .barre-onglets .bo-recherche) {
+          background-color: var(--lg-fill-fort);
+          background-image: none;
+          -webkit-backdrop-filter: var(--lg-flou-fort) !important;
+          backdrop-filter: var(--lg-flou-fort) !important
+        }
+      }
+
+      @media (prefers-contrast: more) {
+        body.ui-verre :is(.bo-capsule, .barre-onglets .bo-recherche) {
+          background: var(--bg-panel);
+          -webkit-backdrop-filter: none !important;
+          backdrop-filter: none !important;
+          box-shadow: inset 0 0 0 1px var(--ink-soft), var(--lg-ombre)
+        }
+
+        body.ui-verre #barreOnglets .bo-recherche {
+          box-shadow: inset 0 0 0 1px var(--ink-soft), var(--lg-ombre)
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .barre-onglets .bo-onglet:active {
+          transform: none
+        }
+
+        .barre-onglets.repliee > *,
+        .fp-panneau,
+        .fp-fond {
+          animation: none
+        }
+      }
+    }
+  </style>
   <!-- Liquid Glass : filtre de loupe (Chromium) et reflet qui suit le pointeur. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <filter id="lg-lentille" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"
@@ -13516,6 +14239,8 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         <button type="button" id="globalSearchClear" class="search-clear" hidden onclick="effacerRechercheGlobale()"
           title="Effacer la recherche" data-en-title="Clear search" aria-label="Effacer la recherche">✕</button>
       </div>
+      <button type="button" class="hdr-recherche" id="hdrRechercheBtn" aria-label="Rechercher" title="Rechercher"
+        onclick="_boOuvrirRecherche()"></button>
       <div class="compte-zone" id="compteZone">
         <button type="button" class="avatar" id="avatarBtn" aria-haspopup="menu" aria-expanded="false"
           aria-controls="compteMenu" title="Mon compte" data-en-title="My account"
@@ -13556,6 +14281,21 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         </div>
       </div>
     </header>
+
+    <!-- Téléphone : barre d'onglets en bas d'écran et feuille « Plus ». Construites
+     par _boConstruire, affichées seulement sous 560 px de large. -->
+    <div class="barre-onglets" id="barreOnglets" role="navigation" aria-label="Navigation principale">
+      <div class="bo-capsule"></div>
+      <button type="button" class="bo-recherche"><span class="bo-lbl"></span></button>
+    </div>
+    <div class="feuille-plus" id="feuillePlus" hidden>
+      <div class="fp-fond" data-fermer></div>
+      <div class="fp-panneau" role="dialog" aria-modal="true" aria-labelledby="fpTitre">
+        <div class="fp-poignee" aria-hidden="true"></div>
+        <h2 class="fp-titre" id="fpTitre">Plus</h2>
+        <div class="fp-grille"></div>
+      </div>
+    </div>
 
     <main>
       <!-- HUB (écran d'accueil multi-collections) -->
@@ -23810,6 +24550,7 @@ ${nom ? '\n' + nom : ''}`)
         closeNavMore();
         window.scrollTo({ top: 0, behavior: _prefersReducedMotion() ? "auto" : "smooth" });
         if (pushHistory) history.pushState({ view: v }, "", "#" + v);
+        if (typeof _majBarreOnglets === 'function') { _boFermerPlus(); document.getElementById('barreOnglets')?.classList.remove('repliee'); _majBarreOnglets(); }
       }
       window.addEventListener("popstate", e => {
         const v = (location.hash || "#dashboard").slice(1).split("/")[0];
@@ -30023,8 +30764,11 @@ ${nom ? '\n' + nom : ''}`)
           { cle: 'cats', num: categoriesUsed + "/" + activeCategories().length, lbl: T("Catégories", "Categories") },
           { cle: 'valeur', num: totalValue.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }), lbl: T("Valeur estimée", "Estimated value") }
         ].filter(s => !masquees.has(s.cle))
-          .map(s => `<div class="stat-card"><div class="num">${s.num}</div><div class="lbl">${s.lbl}</div></div>`).join("");
-        document.getElementById("statGrid").innerHTML = html;
+          .map(s => `<div class="stat-card" data-cle="${s.cle}"${_boRubStat(s.cle)}><span class="sc-ico" aria-hidden="true">${_boSvg(_boIcoStat(s.cle))}</span>`
+            + `<div class="num">${s.num}</div><div class="lbl">${s.lbl}</div></div>`).join("");
+        // Sur téléphone (Classique), raccourcis vers Étagères et Souhaités en fin de grille.
+        document.getElementById("statGrid").innerHTML = html + _boRaccourcisBento();
+        _boAjusterBento();
 
         // Recent items (filtered by current collection)
         const recents = collItems.slice().sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).slice(0, 6);
@@ -41728,6 +42472,7 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
         document.body.classList.toggle('ui-verre', verre);
         if (verre) _ilActiver(); else _ilArreter();
         majMenuCompte();
+        if (typeof _majBarreOnglets === 'function') { _boFermerPlus(); document.getElementById('barreOnglets')?.classList.remove('repliee'); _majBarreOnglets(); }
       }
       function setStyle(style) {
         try { localStorage.setItem('bdapp_style', style); } catch (e) { }
@@ -41735,6 +42480,249 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
         _noterPreferenceCompte('style', style);
       }
       function basculerStyle() { setStyle(document.body.classList.contains('ui-verre') ? 'classique' : 'verre'); }
+
+      // ══ Téléphone : barre d'onglets en bas d'écran ══════════════════════════
+      // Cinq onglets dessinés au trait sous le pouce ; le reste dans la feuille
+      // « Plus ». Un onglet ne fait que relayer le clic au bouton correspondant de
+      // la navigation d'en-tête (cachée sur téléphone) : rendu des vues, historique,
+      // mode invité et collection active restent gérés à un seul endroit. Une
+      // observation de cette navigation tient libellés et visibilité à jour.
+      // Tout est en fonctions (pas de constantes) : renderDashboard s'en sert et
+      // peut être appelé avant que l'exécution n'atteigne ce bloc.
+      function _boChemins() {
+        return _boChemins.c || (_boChemins.c = {
+          accueil: 'M4 11l8-7 8 7v9H4z|M10 20v-5h4v5',
+          collection: 'M4 4h4v16H4z|M10 4h4v16h-4z|M16 5l4 1-3 14-4-1z',
+          ajout: 'M12 5v14|M5 12h14',
+          plume: 'M4 20l4-1 11-11-3-3L5 16z|M14 6l3 3',
+          etiquette: 'M3.5 12.5V4h8.5l8.5 8.5-8 8z|M8 8h.01',
+          micro: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z|M6 11a6 6 0 0 0 12 0|M12 17v4|M9 21h6',
+          film: 'M4 5h16v14H4z|M8 5v14|M16 5v14|M4 9.5h4|M4 14.5h4|M16 9.5h4|M16 14.5h4',
+          etageres: 'M5 3h14v18H5z|M5 12h14|M10 7.5h4|M10 16.5h4',
+          plus: 'M5 12h.01|M12 12h.01|M19 12h.01',
+          loupe: 'M20 20l-4.2-4.2|M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0',
+          hub: 'M4 4h7v7H4z|M13 4h7v7h-7z|M4 13h7v7H4z|M13 13h7v7h-7z',
+          etoile: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z',
+          stats: 'M5 20V11|M12 20V5|M19 20v-6',
+          transfert: 'M7 4v14|M3.5 14.5L7 18l3.5-3.5|M17 20V6|M13.5 9.5L17 6l3.5 3.5',
+          nuage: 'M7 18.5h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 9.6 4.5 4.5 0 0 0 7 18.5z',
+          eclats: 'M12 3v4|M12 17v4|M3 12h4|M17 12h4|M6.3 6.3l2.5 2.5|M15.2 15.2l2.5 2.5|M6.3 17.7l2.5-2.5|M15.2 8.8l2.5-2.5',
+          medaille: 'M12 3a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z|M8.6 13.2L7 21l5-2.6 5 2.6-1.6-7.8',
+          signature: 'M3 17.5c2.5 0 3.2-6 5.4-6 1.6 0 .9 5.6 3 5.6 1.6 0 2-2.8 3.4-2.8 1.2 0 1.3 1.9 2.7 1.9.9 0 1.6-.5 2.5-1.2|M3 21h18',
+          euro: 'M17.5 6.8A6.5 6.5 0 1 0 17.5 17.2|M4 10.5h9|M4 13.5h9',
+          batiment: 'M4 20.5V8.5l8-4.5 8 4.5v12|M9 20.5V14h6v6.5|M3 20.5h18',
+          point: 'M12 12h.01'
+        });
+      }
+      function _boSvg(nom) {
+        const d = _boChemins()[nom] || _boChemins().point;
+        return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+          + d.split('|').map(p => `<path d="${p}"/>`).join('') + '</svg>';
+      }
+      function _boNavBtn(v) { return document.querySelector(`#nav button[data-view="${v}"]`); }
+      function _boVisible(b) { return !!b && b.isConnected && b.style.display !== 'none' && !b.hidden; }
+      // Libellé d'un bouton de l'en-tête, sans l'émoji de tête (ni l'icône au trait du Verre).
+      function _boLibelle(b) { return String((b && b.textContent) || '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim(); }
+      // « Bibliothèque » est trop long pour un onglet : « Étagères » (une CDthèque garde son nom).
+      function _boLibelleEtageres() { const l = libraryLabel(); return l === T('Bibliothèque', 'Library') ? T('Étagères', 'Shelves') : l; }
+      function _boIconeCreateurs() {
+        const e = String(document.getElementById('navAuthorsBtn')?.dataset.icone || '').replace(/\uFE0F/g, '');
+        return { '🏷': 'etiquette', '🎤': 'micro', '🎬': 'film' }[e] || 'plume';
+      }
+      // Tuiles du tableau de bord (habillage Classique, téléphone) : icône et couleur de rubrique.
+      function _boIcoStat(cle) {
+        return { items: 'collection', auteurs: 'plume', artistes: 'plume', editeurs: 'batiment', eo: 'medaille', signes: 'signature', cats: 'etiquette', valeur: 'euro' }[cle] || 'point';
+      }
+      function _boRubStat(cle) {
+        const r = { auteurs: 'violet', artistes: 'violet', editeurs: 'rose', eo: 'bleu', signes: 'cyan', cats: 'ambre', valeur: 'lime' }[cle];
+        return r ? ` data-rub="${r}"` : '';
+      }
+      // Raccourcis vers Étagères et Souhaités, qui ne sont plus des onglets en Classique.
+      function _boRaccourcisBento() {
+        return [['library', 'etageres', 'vert'], ['souhaites', 'etoile', 'rose']].map(([v, ico, rub]) => {
+          const b = _boNavBtn(v);
+          if (!_boVisible(b)) return '';
+          const lbl = v === 'library' ? _boLibelleEtageres() : _boLibelle(b);
+          return `<button type="button" class="stat-card sc-raccourci" data-cle="${v}" data-rub="${rub}" onclick="_boAller('${v}')">`
+            + `<span class="sc-ico" aria-hidden="true">${_boSvg(ico)}</span><span class="lbl">${escapeHTML(lbl)}</span></button>`;
+        }).join('');
+      }
+      function _boAller(v) { const b = _boNavBtn(v); if (b) b.click(); }
+      // Bento : la grande tuile des œuvres occupe deux rangées à gauche ; une tuile restée
+      // seule sur sa rangée (selon les statistiques masquées) prend toute la largeur.
+      function _boAjusterBento() {
+        const g = document.getElementById('statGrid');
+        if (!g) return;
+        const cartes = [...g.querySelectorAll('.stat-card:not(.sc-raccourci)')];
+        const avecOeuvres = cartes.some(c => c.dataset.cle === 'items');
+        const simples = cartes.filter(c => !['items', 'valeur'].includes(c.dataset.cle));
+        const reste = avecOeuvres ? simples.slice(2) : simples;
+        if (reste.length % 2) reste[reste.length - 1].classList.add('sc-large');
+        const racc = g.querySelectorAll('.sc-raccourci');
+        if (racc.length === 1) racc[0].classList.add('sc-large');
+      }
+      function _boOnglets() {
+        return [['dashboard', 'accueil'], ['collection', 'collection'], ['ajout', 'ajout'], ['authors', 'plume'], ['library', 'etageres'], ['plus', 'plus']];
+      }
+      // Ce qui va dans la feuille « Plus » : les vues de l'en-tête qui ne sont pas des
+      // onglets, puis les entrées du menu « Plus » de l'ordinateur.
+      function _boEntreesPlus() {
+        const verre = document.body.classList.contains('ui-verre');
+        const dansBarre = ['dashboard', 'collection', 'authors'].concat(verre ? ['library'] : []);
+        const info = {
+          hub: ['hub', 'bleu'], souhaites: ['etoile', 'rose'], library: ['etageres', 'vert'], stats: ['stats', 'cyan'],
+          categories: ['etiquette', 'ambre'], 'import-export': ['transfert', 'gris'], navNuageBtn: ['nuage', 'bleu'], navTableauBtn: ['eclats', 'ambre']
+        };
+        return [...document.querySelectorAll('#nav button[data-view], #navMoreMenu button:not([data-view])')]
+          .filter(b => !dansBarre.includes(b.dataset.view) && _boVisible(b) && _boLibelle(b))
+          .map(b => {
+            const [ico, rub] = info[b.dataset.view || b.id] || ['point', 'gris'];
+            return { b, vue: b.dataset.view || '', ico, rub, lbl: b.dataset.view === 'library' ? _boLibelleEtageres() : _boLibelle(b) };
+          });
+      }
+      function _majBarreOnglets() {
+        const barre = document.getElementById('barreOnglets');
+        if (!barre || !barre.dataset.pret) return;
+        const verre = document.body.classList.contains('ui-verre');
+        const vue = (document.querySelector('.view.active')?.id || '').replace(/^view-/, '');
+        const cible = { 'item-detail': 'collection', 'author-detail': 'authors' }[vue] || vue;
+        const plus = _boEntreesPlus();
+        let actif = null;
+        barre.querySelectorAll('.bo-onglet').forEach(b => {
+          const c = b.dataset.cible;
+          let visible, lbl;
+          if (c === 'ajout') { visible = !verre && !!document.getElementById('addItemBtn'); lbl = T('Ajouter', 'Add'); }
+          else if (c === 'plus') { visible = plus.length > 0; lbl = T('Plus', 'More'); }
+          else {
+            const src = _boNavBtn(c);
+            visible = _boVisible(src) && (c !== 'library' || verre);
+            lbl = c === 'dashboard' ? T('Accueil', 'Home') : c === 'library' ? _boLibelleEtageres() : _boLibelle(src);
+          }
+          if (c === 'authors') {
+            const ico = _boIconeCreateurs();
+            if (b.dataset.ico !== ico) { b.dataset.ico = ico; b.querySelector('.bo-ico').innerHTML = _boSvg(ico); }
+          }
+          b.hidden = !visible;
+          const l = b.querySelector('.bo-lbl');
+          if (l.textContent !== lbl) l.textContent = lbl;
+          if (b.getAttribute('aria-label') !== lbl) b.setAttribute('aria-label', lbl);
+          const on = visible && (c === cible || (c === 'plus' && plus.some(x => x.vue && x.vue === cible)));
+          b.classList.toggle('active', on);
+          if (on) { b.setAttribute('aria-current', 'page'); actif = b; } else b.removeAttribute('aria-current');
+        });
+        barre.classList.toggle('sans-actif', !actif);
+        if (!actif) barre.classList.remove('repliee');
+        const t = T('Rechercher', 'Search');
+        const r = barre.querySelector('.bo-recherche');
+        if (r) { r.setAttribute('aria-label', t); r.querySelector('.bo-lbl').textContent = t + '…'; }
+        const h = document.getElementById('hdrRechercheBtn');
+        if (h) { h.setAttribute('aria-label', t); h.title = t; }
+      }
+      function _boOuvrirPlus() {
+        const f = document.getElementById('feuillePlus');
+        if (!f) return;
+        const entrees = _boEntreesPlus();
+        const grille = f.querySelector('.fp-grille');
+        grille.innerHTML = entrees.map((x, k) => `<button type="button" class="fp-item" data-k="${k}" data-rub="${x.rub}">`
+          + `<span class="fp-ico">${_boSvg(x.ico)}</span><span class="fp-lbl">${escapeHTML(x.lbl)}</span></button>`).join('');
+        grille.onclick = e => {
+          const it = e.target.closest('.fp-item');
+          if (!it) return;
+          const x = entrees[+it.dataset.k];
+          _boFermerPlus();
+          if (x) x.b.click();
+        };
+        f.querySelector('.fp-titre').textContent = T('Plus', 'More');
+        f.hidden = false;
+        document.querySelector('#barreOnglets .bo-plus')?.setAttribute('aria-expanded', 'true');
+        grille.querySelector('.fp-item')?.focus({ preventScroll: true });
+      }
+      function _boFermerPlus() {
+        const f = document.getElementById('feuillePlus');
+        if (!f || f.hidden) return;
+        const avaitFocus = f.contains(document.activeElement);
+        f.hidden = true;
+        const p = document.querySelector('#barreOnglets .bo-plus');
+        if (p) { p.setAttribute('aria-expanded', 'false'); if (avaitFocus) p.focus({ preventScroll: true }); }
+      }
+      function _boBasculerPlus() {
+        const f = document.getElementById('feuillePlus');
+        if (f && !f.hidden) _boFermerPlus(); else _boOuvrirPlus();
+      }
+      // Recherche : le champ de l'en-tête, caché sur téléphone, s'ouvre à la demande.
+      function _boOuvrirRecherche() {
+        _boFermerPlus();
+        document.body.classList.add('recherche-ouverte');
+        const i = document.getElementById('globalSearch');
+        if (i) i.focus();
+      }
+      function _boClic(e) {
+        const b = e.target.closest('button');
+        if (!b) return;
+        const barre = e.currentTarget;
+        if (b.classList.contains('bo-recherche')) { _boOuvrirRecherche(); return; }
+        // Barre repliée : toucher l'onglet actif la rouvre.
+        if (barre.classList.contains('repliee') && b.classList.contains('active')) { barre.classList.remove('repliee'); return; }
+        const c = b.dataset.cible;
+        if (c === 'plus') { _boBasculerPlus(); return; }
+        _boFermerPlus();
+        if (c === 'ajout') { document.getElementById('addItemBtn')?.click(); return; }
+        _boNavBtn(c)?.click();
+      }
+      function _boConstruire() {
+        const barre = document.getElementById('barreOnglets');
+        if (!barre || barre.dataset.pret) return;
+        barre.querySelector('.bo-capsule').innerHTML = _boOnglets().map(([c, ico]) =>
+          `<button type="button" class="bo-onglet bo-${c}" data-cible="${c}" data-ico="${ico}">`
+          + `<span class="bo-ico">${_boSvg(ico)}</span><span class="bo-lbl"></span></button>`).join('');
+        const plusBtn = barre.querySelector('.bo-plus');
+        plusBtn.setAttribute('aria-haspopup', 'dialog');
+        plusBtn.setAttribute('aria-expanded', 'false');
+        barre.querySelector('.bo-recherche').insertAdjacentHTML('afterbegin', _boSvg('loupe'));
+        const h = document.getElementById('hdrRechercheBtn');
+        if (h) h.innerHTML = _boSvg('loupe');
+        barre.addEventListener('click', _boClic);
+        document.getElementById('feuillePlus')?.addEventListener('click', e => { if (e.target.closest('[data-fermer]')) _boFermerPlus(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') _boFermerPlus(); });
+        const gs = document.getElementById('globalSearch');
+        if (gs) gs.addEventListener('blur', () => setTimeout(() => {
+          if (!gs.value && document.activeElement !== gs) document.body.classList.remove('recherche-ouverte');
+        }, 150));
+        // Habillage Verre : la barre se replie quand on descend, se rouvre quand on remonte.
+        let y0 = window.scrollY, attente = false;
+        window.addEventListener('scroll', () => {
+          if (attente) return;
+          attente = true;
+          requestAnimationFrame(() => {
+            attente = false;
+            const y = window.scrollY, dy = y - y0;
+            const replier = document.body.classList.contains('ui-verre') && !barre.classList.contains('sans-actif')
+              && window.matchMedia('(max-width:560px)').matches;
+            if (!replier || y < 80) { barre.classList.remove('repliee'); y0 = y; return; }
+            if (Math.abs(dy) < 10) return;
+            barre.classList.toggle('repliee', dy > 0);
+            y0 = y;
+          });
+        }, { passive: true });
+        const nav = document.getElementById('nav');
+        let prevu = false;
+        const planifier = () => {
+          if (prevu) return;
+          prevu = true;
+          requestAnimationFrame(() => { prevu = false; _majBarreOnglets(); });
+        };
+        if (nav) new MutationObserver(planifier).observe(nav, {
+          subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['style', 'hidden', 'data-icone']
+        });
+        barre.dataset.pret = '1';
+        document.body.classList.add('barre-prete');
+        _majBarreOnglets();
+      }
+      function _boInit() {
+        try { _boConstruire(); } catch (e) { console.error("Barre d'onglets :", e); }
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _boInit);
+      else setTimeout(_boInit, 0);
 
       function applyTheme(theme) {
         const light = theme === 'light';
