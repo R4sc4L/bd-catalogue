@@ -13390,19 +13390,19 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       }
 
       body.ui-verre .barre-onglets .bo-ico {
-        width: 28px;
-        height: 26px
+        width: 50px;
+        height: 32px;
+        border-radius: 16px
       }
 
-      /* Onglet actif : une lentille claire sous l'icône, comme sur iOS. */
+      /* Onglet actif : une lentille claire sous l'icône seule (le libellé, plus
+         large que l'onglet, déborderait d'une lentille posée sur l'ensemble). */
       body.ui-verre .barre-onglets .bo-onglet.active {
-        background: var(--lg-selection);
-        color: var(--gold);
-        box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .35), 0 2px 8px rgba(0, 0, 0, .2)
+        color: var(--gold)
       }
 
-      body.ui-verre.theme-light .barre-onglets .bo-onglet.active {
-        box-shadow: inset 1px 1px 0 #fff, 0 2px 6px rgba(40, 50, 90, .12)
+      body.ui-verre .barre-onglets .bo-onglet.active .bo-ico {
+        background: var(--lg-selection)
       }
 
       body.ui-verre .barre-onglets .bo-recherche {
@@ -13758,20 +13758,32 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         box-shadow: none
       }
 
-      body.ui-verre #barreOnglets .bo-onglet.active {
+      body.ui-verre #barreOnglets .bo-onglet.active .bo-ico {
         box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .35), 0 2px 8px rgba(0, 0, 0, .2)
       }
 
-      body.ui-verre.theme-light #barreOnglets .bo-onglet.active {
+      body.ui-verre.theme-light #barreOnglets .bo-onglet.active .bo-ico {
         box-shadow: inset 1px 1px 0 #fff, 0 2px 6px rgba(40, 50, 90, .12)
       }
 
-      body.ui-verre #barreOnglets.repliee .bo-onglet.active {
+      body.ui-verre #barreOnglets.repliee .bo-onglet.active .bo-ico {
+        background: none;
         box-shadow: none
       }
 
       body.ui-verre #barreOnglets .bo-recherche {
         box-shadow: var(--lg-rim), var(--lg-ombre)
+      }
+
+      /* Le libellé actif est désormais hors de la lentille : la barre prend un verre
+         un peu plus dense que l'en-tête, pour rester lisible au-dessus d'un fond
+         sombre (étagères, couvertures) comme d'un fond clair. */
+      body.ui-verre :is(#barreOnglets .bo-capsule, #barreOnglets .bo-recherche) {
+        background-color: rgba(30, 32, 46, .5)
+      }
+
+      body.ui-verre.theme-light :is(#barreOnglets .bo-capsule, #barreOnglets .bo-recherche) {
+        background-color: rgba(255, 255, 255, .64)
       }
 
       /* Verre : l'accueil garde son titre, sans le paragraphe d'introduction. */
@@ -13802,6 +13814,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
         body.ui-verre #barreOnglets .bo-recherche {
           box-shadow: inset 0 0 0 1px var(--ink-soft), var(--lg-ombre)
+        }
+
+        body.ui-verre :is(#barreOnglets .bo-capsule, #barreOnglets .bo-recherche) {
+          background-color: var(--bg-panel)
         }
       }
 
