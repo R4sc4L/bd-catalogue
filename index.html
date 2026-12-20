@@ -13149,6 +13149,89 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     body.theme-light:not(.ui-verre) [data-rub="lime"] { --t: #edf4d8; --s: #5f8a12; --p: #435f0d }
     body.theme-light:not(.ui-verre) [data-rub="vert"] { --t: #dff3eb; --s: #13805c; --p: #0d5e43 }
 
+    /* ── Meuble ouvert sur écran tactile ou étroit : vue d'ensemble et zoom ──
+       (classe posée par _mzInstaller). Les flèches ‹ › montent sur la ligne des
+       commandes de zoom ; le meuble prend toute la largeur. */
+    .meuble-zoom {
+      display: none
+    }
+
+    .meuble-nav-wrap.mz-actif {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+      grid-template-areas: "prec zoom suiv" "meuble meuble meuble";
+      align-items: center;
+      gap: 8px 6px
+    }
+
+    .meuble-nav-wrap.mz-actif > :first-child {
+      grid-area: prec
+    }
+
+    .meuble-nav-wrap.mz-actif > :last-child {
+      grid-area: suiv
+    }
+
+    .meuble-nav-wrap.mz-actif .meuble-zoom {
+      grid-area: zoom;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px
+    }
+
+    .meuble-nav-wrap.mz-actif .meuble-grid {
+      grid-area: meuble;
+      width: 100%;
+      padding: 4px 0 10px;
+      touch-action: pan-x pan-y;
+      overscroll-behavior-x: contain
+    }
+
+    .meuble-nav-wrap.mz-actif .meuble-nav-btn {
+      width: 44px;
+      height: 40px;
+      font-size: 26px;
+      border-radius: 12px
+    }
+
+    .meuble-nav-wrap.mz-actif .meuble-nav-btn:hover {
+      transform: none
+    }
+
+    .meuble-zoom button {
+      min-width: 44px;
+      height: 40px;
+      margin: 0;
+      padding: 0 12px;
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1
+    }
+
+    .meuble-zoom .mz-ajuster {
+      font-size: 13px
+    }
+
+    .meuble-zoom button:disabled {
+      opacity: .4;
+      cursor: default
+    }
+
+    /* Téléphone : la barre d'outils de la bibliothèque (titre, Plan, Ajouter…) occupe
+       un tiers de l'écran ; elle ne reste plus collée en haut, pour laisser la place
+       au meuble. */
+    @media (max-width:560px) {
+      #view-library .toolbar {
+        position: relative;
+        top: auto
+      }
+
+      #view-library .toolbar::before {
+        display: none
+      }
+    }
+
     @media (max-width:560px) {
 
       /* L'en-tête ne garde que le sélecteur de collection et le compte ; la
@@ -38917,6 +39000,8 @@ ${nom ? '\n' + nom : ''}`)
           colsHTML += `<div class="meuble-col" style="flex:0 0 ${colW}px;min-width:0">${cols > 1 ? `<div class="meuble-col-head">Colonne ${c + 1}</div>` : ''}${cells}</div>`;
         }
         const unclassedHTML = unclassed.length ? buildShelfHTML({ id: "__unclassed__", name: T("Non classés", "Unfiled") }, unclassed, -1, 0, true) : "";
+        // Après un rangement, le meuble est redessiné : on garde l'agrandissement et sa position.
+        const _mzScroll = container.querySelector('.meuble-grid')?.scrollLeft || 0;
         container.innerHTML = `
     <div class="meuble-front-head">
       <button class="secondary" onclick="openBackToPlan()">← Plan</button>
@@ -38925,12 +39010,18 @@ ${nom ? '\n' + nom : ''}`)
     </div>
     <div class="meuble-nav-wrap">
       ${prevM ? `<button class="meuble-nav-btn" onclick="openMeuble('${prevM.id}')" title="← ${escapeHTML(prevM.name)} ${T(`(flèche gauche)`, `(left arrow)`)}">‹</button>` : '<span class="meuble-nav-spacer"></span>'}
+      <div class="meuble-zoom" role="group" aria-label="${T('Zoom', 'Zoom')}">
+        <button type="button" class="secondary mz-moins" aria-label="${T('Réduire', 'Zoom out')}">−</button>
+        <button type="button" class="secondary mz-ajuster">${T('Tout voir', 'Fit')}</button>
+        <button type="button" class="secondary mz-plus" aria-label="${T('Agrandir', 'Zoom in')}">+</button>
+      </div>
       <div class="meuble-grid" style="--wood:${m.color || '#5a3f28'}"><div class="meuble-caisson">${colsHTML}</div></div>
       ${nextM ? `<button class="meuble-nav-btn" onclick="openMeuble('${nextM.id}')" title="${escapeHTML(nextM.name)} → ${T(`(flèche droite)`, `(right arrow)`)}">›</button>` : '<span class="meuble-nav-spacer"></span>'}
     </div>
     ${unclassedHTML ? `<div style="margin-top:18px">${unclassedHTML}</div>` : ''}`;
         _refreshLocationDatalist();
         attachLibraryListeners(container);
+        _mzInstaller(container, m.id, _mzScroll);
       }
 
       // ── Aperçu flottant (vignette) au survol d'une tranche ──────────────────────
@@ -40294,7 +40385,7 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
         const target = e.key === "ArrowLeft" ? ordered[i - 1] : ordered[i + 1];
         if (target) { e.preventDefault(); openMeuble(target.id); }
       });
-      function openBackToPlan() { _currentMeubleId = null; renderLibrary(); }
+      function openBackToPlan() { _currentMeubleId = null; _mzEtat().meuble = null; renderLibrary(); }
 
       // ── Orientation d'un meuble ──────────────────────────────────────────
       // L'angle est désormais un NOMBRE DE DEGRÉS libre, stocké dans `yaw`. Les fichiers anciens
@@ -42739,6 +42830,126 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _boInit);
       else setTimeout(_boInit, 0);
+
+      // ── Meuble ouvert sur téléphone ou tablette : vue d'ensemble, puis zoom ──────
+      // Dessiné à 8 px/cm, un meuble de 80 cm fait 640 px : sur un iPhone, on n'en voyait
+      // qu'un gros plan qu'il fallait parcourir. Sur écran étroit ou tactile, il est réduit
+      // pour tenir en entier à l'écran ; on l'agrandit en pinçant (ou avec − / +) et l'on se
+      // déplace dans l'agrandissement en glissant. « Tout voir » revient à l'ensemble.
+      // L'état vit dans une propriété de fonction : renderLibrary peut s'exécuter avant que
+      // le script n'atteigne ce bloc.
+      function _mzEtat() { return _mzEtat.v || (_mzEtat.v = { meuble: null, rel: 1, largeur: 0 }); }
+      function _mzModeActif() { return window.matchMedia('(max-width: 760px), (pointer: coarse)').matches; }
+      // Hauteur occupée en haut par ce qui reste collé à l'écran (en-tête, barre d'outils).
+      function _mzHautReserve() {
+        let h = document.querySelector('header')?.offsetHeight || 0;
+        const tb = document.querySelector('#view-library .toolbar');
+        if (tb && getComputedStyle(tb).position === 'sticky') h += tb.offsetHeight;
+        return h;
+      }
+      function _mzCalculer(wrap) {
+        const grid = wrap.querySelector('.meuble-grid'), cais = wrap.querySelector('.meuble-caisson');
+        const z = cais.style.zoom;
+        cais.style.zoom = '';
+        const natW = cais.offsetWidth, natH = cais.offsetHeight;
+        cais.style.zoom = z;
+        const cs = getComputedStyle(grid);
+        const dispoW = grid.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 2;
+        const barre = document.body.classList.contains('barre-prete') && window.matchMedia('(max-width:560px)').matches;
+        const dispoH = window.innerHeight - _mzHautReserve() - (wrap.querySelector('.meuble-zoom')?.offsetHeight || 0)
+          - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - (barre ? 112 : 24) - 20;
+        const fit = Math.max(0.15, Math.min(1, dispoW / Math.max(1, natW), Math.max(200, dispoH) / Math.max(1, natH)));
+        return { grid, cais, fit, max: Math.max(1.5, fit), z: fit };
+      }
+      function _mzMajBoutons(wrap) {
+        const m = wrap._mz;
+        wrap.querySelector('.mz-moins').disabled = m.z <= m.fit * 1.001;
+        wrap.querySelector('.mz-ajuster').disabled = m.z <= m.fit * 1.001;
+        wrap.querySelector('.mz-plus').disabled = m.z >= m.max * 0.999;
+      }
+      // Agrandit ou réduit en gardant immobile le point d'écran (fx, fy) : ce qu'on pince
+      // reste sous les doigts. ux, uy : position de ce point dans le meuble, de 0 à 1.
+      function _mzZoomer(wrap, z, fx, fy, ux, uy) {
+        const m = wrap._mz;
+        z = Math.min(m.max, Math.max(m.fit, z));
+        if (ux == null) {
+          const r = m.cais.getBoundingClientRect();
+          ux = (fx - r.left) / r.width; uy = (fy - r.top) / r.height;
+        }
+        m.cais.style.zoom = z;
+        m.z = z;
+        _mzEtat().rel = z / m.fit;
+        const r = m.cais.getBoundingClientRect();
+        m.grid.scrollLeft += r.left - (fx - ux * r.width);
+        window.scrollBy(0, r.top - (fy - uy * r.height));
+        _mzMajBoutons(wrap);
+      }
+      function _mzPas(wrap, facteur) {
+        const g = wrap._mz.grid.getBoundingClientRect();
+        const haut = Math.max(g.top, _mzHautReserve()), bas = Math.max(haut, Math.min(g.bottom, window.innerHeight - 110));
+        _mzZoomer(wrap, wrap._mz.z * facteur, g.left + g.width / 2, (haut + bas) / 2);
+      }
+      function _mzToutVoir(wrap, doux) {
+        const m = wrap._mz;
+        m.cais.style.zoom = m.fit;
+        m.z = m.fit;
+        _mzEtat().rel = 1;
+        m.grid.scrollLeft = 0;
+        _mzMajBoutons(wrap);
+        const y = wrap.getBoundingClientRect().top + window.scrollY - _mzHautReserve() - 6;
+        window.scrollTo({ top: Math.max(0, y), behavior: doux && !_prefersReducedMotion() ? 'smooth' : 'auto' });
+      }
+      function _mzInstaller(container, meubleId, scrollAvant) {
+        const wrap = container.querySelector('.meuble-nav-wrap');
+        if (!wrap) return;
+        const actif = _mzModeActif();
+        wrap.classList.toggle('mz-actif', actif);
+        if (!actif) return;
+        const etat = _mzEtat();
+        const nouveau = etat.meuble !== meubleId;
+        if (nouveau) { etat.meuble = meubleId; etat.rel = 1; }
+        etat.largeur = window.innerWidth;
+        const m = wrap._mz = _mzCalculer(wrap);
+        m.z = Math.min(m.max, m.fit * etat.rel);
+        m.cais.style.zoom = m.z;
+        if (!nouveau && scrollAvant) m.grid.scrollLeft = scrollAvant;
+        _mzMajBoutons(wrap);
+        wrap.querySelector('.mz-moins').onclick = () => _mzPas(wrap, 1 / 1.6);
+        wrap.querySelector('.mz-plus').onclick = () => _mzPas(wrap, 1.6);
+        wrap.querySelector('.mz-ajuster').onclick = () => _mzToutVoir(wrap, true);
+        // Meuble qu'on vient d'ouvrir : on le montre en entier.
+        if (nouveau) requestAnimationFrame(() => _mzToutVoir(wrap, true));
+        // Pincement à deux doigts.
+        const g = m.grid;
+        let p0 = null;
+        const ecart = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+        const milieu = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
+        g.addEventListener('touchstart', e => {
+          if (e.touches.length !== 2) return;
+          const [cx, cy] = milieu(e.touches), r = m.cais.getBoundingClientRect();
+          p0 = { d: Math.max(1, ecart(e.touches)), z: m.z, ux: (cx - r.left) / r.width, uy: (cy - r.top) / r.height };
+        }, { passive: true });
+        g.addEventListener('touchmove', e => {
+          if (!p0 || e.touches.length !== 2) return;
+          e.preventDefault();
+          const [cx, cy] = milieu(e.touches);
+          _mzZoomer(wrap, p0.z * ecart(e.touches) / p0.d, cx, cy, p0.ux, p0.uy);
+        }, { passive: false });
+        const fin = e => { if (!e.touches || e.touches.length < 2) p0 = null; };
+        g.addEventListener('touchend', fin, { passive: true });
+        g.addEventListener('touchcancel', fin, { passive: true });
+        // Safari : pas de zoom de toute la page pendant qu'on pince le meuble.
+        ['gesturestart', 'gesturechange'].forEach(t => g.addEventListener(t, e => e.preventDefault(), { passive: false }));
+      }
+      // Rotation de l'écran : on recalcule la vue d'ensemble. La barre d'adresse de Safari qui
+      // apparaît ou disparaît change aussi la fenêtre : seule une largeur nouvelle compte.
+      window.addEventListener('resize', () => {
+        clearTimeout(_mzInstaller.attente);
+        _mzInstaller.attente = setTimeout(() => {
+          if (!_mzEtat().meuble || window.innerWidth === _mzEtat().largeur) return;
+          if (_currentMeubleId && document.querySelector('#libraryContainer .meuble-nav-wrap')) renderLibrary();
+        }, 250);
+      });
 
       function applyTheme(theme) {
         const light = theme === 'light';
