@@ -178,6 +178,17 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       --on-accent: #101a26
     }
 
+    body.theme-light.coll-cd {
+      --accent: #2b7487;
+      --accent-dark: #225e6e;
+      --gold: #236475;
+      --accent-soft: rgba(43, 116, 135, .10);
+      --border-warm: rgba(43, 116, 135, .28);
+      --accent-bg: #6fb7c8;
+      --gold-bg: #9fd6e3;
+      --on-accent: #0a1b20
+    }
+
     body.theme-light.coll-vinyle-cd-dvd {
       --accent: #7a5da6;
       --accent-dark: #614a86;
@@ -1754,11 +1765,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     }
 
     /* La barre du bas en trois zones : outils à gauche, rotation au centre,
-     décisions à droite. Le centre reste centré quelle que soit la largeur
-     des deux autres. */
+     décisions à droite. Les zones des bords prennent d'abord leur largeur
+     naturelle et la rotation se centre dans l'espace qui reste entre elles :
+     les outils de gauche, les plus nombreux, tiennent ainsi sur une ligne
+     dès 1 400 px de large environ. */
     #editImgOverlay .ei-bar {
       display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      grid-template-columns: auto 1fr auto;
       align-items: center;
       gap: 8px 14px;
       padding: 12px 18px;
@@ -1795,14 +1808,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       margin-right: 2px
     }
 
-    #editImgOverlay .ei-bar .ei-centre .ei-grp {
-      position: relative
-    }
-
+    /* Le libellé « Pivoter » reste dans son groupe : posé hors du groupe pour garder
+       les boutons au centre exact, il débordait sur la Pipette. */
     #editImgOverlay .ei-bar .ei-centre .ei-grp-lbl {
-      position: absolute;
-      right: 100%;
-      margin-right: 10px;
       white-space: nowrap
     }
 
@@ -11044,6 +11052,17 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       --on-accent: #0b1119
     }
 
+    body.coll-cd {
+      --accent: #5fb3c7;
+      --accent-dark: #4795a8;
+      --gold: #9fd6e3;
+      --accent-soft: rgba(95, 179, 199, .10);
+      --border-warm: rgba(95, 179, 199, .2);
+      --accent-bg: #5fb3c7;
+      --gold-bg: #9fd6e3;
+      --on-accent: #08161a
+    }
+
     body.coll-vinyle-cd-dvd {
       --accent: #9b7fc0;
       --accent-dark: #7d63a0;
@@ -11053,6 +11072,92 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       --accent-bg: #9b7fc0;
       --gold-bg: #bda6da;
       --on-accent: #140e1e
+    }
+
+    /* Bandeau « Séparer CD et vinyles » et sa fenêtre */
+    .bandeau-scission {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+      margin: 0 0 18px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      border: 1px solid var(--border-warm);
+      color: var(--ink);
+      font-size: 14px
+    }
+
+    .bandeau-scission[hidden] {
+      display: none
+    }
+
+    .bandeau-scission p {
+      margin: 0;
+      flex: 1 1 240px
+    }
+
+    .bandeau-scission .bs-fermer {
+      padding: 4px 8px
+    }
+
+    #scissionModal .sc-section {
+      margin: 14px 0
+    }
+
+    #scissionModal .sc-tete {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer
+    }
+
+    #scissionModal :is(.sc-tete, .sc-ligne) {
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--ink);
+      font-size: 14px;
+      margin: 0
+    }
+
+    #scissionModal .sc-aide {
+      margin: 4px 0 6px;
+      font-size: 12px
+    }
+
+    #scissionModal .sc-liste {
+      max-height: 240px;
+      overflow: auto;
+      margin-top: 6px;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px
+    }
+
+    #scissionModal .sc-ligne {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 14px;
+      cursor: pointer
+    }
+
+    #scissionModal .sc-ligne input,
+    #scissionModal .sc-tete input {
+      width: 15px;
+      height: 15px;
+      flex: none;
+      align-self: center
+    }
+
+    #scissionModal .sc-titre {
+      font-weight: 600
+    }
+
+    #scissionModal .sc-ligne .muted {
+      font-size: 12px
     }
 
     /* ── HUB ── */
@@ -14431,6 +14536,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
             éditeur et bien plus. N'oubliez pas d'exporter régulièrement vos données pour les sauvegarder dans votre
             cloud.</p>
         </div>
+        <div class="bandeau-scission" id="bandeauScission" hidden></div>
         <div class="stat-grid" id="statGrid"></div>
         <div class="two-col">
           <div class="panel">
@@ -14708,12 +14814,22 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         <div class="panel" style="margin-top:24px">
           <h3 data-en="🔀 Reorganise collections">🔀 Réorganiser les collections</h3>
           <p class="muted"
-            data-en="Detects works whose category actually belongs to another collection (Pin's, Postcards, Playing cards, Vinyl/CD/DVD) and offers to move them, case by case, to their real collection. The list is shown first — nothing is moved without your approval.">
+            data-en="Detects works whose category actually belongs to another collection (Pin's, Postcards, Playing cards, CD, Vinyl, DVD) and offers to move them, case by case, to their real collection. The list is shown first — nothing is moved without your approval.">
             Détecte les œuvres dont la catégorie correspond en réalité à une autre collection (Pin's, Cartes postales,
-            Cartes à jouer, Vinyle/CD/DVD) et te propose de les déplacer, au cas par cas, vers leur vraie collection. La
+            Cartes à jouer, CD, Vinyles, DVD) et te propose de les déplacer, au cas par cas, vers leur vraie collection. La
             liste s'affiche d'abord — rien n'est déplacé sans ta validation.</p>
           <button class="secondary" data-en="🔍 Scan my BD collection" onclick="openMigrationAssistant()"
             style="margin-top:12px">🔍 Analyser ma collection BD</button>
+        </div>
+        <div class="panel" style="margin-top:24px">
+          <h3 data-en="💿 Split CDs and vinyl">💿 Séparer CD et vinyles</h3>
+          <p class="muted"
+            data-en="CDs now have their own collection, next to Vinyl. The assistant sorts the discs entered in the former “Vinyl / CD” collection by category, shows you the list and only moves what you tick.">
+            Les CD ont désormais leur propre collection, à côté des Vinyles. L'assistant trie les disques saisis dans
+            l'ancienne collection « Vinyle / CD » d'après leur catégorie, vous montre la liste et ne déplace que ce que
+            vous cochez.</p>
+          <button class="secondary" data-en="💿 Sort my discs" onclick="ouvrirScissionDisques()"
+            style="margin-top:12px">💿 Trier mes disques</button>
         </div>
         <div class="panel" style="margin-top:24px" id="panneauScissionGenres">
           <h3 data-en="🎼 Split Genre and Style">🎼 Séparer le genre et le style</h3>
@@ -16910,6 +17026,21 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
       </div>
     </div>
 
+    <!-- Séparer CD et vinyles : tri des disques de l'ancienne collection « Vinyle / CD » -->
+    <div class="modal-backdrop" id="scissionModal">
+      <div class="modal" style="max-width:740px">
+        <div class="modal-header">
+          <h2 data-en="💿 Split CDs and vinyl">💿 Séparer CD et vinyles</h2>
+          <button class="ghost" onclick="closeModal('scissionModal')">✕</button>
+        </div>
+        <div class="modal-body" id="scissionBody"></div>
+        <div class="modal-footer">
+          <button class="secondary" onclick="closeModal('scissionModal')" data-en="Close">Fermer</button>
+          <button id="scissionApplyBtn" onclick="appliquerScissionDisques()">Déplacer la sélection</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Partage de l'ancien genre « Funk & Soul » en deux -->
     <div class="modal-backdrop" id="funkSoulModal">
       <div class="modal" style="max-width:760px">
@@ -17748,8 +17879,26 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
       // (2026-10-23, remplace le papillon, peu lisible), réduit à 128 px (WebP, ~8 Ko). L'émoji 🌍 la remplace là où une image
       // ne peut pas s'afficher (menus déroulants natifs).
       const PINS_ICONE_IMG = 'data:image/webp;base64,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';
+      // Icône des Vinyles : un disque noir à microsillons, étiquette violette (couleur de la
+      // collection). Aucun émoji ne représente un vinyle : 🎶 la remplace dans les menus natifs.
+      const VINYLE_ICONE_IMG = 'data:image/svg+xml,' + encodeURIComponent(
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><radialGradient id='g' cx='.35' cy='.3' r='.85'>"
+        + "<stop offset='0' stop-color='#44444f'/><stop offset='1' stop-color='#0c0c11'/></radialGradient></defs>"
+        + "<circle cx='32' cy='32' r='30' fill='url(#g)'/><g fill='none' stroke='#fff' stroke-opacity='.13' stroke-width='.9'>"
+        + "<circle cx='32' cy='32' r='26.5'/><circle cx='32' cy='32' r='23'/><circle cx='32' cy='32' r='19.5'/><circle cx='32' cy='32' r='16'/></g>"
+        + "<path d='M13.5 22a21 21 0 0 1 12-9.5' fill='none' stroke='#fff' stroke-opacity='.38' stroke-width='2.2' stroke-linecap='round'/>"
+        + "<circle cx='32' cy='32' r='10.5' fill='#9b7fc0'/><circle cx='32' cy='32' r='10.5' fill='none' stroke='#000' stroke-opacity='.25'/>"
+        + "<circle cx='32' cy='32' r='2' fill='#0c0c11'/></svg>");
       // Icône d'une collection pour un contexte HTML : son image si elle en a une, sinon son émoji.
-      function iconeColl(m) { return (m && m.iconImg) ? `<img class="coll-ico-img" src="${m.iconImg}" alt="" aria-hidden="true">` + (m.id === 'pins' ? '<il-i data-il="pins"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#il-pins"></use></svg></il-i>' : '') : ((m && m.icon) || ''); }
+      // En Verre, une collection à image a aussi son icône au trait (ilIcone), affichée à la place.
+      function iconeColl(m) {
+        if (!(m && m.iconImg)) return (m && m.icon) || '';
+        const trait = m.ilIcone || (m.id === 'pins' ? 'pins' : '');
+        return `<img class="coll-ico-img" src="${m.iconImg}" alt="" aria-hidden="true">`
+          + (trait ? `<il-i data-il="${trait}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#il-${trait}"></use></svg></il-i>` : '');
+      }
+      // CD et Vinyles : deux collections de disques, qui partagent leurs artistes.
+      function _estCollDisque(id) { return id === 'cd' || id === 'vinyle-cd-dvd'; }
       const MODULES = [
         {
           id: 'bd', label: 'BD', icon: '📚', desc: 'Bandes dessinées & comics', descEn: 'Comic books & comics',
@@ -17798,9 +17947,37 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
           tabs: { wishlist: false, library: false },
         },
         {
-          // L'identifiant reste « vinyle-cd-dvd » : il est enregistré dans la base
-          // (slug de collection) et sur chaque œuvre. Seul l'affichage change.
-          id: 'vinyle-cd-dvd', label: 'Vinyle / CD', icon: '💿', desc: 'Disques vinyles & CD', descEn: 'Vinyl records & CDs',
+          // CD. Séparée de « Vinyle / CD » le 2026-12-21 : les CD saisis auparavant y
+          // restent tant que l'assistant « Séparer CD et vinyles » ne les a pas déplacés.
+          // Les artistes sont partagés avec les Vinyles (voir _estCollDisque).
+          id: 'cd', label: 'CD', labelEn: 'CD', icon: '💿', desc: 'Disques compacts : albums, singles, coffrets', descEn: 'Compact discs: albums, singles, box sets',
+          accent: '#5fb3c7', core: false, status: 'ready',
+          terms: {
+            item: 'disque', itemPlural: 'disques', creator: 'artiste', creatorsTab: 'Artistes',
+            addItem: 'Ajouter un disque', addCreator: 'Ajouter un artiste'
+          },
+          formSections: ['edition'],
+          categoriesMetaKey: 'cd_categories',
+          libraryUnit: { fr: ['disque', 'disques'], en: ['disc', 'discs'] },
+          defaultCategories: ['CD'],
+          roles: ROLES_DISQUE,
+          groupes: true,
+          dashboard: {
+            welcome: { fr: 'Bienvenue dans votre collection de CD', en: 'Welcome to your CD collection' },
+            desc: {
+              fr: "Gérez vos CD : albums, singles, coffrets, SACD. Organisez-les par artiste, label, genre et bien plus. N'oubliez pas d'exporter régulièrement vos données pour les sauvegarder dans votre cloud.",
+              en: 'Manage your CDs: albums, singles, box sets, SACDs. Organise them by artist, label, genre and more. Remember to regularly export your data to save it to your cloud.'
+            },
+            statsMasquees: ['eo', 'signes'],
+          },
+          tabs: { wishlist: false, library: true },
+        },
+        {
+          // Vinyles. L'identifiant reste « vinyle-cd-dvd » : il est enregistré dans la base
+          // (slug de collection), sur chaque disque et sur le mobilier. Jusqu'au 2026-12-21,
+          // la collection s'appelait « Vinyle / CD » et réunissait les deux supports.
+          id: 'vinyle-cd-dvd', label: 'Vinyles', labelEn: 'Vinyl', icon: '🎶', iconImg: VINYLE_ICONE_IMG, ilIcone: 'vinyle',
+          desc: 'Disques vinyles : 33 tours, 45 tours, maxis', descEn: 'Vinyl records: LPs, singles, maxis',
           accent: '#9b7fc0', core: false, status: 'ready',
           terms: {
             item: 'disque', itemPlural: 'disques', creator: 'artiste', creatorsTab: 'Artistes',
@@ -17808,20 +17985,19 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
           },
           formSections: ['edition'],
           categoriesMetaKey: 'vinyle_cd_dvd_categories',
-          libraryLabel: { fr: 'CDthèque', en: 'Disc library' },
           libraryUnit: { fr: ['disque', 'disques'], en: ['disc', 'discs'] },
-          defaultCategories: ['CD', 'Vinyle'],
+          defaultCategories: ['Vinyle'],
           roles: ROLES_DISQUE,
           // Une fiche d'artiste peut y décrire un groupe plutôt qu'une personne.
-          // Les autres collections ignorent tout de cette notion.
+          // Les autres collections, CD mis à part, ignorent tout de cette notion.
           groupes: true,
           // Tableau de bord : accroche propre à la collection, et compteurs de BD retirés
           // (l'édition originale et la dédicace d'auteur n'ont pas d'équivalent ici).
           dashboard: {
-            welcome: { fr: 'Bienvenue dans votre bibliothèque musicale', en: 'Welcome to your music library' },
+            welcome: { fr: 'Bienvenue dans votre collection de vinyles', en: 'Welcome to your vinyl collection' },
             desc: {
-              fr: "Gérez votre collection de disques : CD et vinyles. Organisez vos albums par artiste, label, genre et bien plus. N'oubliez pas d'exporter régulièrement vos données pour les sauvegarder dans votre cloud.",
-              en: 'Manage your record collection: CDs and vinyl. Organise your albums by artist, label, genre and more. Remember to regularly export your data to save it to your cloud.'
+              fr: "Gérez vos vinyles : 33 tours, 45 tours, maxis. Organisez-les par artiste, label, genre et bien plus. N'oubliez pas d'exporter régulièrement vos données pour les sauvegarder dans votre cloud.",
+              en: 'Manage your vinyl: LPs, singles, maxis. Organise them by artist, label, genre and more. Remember to regularly export your data to save it to your cloud.'
             },
             statsMasquees: ['eo', 'signes'],
           },
@@ -17857,7 +18033,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
       ];
 
       // COLLECTION_TYPES conservé (dérivé) pour compatibilité avec le picker existant.
-      const COLLECTION_TYPES = MODULES.map(m => ({ id: m.id, label: m.label, labelEn: m.labelEn, icon: m.icon, iconImg: m.iconImg, desc: m.desc, descEn: m.descEn, soon: m.status !== 'ready' }));
+      const COLLECTION_TYPES = MODULES.map(m => ({ id: m.id, label: m.label, labelEn: m.labelEn, icon: m.icon, iconImg: m.iconImg, ilIcone: m.ilIcone, desc: m.desc, descEn: m.descEn, soon: m.status !== 'ready' }));
 
       // Pseudo-collection « Mes Collections » : agrège tous les items de toutes les
       // collections. Son ancien nom, « Ma Collection », était aussi celui de
@@ -17901,8 +18077,29 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
       }
       // Auteurs référencés par les œuvres de la collection active.
       function authorsReferencedInActiveCollection() {
-        return new Set(cache.items.filter(i => itemInActiveCollection(i))
+        const refs = new Set(cache.items.filter(i => itemInActiveCollection(i))
           .flatMap(i => (i.auteurs || []).map(a => a.auteurId).filter(Boolean)));
+        // Un groupe est cité par le champ Groupe du disque, pas par la liste des artistes.
+        if (_estCollDisque(_activeCollection)) cache.items.forEach(i => {
+          if (itemInActiveCollection(i) && (i.disqueGroupeId || i.disqueGroupe)) { const g = groupeDeItem(i); if (g) refs.add(g.id); }
+        });
+        return refs;
+      }
+      // Pour chaque fiche citée par un disque (artiste ou groupe) : les collections de
+      // disques qui la citent. Mémorisé une demi-seconde : la vue Artistes interroge
+      // cette table pour chaque fiche, dans un même rendu.
+      function _artistesAvecDisques() {
+        const m = _artistesAvecDisques.memo;
+        if (m && m.items === cache.items && m.n === cache.items.length && Date.now() - m.t < 500) return m.map;
+        const map = new Map();
+        const noter = (id, c) => { if (!map.has(id)) map.set(id, new Set()); map.get(id).add(c); };
+        cache.items.forEach(i => {
+          if (!_estCollDisque(i.collectionType)) return;
+          (i.auteurs || []).forEach(x => { if (x.auteurId) noter(x.auteurId, i.collectionType); });
+          if (i.disqueGroupeId || i.disqueGroupe) { const g = groupeDeItem(i); if (g) noter(g.id, i.collectionType); }
+        });
+        _artistesAvecDisques.memo = { items: cache.items, n: cache.items.length, t: Date.now(), map };
+        return map;
       }
       // Un auteur appartient-il à la collection active ? Règle unique, partagée par la vue
       // Auteurs, le tableau de bord, les statistiques et les menus déroulants — la dupliquer
@@ -17911,6 +18108,13 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
       function authorInActiveCollection(a, refs) {
         if (_activeCollection === ALL_COLL) return true;
         const ctype = a.collectionType || 'bd';
+        // CD et Vinyles partagent leurs artistes : un groupe se décrit une fois, qu'on ait
+        // ses disques en CD, en vinyle ou les deux. Il apparaît là où il a des disques ;
+        // sans aucun disque, dans la collection où sa fiche a été créée.
+        if (_estCollDisque(ctype) && _estCollDisque(_activeCollection)) {
+          const colls = _artistesAvecDisques().get(a.id);
+          return colls ? colls.has(_activeCollection) : ctype === _activeCollection;
+        }
         if (ctype === _activeCollection) return true;
         // Tolérance : un auteur sans collection explicite, mais cité par une œuvre d'ici.
         if (!a.collectionType && (refs || authorsReferencedInActiveCollection()).has(a.id)) return true;
@@ -17946,6 +18150,16 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         }
         // Nettoyage : ne garder que des ids valides, prêts, non-core.
         MODULES_ENABLED = MODULES_ENABLED.filter(id => { const m = MODULES.find(x => x.id === id); return m && !m.core && m.status === 'ready'; });
+        // 2026-12-21 : les CD quittent « Vinyle / CD ». Qui avait cette collection reçoit aussi
+        // celle des CD, une seule fois (s'il la retire ensuite, elle ne revient pas).
+        if (MODULES_ENABLED.includes('vinyle-cd-dvd') && !MODULES_ENABLED.includes('cd')) {
+          let dejaFait = false;
+          try { dejaFait = !!(await dbGet('meta', 'module_cd_ajoute'))?.value; } catch (e) { dejaFait = true; }
+          if (!dejaFait) {
+            MODULES_ENABLED.push('cd');
+            try { await saveModulesEnabled(); await dbPut('meta', { key: 'module_cd_ajoute', value: true }); } catch (e) { /* retenté à la prochaine session */ }
+          }
+        }
       }
       async function saveModulesEnabled() { await dbPut('meta', { key: 'modules_enabled', value: MODULES_ENABLED }); }
       function isModuleEnabled(id) { if (id === ALL_COLL) return true; const m = moduleById(id); return !!m.core || MODULES_ENABLED?.includes(id); }
@@ -19993,7 +20207,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         const vTitle = document.getElementById('authorsViewTitle');
         if (vTitle) {
           const countSpan = document.getElementById('authorsCount');
-          const icone = isPins ? '🏷️' : (_activeCollection === 'vinyle-cd-dvd' ? '🎤' : _activeCollection === 'dvd' ? '🎬' : '✒️');
+          const icone = isPins ? '🏷️' : (_estCollDisque(_activeCollection) ? '🎤' : _activeCollection === 'dvd' ? '🎬' : '✒️');
           vTitle.innerHTML = `${icone} ${libelleCreateurs()} ` + (countSpan ? countSpan.outerHTML : '<span class="muted" id="authorsCount"></span>');
         }
         // "Souhaités" nav tab: hide in non-BD collections
@@ -21852,11 +22066,11 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
       // qui est haute et mange la place en hauteur — donc un coefficient par
       // collection, à ajuster sans toucher aux autres. 1 = le réglage de référence.
       function _nuageDensite(id) {
-        if (id === 'vinyle-cd-dvd') return 1.35;
+        if (_estCollDisque(id)) return 1.35;
         return 1;
       }
       function _nuageRatio(id) {
-        if (id === 'vinyle-cd-dvd' || id === 'pins') return 1;
+        if (_estCollDisque(id) || id === 'pins') return 1;
         if (String(id).startsWith('cartes')) return 0.66;
         return 0.7;
       }
@@ -26925,7 +27139,7 @@ ${nom ? '\n' + nom : ''}`)
       function _chercherArtisteParNom(nom, coll, refs) {
         const a = _trouverAuteur(nom);
         if (!a || estGroupe(a)) return null;
-        if (coll) return (a.collectionType || 'bd') === coll ? a : null;
+        if (coll) return ((a.collectionType || 'bd') === coll || (_estCollDisque(coll) && _estCollDisque(a.collectionType))) ? a : null;
         return authorInActiveCollection(a, refs) ? a : null;
       }
       // Suggestions de noms : les fiches d'artistes seuls, plus les membres déjà
@@ -30828,6 +31042,7 @@ ${nom ? '\n' + nom : ''}`)
 
       function renderDashboard() {
         _majHeroTableauDeBord();
+        _majBandeauScission();
         const collItems = cache.items.filter(i => itemInActiveCollection(i));
         const isPins = _activeCollection === 'pins';
         const totalItems = collItems.length;
@@ -31662,7 +31877,7 @@ ${nom ? '\n' + nom : ''}`)
         const b = document.getElementById('navAuthorsBtn');
         if (!b) return;
         b.dataset.icone = _activeCollection === 'pins' ? '🏷️'
-          : (_activeCollection === 'vinyle-cd-dvd' ? '🎤' : _activeCollection === 'dvd' ? '🎬' : '✒️');
+          : (_estCollDisque(_activeCollection) ? '🎤' : _activeCollection === 'dvd' ? '🎬' : '✒️');
       }
 
       function libelleCreateurs() {
@@ -31868,7 +32083,8 @@ ${nom ? '\n' + nom : ''}`)
         'pins': ['pin', 'pins', 'broche', 'badge'],
         'cartes-postales': ['carte postale', 'cartes postales', 'postale', 'cpa'],
         'cartes-jouer': ['carte a jouer', 'cartes a jouer', 'jeu de cartes', 'tarot'],
-        'vinyle-cd-dvd': ['vinyl', 'vinyle', 'cd', 'disque', '33 tours', '45 tours'],
+        'cd': ['cd', 'sacd', 'hdcd', 'compact disc'],
+        'vinyle-cd-dvd': ['vinyl', 'vinyle', 'vinyles', 'disque', '33 tours', '45 tours', 'lp', 'maxi 45 tours'],
         'dvd': ['dvd', 'blu ray', 'bluray', '4k', 'uhd', 'vhs', 'laserdisc', 'laser disc', 'hd dvd']
       };
       function _detectCrossCollection(label) {
@@ -32113,6 +32329,7 @@ ${nom ? '\n' + nom : ''}`)
           const vraie = [...colls][0];
           const actuelle = a.collectionType || 'bd';
           if (vraie === actuelle) return;
+          if (_estCollDisque(vraie) && _estCollDisque(actuelle)) return;   // artistes partagés entre CD et Vinyles
           if (!isModuleEnabled(vraie)) return;             // collection désactivée
           out.push({
             id: a.id, nom: authorDisplay(a), de: actuelle, vers: vraie,
@@ -32586,6 +32803,168 @@ ${nom ? '\n' + nom : ''}`)
         if (catChanged) await saveCategories();
         toast(T(`${cbs.length} œuvre(s) déplacée(s)`, `${cbs.length} work(s) moved`));
         renderMigration();
+        refreshCurrentView();
+      }
+
+
+      // ===== Séparer CD et vinyles (2026-12-21) =====
+      // « Vinyle / CD » est devenue « Vinyles », et les CD ont leur propre collection. Les
+      // disques saisis avant la séparation restent où ils sont tant qu'on ne les déplace pas :
+      // l'assistant les trie d'après leur catégorie (CD → CD, DVD / Blu-ray → DVD), montre la
+      // liste et ne déplace que ce qui est coché. La catégorie est gardée : elle dit le support.
+      function _formatDisque(cat) {
+        const n = _normCat(cat || '');
+        if (!n) return null;
+        const t = n.split(' ');
+        const a = x => { const an = _normCat(x); return an.includes(' ') ? n.includes(an) : t.includes(an); };
+        if ((CROSS_ALIASES.cd || []).some(a)) return 'cd';
+        if ((CROSS_ALIASES.dvd || []).some(a)) return 'dvd';
+        if ((CROSS_ALIASES['vinyle-cd-dvd'] || []).some(a) || t.some(x => ['lp', 'ep', 'maxi', 'tours', 'picture', 'single'].includes(x))) return 'vinyle';
+        return null;
+      }
+      function _scissionCandidats() {
+        const r = { cd: [], dvd: [], aVerifier: [], vinyles: 0 };
+        (cache.items || []).forEach(it => {
+          if ((it.collectionType || 'bd') !== 'vinyle-cd-dvd') return;
+          let f = null;
+          for (const c of [it.categorie, ...(it.categoriesSecondaires || [])].filter(Boolean)) { f = _formatDisque(c); if (f) break; }
+          if (f === 'cd') r.cd.push(it);
+          else if (f === 'dvd') r.dvd.push(it);
+          else if (f === 'vinyle') r.vinyles++;
+          else r.aVerifier.push(it);
+        });
+        return r;
+      }
+      // Bandeau du tableau de bord (CD ou Vinyles) tant qu'il reste des CD ou des DVD à trier.
+      function _majBandeauScission() {
+        const b = document.getElementById('bandeauScission');
+        if (!b) return;
+        let n = 0;
+        if (_estCollDisque(_activeCollection) && !GUEST) {
+          let masque = false;
+          try { masque = localStorage.getItem('bdapp_scission_masquee') === '1'; } catch (e) { }
+          if (!masque) { const c = _scissionCandidats(); n = c.cd.length + c.dvd.length; }
+        }
+        b.hidden = !n;
+        if (!n) return;
+        b.innerHTML = `<p>${T(
+          `💿 <strong>${n} disque${n > 1 ? 's' : ''}</strong> (CD, DVD) ${n > 1 ? 'sont' : 'est'} encore rangé${n > 1 ? 's' : ''} dans Vinyles : les CD ont désormais leur propre collection.`,
+          `💿 <strong>${n} disc${n > 1 ? 's' : ''}</strong> (CD, DVD) ${n > 1 ? 'are' : 'is'} still filed under Vinyl: CDs now have their own collection.`)}</p>`
+          + `<button type="button" onclick="ouvrirScissionDisques()">${T('Séparer CD et vinyles', 'Split CDs and vinyl')}</button>`
+          + `<button type="button" class="ghost bs-fermer" aria-label="${T('Masquer', 'Hide')}" title="${T('Masquer (l’assistant reste dans Import / Export)', 'Hide (the assistant stays in Import / Export)')}" onclick="masquerBandeauScission()">✕</button>`;
+      }
+      function masquerBandeauScission() {
+        try { localStorage.setItem('bdapp_scission_masquee', '1'); } catch (e) { }
+        _majBandeauScission();
+      }
+      function ouvrirScissionDisques() { renderScissionDisques(); openModal('scissionModal'); }
+      function renderScissionDisques() {
+        const body = document.getElementById('scissionBody');
+        const btn = document.getElementById('scissionApplyBtn');
+        const c = _scissionCandidats();
+        const total = c.cd.length + c.dvd.length + c.aVerifier.length;
+        if (btn) { btn.style.display = total ? '' : 'none'; btn.disabled = false; btn.textContent = T('Déplacer la sélection', 'Move selection'); }
+        if (!total) {
+          body.innerHTML = `<p class="muted" style="margin:0">${T('Rien à trier : tous les disques de Vinyles sont des vinyles. 🎉', 'Nothing to sort: every disc in Vinyl is a vinyl record. 🎉')}</p>`;
+          return;
+        }
+        const ligne = (it, to, coche) => {
+          const qui = groupeDeItem(it) ? authorDisplay(groupeDeItem(it)) : (it.disqueGroupe || (it.auteurs || []).map(x => authorDisplay(authorById(x.auteurId))).filter(Boolean).join(', '));
+          return `<label class="sc-ligne"><input type="checkbox" class="sc-cb" value="${escapeHTML(String(it.id))}" data-to="${to}"${coche ? ' checked' : ''}>`
+            + `<span class="sc-titre">${escapeHTML(it.titre || T('Sans titre', 'Untitled'))}</span>`
+            + `<span class="muted">${escapeHTML(qui || '')}${it.categorie ? ' · ' + escapeHTML(it.categorie) : ''}</span></label>`;
+        };
+        const section = (cle, titre, aide, liste, to, coche) => !liste.length ? '' :
+          `<div class="sc-section" data-section="${cle}"><label class="sc-tete"><input type="checkbox" class="sc-tout"${coche ? ' checked' : ''}>`
+          + `<strong>${titre}</strong> <span class="muted">(${liste.length})</span></label>`
+          + (aide ? `<p class="muted sc-aide">${aide}</p>` : '')
+          + `<div class="sc-liste">${liste.map(it => ligne(it, to, coche)).join('')}</div></div>`;
+        body.innerHTML = `<p class="muted" style="margin-top:0;font-size:13px">${T(
+          '« Vinyle / CD » s’appelle désormais « Vinyles », et les CD ont leur propre collection. Voici comment vos disques seraient répartis d’après leur catégorie. Rien ne bouge avant que vous validiez ; chaque disque garde sa catégorie et ses artistes.',
+          '“Vinyl / CD” is now called “Vinyl”, and CDs have their own collection. Here is how your discs would be split according to their category. Nothing moves until you confirm; each disc keeps its category and artists.')}</p>`
+          + section('cd', `💿 ${T('Vers CD', 'To CD')}`, '', c.cd, 'cd', true)
+          + section('dvd', `🎬 ${T('Vers DVD / Blu-ray', 'To DVD / Blu-ray')}`, '', c.dvd, 'dvd', true)
+          + section('verif', `❔ ${T('À vérifier', 'To check')}`, T('Catégorie vide ou inconnue : cochez ceux qui sont des CD, les autres restent dans Vinyles.', 'Empty or unknown category: tick the CDs, the others stay in Vinyl.'), c.aVerifier, 'cd', false)
+          + `<p class="muted" style="font-size:13px">${T(`🎶 ${c.vinyles} vinyle${c.vinyles > 1 ? 's' : ''} reste${c.vinyles > 1 ? 'nt' : ''} dans Vinyles.`, `🎶 ${c.vinyles} vinyl record${c.vinyles > 1 ? 's' : ''} stay${c.vinyles > 1 ? '' : 's'} in Vinyl.`)}</p>`
+          + `<p class="muted" style="font-size:12px;margin-bottom:0">${T(
+            'Vos meubles restent dans Vinyles. Pour en confier un aux CD : ouvrez-le dans la Bibliothèque, ✏️, puis le champ « Collection ».',
+            'Your bookcases stay in Vinyl. To give one to the CDs: open it in the Library, ✏️, then the “Collection” field.')}</p>`;
+        body.querySelectorAll('.sc-tout').forEach(t => t.addEventListener('change', () => {
+          t.closest('.sc-section').querySelectorAll('.sc-cb').forEach(cb => { cb.checked = t.checked; });
+        }));
+      }
+      async function appliquerScissionDisques() {
+        const cbs = [...document.querySelectorAll('#scissionBody .sc-cb:checked')];
+        if (!cbs.length) { toast(T('Aucun disque sélectionné', 'No disc selected'), 'error'); return; }
+        const parCible = {};
+        cbs.forEach(cb => { (parCible[cb.dataset.to] = parCible[cb.dataset.to] || []).push(cb.value); });
+        const resume = Object.entries(parCible).map(([to, ids]) => `${ids.length} → ${_modLabel(moduleById(to))}`).join(', ');
+        if (!confirm(T(`Déplacer ${cbs.length} disque(s) (${resume}) ?\n\nRéversible : chaque fiche peut être remise dans Vinyles en la modifiant.`,
+          `Move ${cbs.length} disc(s) (${resume})?\n\nReversible: each record can be put back into Vinyl by editing it.`))) return;
+        const btn = document.getElementById('scissionApplyBtn');
+        if (btn) btn.disabled = true;
+        // La collection d'arrivée doit être active pour qu'on y voie ses disques.
+        let modules = false;
+        for (const to of Object.keys(parCible)) if (!isModuleEnabled(to)) { MODULES_ENABLED.push(to); modules = true; }
+        if (modules) { try { await saveModulesEnabled(); } catch (e) { } }
+        const vias = new Set(), versDvd = new Set(parCible.dvd || []);
+        let faits = 0;
+        try {
+          for (const [to, ids] of Object.entries(parCible)) {
+            const cats = categoriesForCollection(to);
+            let catsAjoutees = false;
+            for (const id of ids) {
+              const it = cache.items.find(x => String(x.id) === String(id));
+              if (!it) continue;
+              it.collectionType = to;
+              for (const c of [it.categorie, ...(it.categoriesSecondaires || [])].filter(Boolean)) {
+                vias.add(c);
+                if (!cats.includes(c)) { cats.push(c); catsAjoutees = true; }
+              }
+              it.updatedAt = new Date().toISOString();
+              await dbPut('items', it);
+              faits++;
+              if (btn) btn.textContent = T(`Déplacement… ${faits} / ${cbs.length}`, `Moving… ${faits} / ${cbs.length}`);
+            }
+            if (catsAjoutees) await saveModuleCategories(to);
+          }
+          // Personnes des DVD : une fiche que seuls des DVD citent les suit dans leur collection
+          // (un réalisateur n'a rien à faire parmi les artistes des disques).
+          if (versDvd.size) {
+            const cites = new Map();   // id → Set des collections qui la citent
+            cache.items.forEach(i => (i.auteurs || []).forEach(x => {
+              if (!x.auteurId) return;
+              if (!cites.has(x.auteurId)) cites.set(x.auteurId, new Set());
+              cites.get(x.auteurId).add(i.collectionType || 'bd');
+            }));
+            for (const a of cache.authors) {
+              const c = cites.get(a.id);
+              if (!c || c.size !== 1 || !c.has('dvd') || !_estCollDisque(a.collectionType)) continue;
+              a.collectionType = 'dvd';
+              a.updatedAt = new Date().toISOString();
+              await dbPut('authors', a);
+            }
+          }
+        } catch (e) {
+          console.warn('[Séparation CD / vinyles] interrompue', e);
+          toast(T(`Déplacement interrompu après ${faits} disque(s) : relancez l'assistant pour finir.`, `Move stopped after ${faits} disc(s): run the assistant again to finish.`), 'error');
+        }
+        await reloadCache();
+        // Vinyles : on retire de sa liste les catégories des disques partis que plus aucun
+        // vinyle n'utilise (« CD » typiquement). « Vinyle » reste, même vide.
+        const vcats = categoriesForCollection('vinyle-cd-dvd'), avant = vcats.length;
+        for (const via of vias) {
+          if (via === 'Vinyle') continue;
+          const encore = cache.items.some(i => (i.collectionType || 'bd') === 'vinyle-cd-dvd'
+            && (i.categorie === via || (i.categoriesSecondaires || []).includes(via)));
+          const k = vcats.indexOf(via);
+          if (!encore && k >= 0) vcats.splice(k, 1);
+        }
+        if (vcats.length !== avant) { try { await saveModuleCategories('vinyle-cd-dvd'); } catch (e) { } }
+        toast(T(`${faits} disque(s) déplacé(s) : ${resume}`, `${faits} disc(s) moved: ${resume}`));
+        if (btn) btn.disabled = false;
+        buildCollectionPicker();
+        renderScissionDisques();
         refreshCurrentView();
       }
 
@@ -37338,7 +37717,7 @@ ${nom ? '\n' + nom : ''}`)
       }
       function _rechercheDisque() {
         if (_rechercheFilm()) return false;
-        if (_activeCollection === 'vinyle-cd-dvd') return true;
+        if (_estCollDisque(_activeCollection)) return true;
         const cat = document.getElementById('itemCategory')?.value || '';
         return archetypeForCategory(cat).id === 'disque';
       }
@@ -42419,6 +42798,7 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
         'appareil': 'M3 8.5a2 2 0 0 1 2-2h2.5L9 4h6l1.5 2.5H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z|<circle cx="12" cy="13" r="3.5"/>',
         'film': '<rect x="3" y="4" width="18" height="16" rx="2"/>|M7.5 4v16|M16.5 4v16|M3 9h4.5|M3 15h4.5|M16.5 9H21|M16.5 15H21',
         'disque': '<circle cx="12" cy="12" r="9"/>|<circle cx="12" cy="12" r="2.5"/>',
+        'vinyle': '<circle cx="12" cy="12" r="9"/>|<circle cx="12" cy="12" r="3.2"/>|M12 5.6a6.4 6.4 0 0 1 6.4 6.4|M5.6 12a6.4 6.4 0 0 0 6.4 6.4|M12 12h.01',
         'musique': 'M9 18V5l11-2v13|<circle cx="6.5" cy="18" r="2.5"/>|<circle cx="17.5" cy="16" r="2.5"/>',
         'micro': '<rect x="9" y="3" width="6" height="11" rx="3"/>|M5.5 11.5a6.5 6.5 0 0 0 13 0|M12 18v3',
         'casque': 'M4 15v-3a8 8 0 0 1 16 0v3|M4 15h3v5H5.5A1.5 1.5 0 0 1 4 18.5z|M20 15h-3v5h1.5a1.5 1.5 0 0 0 1.5-1.5z',
@@ -44231,7 +44611,11 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
         const q = DROITS.quotas || { depart: 100, essai: 10 };
         let mode, limite;
         if (ligne) { mode = ligne.mode; limite = ligne.limite; }
-        else { mode = (DROITS.depart === slug) ? 'depart' : 'essai'; limite = (mode === 'depart') ? q.depart : q.essai; }
+        else {
+          // CD et Vinyles sont issues d'une même collection : si l'une est celle de départ, l'autre aussi.
+          const depart = DROITS.depart === slug || (_estCollDisque(DROITS.depart) && _estCollDisque(slug));
+          mode = depart ? 'depart' : 'essai'; limite = depart ? q.depart : q.essai;
+        }
         if (limite == null) return null;               // illimitée (collection débloquée)
         const used = (cache.items || []).filter(i => (i.collectionType || 'bd') === slug).length;
         return { used, limite, mode };
