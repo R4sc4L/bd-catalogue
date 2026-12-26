@@ -13327,6 +13327,90 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         backdrop-filter: none !important
       }
     }
+
+    /* ══ TÉLÉPHONE COUCHÉ (écran bas et large) ═══════════════════════════════
+       En paysage, l'iPhone n'a guère plus de 300 px de haut. L'en-tête (menus sur
+       deux lignes, boutons tactiles de 44 px) et la barre d'outils, tous deux collés
+       en haut, en prenaient les deux tiers : il restait une bande pour les œuvres.
+       Ici, les menus tiennent sur une ligne, « Plus ▾ » devient « + », la version
+       s'efface, et en-tête comme barre d'outils défilent avec la page. */
+    @media (max-height:500px) and (min-width:561px) {
+
+      body header,
+      body.ui-verre header {
+        position: relative;
+        top: auto;
+        padding: 6px 14px;
+        gap: 6px 10px
+      }
+
+      body header h1 {
+        font-size: 18px
+      }
+
+      #app-version {
+        display: none
+      }
+
+      body main {
+        padding-top: 8px
+      }
+
+      body .toolbar,
+      body.ui-verre .toolbar {
+        position: relative;
+        top: auto;
+        padding: 6px 0;
+        margin-bottom: 10px
+      }
+
+      body.ui-verre .toolbar::before {
+        display: none
+      }
+
+      /* Champ de recherche moins haut (le texte reste à 16 px : en dessous, iOS zoome). */
+      body header .search-global {
+        padding-top: 0;
+        padding-bottom: 0
+      }
+
+      body header .search-global input {
+        min-height: 34px;
+        padding-top: 2px;
+        padding-bottom: 2px
+      }
+
+      body #nav {
+        gap: 2px;
+        padding: 2px
+      }
+
+      body #nav>button,
+      body #nav .nav-more-trigger {
+        padding: 6px 11px;
+        min-height: 36px;
+        font-size: 13px;
+        white-space: nowrap;
+        flex-shrink: 0
+      }
+
+      body #nav .nav-more-label,
+      body #nav .nav-more-trigger .caret {
+        display: none
+      }
+
+      body #nav .nav-more-trigger {
+        min-width: 40px;
+        justify-content: center
+      }
+
+      body #nav .nav-more-trigger::before {
+        content: "+";
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1
+      }
+    }
   </style>
   <style id="styleBarreMobile">
     /* ══ TÉLÉPHONE : barre d'onglets en bas d'écran ══════════════════════════
