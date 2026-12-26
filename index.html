@@ -246,7 +246,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       color: var(--on-accent);
       padding: 8px 18px;
       border-radius: var(--radius);
-      transition: background .15s, box-shadow .15s;
+      transition: background .15s, box-shadow .15s, scale .12s ease-out;
       font-weight: 600;
       letter-spacing: .02em
     }
@@ -1244,7 +1244,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       border-radius: var(--radius);
       overflow: hidden;
       box-shadow: var(--shadow);
-      transition: transform .2s, box-shadow .2s, border-color .2s;
+      transition: transform .2s, box-shadow .2s, border-color .2s, scale .12s ease-out;
       cursor: pointer;
       display: flex;
       flex-direction: column
@@ -10893,7 +10893,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       padding: 10px 12px;
       border-radius: 8px;
       cursor: pointer;
-      transition: background .12s;
+      transition: background .12s, scale .12s ease-out;
       font-size: 14px;
       color: var(--ink);
       touch-action: manipulation;
@@ -11106,6 +11106,18 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       margin: 14px 0
     }
 
+    #scissionModal .sc-tous {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin: 0 0 12px
+    }
+
+    #scissionModal .sc-tous .muted {
+      font-size: 12px
+    }
+
     #scissionModal .sc-tete {
       display: flex;
       align-items: center;
@@ -11178,7 +11190,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       cursor: pointer;
       background: var(--bg-panel);
       border: 1px solid color-mix(in oklab, var(--mod-accent, var(--accent)) 32%, var(--border-warm));
-      transition: transform .14s, box-shadow .14s, border-color .14s;
+      transition: transform .14s, box-shadow .14s, border-color .14s, scale .12s ease-out;
       overflow: hidden
     }
 
@@ -13146,8 +13158,39 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25)
     }
 
+    /* ── Appui (apple-design §1) : ce qui se clique s'enfonce un peu dès qu'on appuie,
+       dans les deux styles. On passe par la propriété scale, qui se compose avec les
+       transform déjà en place (survol des cartes, positionnements) au lieu de les
+       écraser. Les boutons qui ont déjà leur enfoncement en verre, et les onglets de la
+       barre mobile, gardent le leur. */
+    button:active:not(:disabled):not([aria-disabled="true"]),
+    [role="button"]:active:not([aria-disabled="true"]) {
+      scale: .97
+    }
+
+    /* Cartes et tuiles : plus grandes, elles s'enfoncent moins (même si ce sont des boutons). */
+    :is(.card, .hub-tile, .coll-option:not(.soon)):active:not(:disabled):not([aria-disabled="true"]) {
+      scale: .98
+    }
+
+    body.ui-verre :is(header nav button, header .nav-more-trigger, header .collection-switcher,
+      .toolbar-actions > button, .card-edit-btn, .card-locate-btn):active,
+    body .barre-onglets .bo-onglet:active {
+      scale: none
+    }
+
     /* ── 5. Accessibilité ── */
     @media (prefers-reduced-motion: reduce) {
+
+      /* Comme les enfoncements existants : rien ne bouge en mouvement réduit. */
+      button:active,
+      [role="button"]:active,
+      .card:active,
+      .hub-tile:active,
+      .coll-option:active {
+        scale: none
+      }
+
       body.ui-verre :is(header nav button, header .nav-more-trigger, header .collection-switcher,
         .toolbar-actions > button, .card-edit-btn, .card-locate-btn):active {
         transform: none
@@ -22195,7 +22238,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
       function ouvrirNuage(force) {
         const id = _activeCollection;
         if (!force && _nuageCoupe(id)) return false;
-        fermerNuage(true);
+        fermerNuage(true, true);   // remplacée par une autre : partie tout de suite
         const m = moduleById(id);
         const tout = _nuageOeuvres(id);
         if (!force && tout.length < 4) return false;   // trop peu pour faire une sphère
@@ -22314,16 +22357,36 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
       }
       // Referme la sphère ; sauf demande contraire, on atterrit sur le tableau de
       // bord de la collection — c'est la page derrière la sphère.
-      function fermerNuage(sansAtterrir) {
+      function fermerNuage(sansAtterrir, immediat) {
         const st = _nuageEtat; if (!st) return;
         if (st.rafId) cancelAnimationFrame(st.rafId);
         if (st.arreter) st.arreter();          // tableau lumineux : minuteries et chargements en cours
         window.removeEventListener('resize', st.surRedim);
         document.removeEventListener('visibilitychange', st.surVisibilite);
-        st.ov.remove();
+        _nuageRetirer(st.ov, immediat);
         _nuageEtat = null;
         if (!sansAtterrir && st.id !== ALL_COLL) { showView('dashboard'); renderDashboard(); }
       }
+      // Sortie de la sphère (ou du tableau) par le chemin de son entrée : elle recule et
+      // s'efface en 0,24 s, depuis sa taille affichée, pendant que la page de derrière
+      // se montre. Plus aucun clic ne l'atteint pendant ce temps.
+      function _nuageRetirer(ov, immediat) {
+        if (immediat || !ov.animate || _mouvementReduit()) { ov.remove(); return; }
+        ov.style.pointerEvents = 'none';
+        const monde = ov.querySelector('.nu-monde');
+        if (monde) {
+          const tr = getComputedStyle(monde).transform;
+          _arreterAnims(monde);
+          monde.animate([{ transform: tr && tr !== 'none' ? tr : 'scale(1)' }, { transform: 'scale(.85)' }],
+            { duration: 240, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+        }
+        const a = ov.animate([{ opacity: getComputedStyle(ov).opacity || 1 }, { opacity: 0 }],
+          { duration: 240, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+        a.onfinish = a.oncancel = () => ov.remove();
+      }
+      // Safari iOS n'applique :active au toucher que si la page écoute le toucher :
+      // un écouteur passif, qui ne fait rien et ne freine pas le défilement, suffit.
+      document.addEventListener('touchstart', function () { }, { passive: true });
       // Le point d'entrée : à l'arrivée, et à chaque changement de collection.
       function proposerNuage(id) {
         if (!id || id === ALL_COLL) { _nuageLeverVoile(); return; }
@@ -22635,7 +22698,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
       function ouvrirTableau(force) {
         const id = _activeCollection;
         if (!force && _nuageCoupe(id)) return false;
-        fermerNuage(true);
+        fermerNuage(true, true);   // remplacée par une autre : partie tout de suite
         const m = moduleById(id);
         const tout = _nuageOeuvres(id);
         if (!force && tout.length < 4) return false;     // trop peu pour faire un mur
@@ -32823,14 +32886,14 @@ ${nom ? '\n' + nom : ''}`)
         return null;
       }
       function _scissionCandidats() {
-        const r = { cd: [], dvd: [], aVerifier: [], vinyles: 0 };
+        const r = { cd: [], dvd: [], aVerifier: [], vinyles: [] };
         (cache.items || []).forEach(it => {
           if ((it.collectionType || 'bd') !== 'vinyle-cd-dvd') return;
           let f = null;
           for (const c of [it.categorie, ...(it.categoriesSecondaires || [])].filter(Boolean)) { f = _formatDisque(c); if (f) break; }
           if (f === 'cd') r.cd.push(it);
           else if (f === 'dvd') r.dvd.push(it);
-          else if (f === 'vinyle') r.vinyles++;
+          else if (f === 'vinyle') r.vinyles.push(it);
           else r.aVerifier.push(it);
         });
         return r;
@@ -32843,13 +32906,13 @@ ${nom ? '\n' + nom : ''}`)
         if (_estCollDisque(_activeCollection) && !GUEST) {
           let masque = false;
           try { masque = localStorage.getItem('bdapp_scission_masquee') === '1'; } catch (e) { }
-          if (!masque) { const c = _scissionCandidats(); n = c.cd.length + c.dvd.length; }
+          if (!masque) { const c = _scissionCandidats(); n = c.cd.length + c.dvd.length + c.aVerifier.length; }
         }
         b.hidden = !n;
         if (!n) return;
         b.innerHTML = `<p>${T(
-          `💿 <strong>${n} disque${n > 1 ? 's' : ''}</strong> (CD, DVD) ${n > 1 ? 'sont' : 'est'} encore rangé${n > 1 ? 's' : ''} dans Vinyles : les CD ont désormais leur propre collection.`,
-          `💿 <strong>${n} disc${n > 1 ? 's' : ''}</strong> (CD, DVD) ${n > 1 ? 'are' : 'is'} still filed under Vinyl: CDs now have their own collection.`)}</p>`
+          `💿 <strong>${n} disque${n > 1 ? 's' : ''}</strong> de l'ancienne collection « Vinyle / CD » ${n > 1 ? 'restent' : 'reste'} à trier : les CD ont désormais leur propre collection.`,
+          `💿 <strong>${n} disc${n > 1 ? 's' : ''}</strong> from the former “Vinyl / CD” collection still ${n > 1 ? 'need' : 'needs'} sorting: CDs now have their own collection.`)}</p>`
           + `<button type="button" onclick="ouvrirScissionDisques()">${T('Séparer CD et vinyles', 'Split CDs and vinyl')}</button>`
           + `<button type="button" class="ghost bs-fermer" aria-label="${T('Masquer', 'Hide')}" title="${T('Masquer (l’assistant reste dans Import / Export)', 'Hide (the assistant stays in Import / Export)')}" onclick="masquerBandeauScission()">✕</button>`;
       }
@@ -32857,15 +32920,22 @@ ${nom ? '\n' + nom : ''}`)
         try { localStorage.setItem('bdapp_scission_masquee', '1'); } catch (e) { }
         _majBandeauScission();
       }
-      function ouvrirScissionDisques() { renderScissionDisques(); openModal('scissionModal'); }
+      async function ouvrirScissionDisques() {
+        try { await loadLibraryFurniture(); } catch (e) { }
+        renderScissionDisques();
+        openModal('scissionModal');
+      }
+      // Mobilier (meubles, étagères, piles) rattaché aux Vinyles.
+      function _scissionMeublesVinyles() { return (_libAllFurniture || []).filter(m => collOf(m.id) === 'vinyle-cd-dvd'); }
       function renderScissionDisques() {
         const body = document.getElementById('scissionBody');
         const btn = document.getElementById('scissionApplyBtn');
         const c = _scissionCandidats();
-        const total = c.cd.length + c.dvd.length + c.aVerifier.length;
+        const meubles = _scissionMeublesVinyles();
+        const total = c.cd.length + c.dvd.length + c.aVerifier.length + c.vinyles.length + meubles.length;
         if (btn) { btn.style.display = total ? '' : 'none'; btn.disabled = false; btn.textContent = T('Déplacer la sélection', 'Move selection'); }
         if (!total) {
-          body.innerHTML = `<p class="muted" style="margin:0">${T('Rien à trier : tous les disques de Vinyles sont des vinyles. 🎉', 'Nothing to sort: every disc in Vinyl is a vinyl record. 🎉')}</p>`;
+          body.innerHTML = `<p class="muted" style="margin:0">${T('Rien à trier : la collection Vinyles est vide. 🎉', 'Nothing to sort: the Vinyl collection is empty. 🎉')}</p>`;
           return;
         }
         const ligne = (it, to, coche) => {
@@ -32880,15 +32950,21 @@ ${nom ? '\n' + nom : ''}`)
           + (aide ? `<p class="muted sc-aide">${aide}</p>` : '')
           + `<div class="sc-liste">${liste.map(it => ligne(it, to, coche)).join('')}</div></div>`;
         body.innerHTML = `<p class="muted" style="margin-top:0;font-size:13px">${T(
-          '« Vinyle / CD » s’appelle désormais « Vinyles », et les CD ont leur propre collection. Voici comment vos disques seraient répartis d’après leur catégorie. Rien ne bouge avant que vous validiez ; chaque disque garde sa catégorie et ses artistes.',
-          '“Vinyl / CD” is now called “Vinyl”, and CDs have their own collection. Here is how your discs would be split according to their category. Nothing moves until you confirm; each disc keeps its category and artists.')}</p>`
+          '« Vinyle / CD » s’appelle désormais « Vinyles », et les CD ont leur propre collection. Voici comment vos disques seraient répartis d’après leur catégorie. Rien ne bouge avant que vous validiez ; chaque disque garde ses artistes et sa catégorie, sauf un disque classé en vinyle que vous déclarez CD : il passe en « CD ».',
+          '“Vinyl / CD” is now called “Vinyl”, and CDs have their own collection. Here is how your discs would be split according to their category. Nothing moves until you confirm; each disc keeps its artists and category, except a disc filed as vinyl that you declare a CD: it becomes “CD”.')}</p>`
           + section('cd', `💿 ${T('Vers CD', 'To CD')}`, '', c.cd, 'cd', true)
           + section('dvd', `🎬 ${T('Vers DVD / Blu-ray', 'To DVD / Blu-ray')}`, '', c.dvd, 'dvd', true)
           + section('verif', `❔ ${T('À vérifier', 'To check')}`, T('Catégorie vide ou inconnue : cochez ceux qui sont des CD, les autres restent dans Vinyles.', 'Empty or unknown category: tick the CDs, the others stay in Vinyl.'), c.aVerifier, 'cd', false)
-          + `<p class="muted" style="font-size:13px">${T(`🎶 ${c.vinyles} vinyle${c.vinyles > 1 ? 's' : ''} reste${c.vinyles > 1 ? 'nt' : ''} dans Vinyles.`, `🎶 ${c.vinyles} vinyl record${c.vinyles > 1 ? 's' : ''} stay${c.vinyles > 1 ? '' : 's'} in Vinyl.`)}</p>`
-          + `<p class="muted" style="font-size:12px;margin-bottom:0">${T(
-            'Vos meubles restent dans Vinyles. Pour en confier un aux CD : ouvrez-le dans la Bibliothèque, ✏️, puis le champ « Collection ».',
-            'Your bookcases stay in Vinyl. To give one to the CDs: open it in the Library, ✏️, then the “Collection” field.')}</p>`;
+          + section('vinyles', `🎶 ${T('Catégorie de vinyle', 'Vinyl category')}`, T('Ils restent dans Vinyles. Cochez ceux qui sont en réalité des CD : leur catégorie deviendra « CD ».', 'They stay in Vinyl. Tick those that are actually CDs: their category will become “CD”.'), c.vinyles, 'cd', false)
+          + (meubles.length ? `<div class="sc-section" data-section="meubles"><label class="sc-tete"><input type="checkbox" id="scMeubles">`
+            + `<strong>${T(`🗄️ Confier aussi ${meubles.length > 1 ? `les ${meubles.length} meubles` : 'le meuble'} des Vinyles aux CD`, `🗄️ Also give the ${meubles.length} Vinyl bookcase${meubles.length > 1 ? 's' : ''} to the CDs`)}</strong></label>`
+            + `<p class="muted sc-aide">${T(`Avec leurs étagères et leurs piles : ${meubles.map(m => escapeHTML(m.name || '')).filter(Boolean).slice(0, 4).join(', ')}${meubles.length > 4 ? '…' : ''}. Sinon, un meuble se confie plus tard à l'unité : ouvrez-le, ✏️, champ « Collection ».`, `With their shelves and stacks: ${meubles.map(m => escapeHTML(m.name || '')).filter(Boolean).slice(0, 4).join(', ')}${meubles.length > 4 ? '…' : ''}. Otherwise, give one at a time later: open it, ✏️, “Collection” field.`)}</p></div>` : '');
+        // Collection sans un seul vinyle : un clic coche tout vers les CD (les DVD gardent leur destination).
+        body.insertAdjacentHTML('afterbegin', `<div class="sc-tous"><button type="button" class="secondary" id="scTousCD">💿 ${T('Ce sont tous des CD', 'They are all CDs')}</button>`
+          + `<span class="muted">${T('coche tous les disques vers CD, et le mobilier', 'ticks every disc to CD, and the furniture')}</span></div>`);
+        body.querySelector('#scTousCD').addEventListener('click', () => {
+          body.querySelectorAll('.sc-section:not([data-section="dvd"]) input[type="checkbox"]').forEach(cb => { cb.checked = true; });
+        });
         body.querySelectorAll('.sc-tout').forEach(t => t.addEventListener('change', () => {
           t.closest('.sc-section').querySelectorAll('.sc-cb').forEach(cb => { cb.checked = t.checked; });
         }));
@@ -32902,6 +32978,7 @@ ${nom ? '\n' + nom : ''}`)
         if (!confirm(T(`Déplacer ${cbs.length} disque(s) (${resume}) ?\n\nRéversible : chaque fiche peut être remise dans Vinyles en la modifiant.`,
           `Move ${cbs.length} disc(s) (${resume})?\n\nReversible: each record can be put back into Vinyl by editing it.`))) return;
         const btn = document.getElementById('scissionApplyBtn');
+        const avecMeubles = !!document.getElementById('scMeubles')?.checked;
         if (btn) btn.disabled = true;
         // La collection d'arrivée doit être active pour qu'on y voie ses disques.
         let modules = false;
@@ -32917,8 +32994,13 @@ ${nom ? '\n' + nom : ''}`)
               const it = cache.items.find(x => String(x.id) === String(id));
               if (!it) continue;
               it.collectionType = to;
+              [it.categorie, ...(it.categoriesSecondaires || [])].filter(Boolean).forEach(c => vias.add(c));
+              // Un disque rangé en « Vinyle » (ou sans catégorie) qu'on déclare CD prend la catégorie « CD ».
+              if (to === 'cd') {
+                if (!it.categorie || _formatDisque(it.categorie) === 'vinyle') it.categorie = 'CD';
+                if (Array.isArray(it.categoriesSecondaires)) it.categoriesSecondaires = it.categoriesSecondaires.filter(c => _formatDisque(c) !== 'vinyle');
+              }
               for (const c of [it.categorie, ...(it.categoriesSecondaires || [])].filter(Boolean)) {
-                vias.add(c);
                 if (!cats.includes(c)) { cats.push(c); catsAjoutees = true; }
               }
               it.updatedAt = new Date().toISOString();
@@ -32943,6 +33025,17 @@ ${nom ? '\n' + nom : ''}`)
               a.collectionType = 'dvd';
               a.updatedAt = new Date().toISOString();
               await dbPut('authors', a);
+            }
+          }
+          // Mobilier : chaque élément rattaché aux Vinyles (meubles, étagères, piles, sous leurs deux
+          // identifiants, local et cloud) passe aux CD.
+          if (avecMeubles && _entityColl) {
+            let n = 0;
+            for (const [cle, slug] of Object.entries(_entityColl)) if (slug === 'vinyle-cd-dvd') { _entityColl[cle] = 'cd'; n++; }
+            if (n) {
+              await saveEntityColl();
+              await loadLibraryFurniture(); await loadLibraryShelves(); await loadLibraryPiles();
+              if (!modules && !isModuleEnabled('cd')) { MODULES_ENABLED.push('cd'); try { await saveModulesEnabled(); } catch (e) { } }
             }
           }
         } catch (e) {
