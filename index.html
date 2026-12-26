@@ -8639,6 +8639,91 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       cursor: default
     }
 
+    /* ── Classeur sur petit écran (classes posées par _fbDimensions) ──
+       Étroit : les flèches passent sous le classeur, qui prend toute la largeur.
+       Compact : petites pages, donc légende plus petite (deux lignes au plus), outils
+       et reliure réduits ; le visuel garde l'essentiel de la page. */
+    .fb-backdrop.fb-etroit .fb-stage {
+      flex-wrap: wrap;
+      justify-content: center;
+      row-gap: 10px
+    }
+
+    .fb-backdrop.fb-etroit .fb-book {
+      order: -1
+    }
+
+    .fb-backdrop.fb-etroit .fb-stage::after {
+      content: '';
+      order: -1;
+      flex-basis: 100%;
+      height: 0
+    }
+
+    .fb-backdrop.fb-compact {
+      padding: 10px;
+      gap: 8px
+    }
+
+    .fb-backdrop.fb-compact .fb-hint,
+    .fb-backdrop.fb-compact .fb-rot {
+      display: none
+    }
+
+    .fb-backdrop.fb-compact .fb-title {
+      font-size: 14px
+    }
+
+    .fb-backdrop.fb-compact .fb-cap {
+      font-size: clamp(9px, calc(var(--fb-cm, 20px) * .62), 12.5px);
+      line-height: 1.25;
+      padding: 4px 16px 6px;          /* place pour le numéro de page, en coin */
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden
+    }
+
+    .fb-backdrop.fb-compact .fb-imgwrap {
+      padding: 6px
+    }
+
+    .fb-backdrop.fb-compact .fb-tools {
+      top: 4px;
+      right: 4px;
+      gap: 4px
+    }
+
+    .fb-backdrop.fb-compact .fb-page.fb-left .fb-tools {
+      right: auto;
+      left: 4px
+    }
+
+    .fb-backdrop.fb-compact .fb-edit {
+      width: 26px;
+      height: 26px;
+      font-size: 12px
+    }
+
+    .fb-backdrop.fb-compact .fb-ring {
+      transform: scale(.65)
+    }
+
+    .fb-backdrop.fb-compact .fb-pagenum {
+      font-size: 11px;
+      bottom: 4px
+    }
+
+    .fb-backdrop.fb-compact .fb-empty {
+      padding: 8px;
+      gap: 4px;
+      font-size: 11px
+    }
+
+    .fb-backdrop.fb-compact .fb-empty .fb-emoji {
+      font-size: 24px
+    }
+
     @media(max-width:760px) {
       .fb-arrow {
         width: 42px;
@@ -42338,12 +42423,8 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
         if (!pile) return;
         if (_fbState) _fbClose();   // jamais deux liseuses empilées (ex. : « Relocaliser » répété)
         const pages = _classeurPages(pile);
-        const vw = window.innerWidth, vh = window.innerHeight;
-        let H = Math.min(vh * 0.74, 720);
-        let W = Math.round(H * 0.7);
-        // Place réservée aux deux groupes de navigation (flèche + saut) de part et d'autre
-        const maxBookW = vw - (vw < 760 ? 210 : 280);
-        if (W * 2 > maxBookW) { W = Math.floor(maxBookW / 2); H = Math.round(W / 0.7); if (H > vh * 0.8) { H = Math.round(vh * 0.8); W = Math.round(H * 0.7); } }
+        // Taille provisoire : la vraie est mesurée une fois la liseuse posée (_fbDimensions).
+        let W = 300, H = 430;
         const backdrop = document.createElement('div');
         backdrop.className = 'fb-backdrop';
         backdrop.innerHTML = `
@@ -42371,9 +42452,15 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
     </div>
     <div class="fb-hint">${T("Cliquez le document pour voir sa fiche · les bords ou ← → pour tourner · Début / Fin pour les extrémités · Échap pour fermer", "Click a document to view its record · the edges or ← → to turn · Home / End to jump to the ends · Esc to close")}</div>`;
         document.body.appendChild(backdrop);
+        ({ W, H } = _fbDimensions(backdrop));
+        _fbAppliquerTaille(backdrop, W, H);
         let _startSpread = 0;
         if (focusItemId) { const _pi = pages.findIndex(p => p && p.id === focusItemId); if (_pi >= 0) _startSpread = Math.floor(_pi / 2); }
         _fbState = { pile, pages, W, H, spread: _startSpread, backdrop, busy: false, focusId: focusItemId || null };
+        // Téléphone tourné, fenêtre redimensionnée : le classeur reprend la place disponible.
+        let _redimT = 0;
+        _fbState.surRedim = () => { clearTimeout(_redimT); _redimT = setTimeout(_fbRedimensionner, 150); };
+        window.addEventListener('resize', _fbState.surRedim);
         if (!pages.length) {
           // Deux pages comme une double normale : sur une page unique de largeur W*2,
           // le message se centrait pile sous les anneaux de la reliure.
@@ -42432,8 +42519,58 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
       function _fbClose() {
         if (!_fbState) return;
         document.removeEventListener('keydown', _fbKey);
+        if (_fbState.surRedim) window.removeEventListener('resize', _fbState.surRedim);
         _fbState.backdrop.remove();
         _fbState = null;
+      }
+      // Dimensions d'une page du classeur, d'après la place réellement libre. Sur un
+      // téléphone, l'ancien calcul réservait 210 px aux flèches de chaque côté : en
+      // portrait, il restait des pages de 90 px où la légende prenait toute la hauteur
+      // et le visuel tombait à zéro. En écran étroit, les flèches passent donc sous le
+      // classeur, qui prend toute la largeur ; en écran bas (téléphone couché), le rappel
+      // des raccourcis clavier disparaît. Sur ordinateur, le calcul reste celui d'avant.
+      function _fbDimensions(backdrop) {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const etroit = vw < 760;
+        const compact = etroit || vh < 560;
+        backdrop.classList.toggle('fb-etroit', etroit);
+        backdrop.classList.toggle('fb-compact', compact);
+        const cs = getComputedStyle(backdrop);
+        const gap = parseFloat(cs.rowGap) || 0;
+        const haut = el => (el && el.offsetParent !== null) ? el.offsetHeight + gap : 0;
+        const reserveH = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)
+          + haut(backdrop.querySelector('.fb-topbar')) + haut(backdrop.querySelector('.fb-hint'))
+          + (etroit ? haut(backdrop.querySelector('.fb-nav')) : 0) + 8;
+        const reserveW = etroit ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) : 280;
+        const maxH = Math.max(140, Math.min(720, compact ? vh - reserveH : vh * 0.74));
+        const maxW = Math.max(200, vw - reserveW);
+        let H = Math.round(maxH), W = Math.round(H * 0.7);
+        if (W * 2 > maxW) {
+          W = Math.floor(maxW / 2); H = Math.round(W / 0.7);
+          if (H > maxH) { H = Math.round(maxH); W = Math.round(H * 0.7); }
+        }
+        return { W, H };
+      }
+      function _fbAppliquerTaille(backdrop, W, H) {
+        const book = backdrop.querySelector('#fbBook');
+        if (!book) return;
+        book.style.width = (W * 2) + 'px';
+        book.style.height = H + 'px';
+        book.style.setProperty('--fb-cm', (W / 21).toFixed(3) + 'px');
+      }
+      function _fbRedimensionner() {
+        const s = _fbState;
+        if (!s) return;
+        if (s.busy) { setTimeout(_fbRedimensionner, 200); return; }   // page en train de tourner
+        const { W, H } = _fbDimensions(s.backdrop);
+        if (W === s.W && H === s.H) return;
+        s.W = W; s.H = H;
+        _fbAppliquerTaille(s.backdrop, W, H);
+        if (s.pages.length) { _fbRender(); return; }
+        // Classeur vide : on redimensionne simplement la double page et la reliure.
+        s.backdrop.querySelectorAll('#fbBook .fb-page').forEach(p => { p.style.width = W + 'px'; p.style.height = H + 'px'; });
+        const sp = s.backdrop.querySelector('#fbBook .fb-spiral');
+        if (sp) sp.outerHTML = _fbSpiralHTML(H);
       }
       function _fbSpreadCount() { return Math.max(1, Math.ceil(_fbState.pages.length / 2)); }
       function _fbSpiralHTML(H) {
