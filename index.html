@@ -9515,6 +9515,12 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       transform-origin: var(--pivot, 50%) 100% 0
     }
 
+    /* Meuble très tourné : vrai point de fuite, le bout proche est agrandi (cf. _fuiteMeuble).
+     L'arête de pivot, la plus éloignée, garde sa taille et sa place contre le voisin. */
+    .meuble3d.fuite .m3d-box {
+      transform: scaleX(var(--fuite-x, 1)) perspective(var(--fuite-p, 3000px)) rotateX(-9deg) rotateY(var(--yaw, 0deg))
+    }
+
     /* L'intérieur du caisson est construit en VOLUME, pas peint sur une façade : un fond reculé
      de --d, des tablettes horizontales réelles, des séparations verticales réelles, et un
      cadre de carcasse au ras de l'ouverture. Auparavant tout l'intérieur était un aplat collé
@@ -39396,6 +39402,7 @@ ${nom ? '\n' + nom : ''}`)
         };
         const labels = [];     // titres : centrés sous chaque meuble, collés à son propre bas
         let maxBottom = 0, minBottom = Infinity;
+        let basFuite = 0;      // bas du bout proche des meubles en fuite : la scène doit le contenir
         // Ordre de superposition explicite : le dernier dessiné passe devant. Sans lui, l'empilement
         // dépendait de l'ordre d'arrivée en base — impossible de faire passer un meuble derrière un
         // autre pour composer un angle ou un décrochement.
@@ -39418,6 +39425,8 @@ ${nom ? '\n' + nom : ''}`)
           const yaw = yawMeuble(m);
           // Le caisson pivote sur son arête de jonction (cf. .m3d-box) : le milieu VISIBLE de la
           // façade se déplace vers cette arête, et le nom doit le suivre.
+          const fuite = _fuiteMeuble(yaw, w, d, hPieds, SC);
+          if (fuite.p) basFuite = Math.max(basFuite, Y + h + fuite.bas);
           const pivot = yaw > 0 ? '100%' : (yaw < 0 ? '0%' : '50%');
           const demiVu = w / 2 * Math.cos(yaw * Math.PI / 180);
           const cxVu = yaw > 0 ? X + w - demiVu : (yaw < 0 ? X + demiVu : cx);
@@ -39523,7 +39532,7 @@ ${nom ? '\n' + nom : ''}`)
           // meuble vaut (−sin(yaw), 0, cos(yaw)) : un meuble pivoté négativement expose le plat DROIT
           // des livres, positivement le plat gauche.
           const cote = yaw < 0 ? ' vu-d' : (yaw > 0 ? ' vu-g' : '');
-          return `<div class="meuble3d${cote}" data-meuble-id="${m.id}" style="left:${X.toFixed(1)}px;top:${Y.toFixed(1)}px;--w:${w}px;--h:${h}px;--d:${d}px;--yaw:${yaw}deg;--pivot:${pivot};--wood:${m.color || '#5a3f28'}">
+          return `<div class="meuble3d${cote}${fuite.p ? ' fuite' : ''}" data-meuble-id="${m.id}" style="left:${X.toFixed(1)}px;top:${Y.toFixed(1)}px;--w:${w}px;--h:${h}px;--d:${d}px;--yaw:${yaw}deg;--pivot:${pivot};${fuite.p ? `--fuite-p:${fuite.p.toFixed(0)}px;--fuite-x:${fuite.x.toFixed(4)};` : ''}--wood:${m.color || '#5a3f28'}">
       <div class="m3d-actions">
         <button class="ghost" title="${T(`Ouvrir`, `Open`)}" data-act="open">↗</button>
         <button class="ghost" title="${T(`Pivoter de ${YAW_PAS}° (actuellement : ${_libelleYaw(yaw)}) — alt+clic : remettre de face. Angle exact dans « Modifier ».`, `Rotate by ${YAW_PAS}° (currently: ${_libelleYaw(yaw)}) — alt+click: reset to front. Exact angle in “Edit”.`)}" data-act="rotate">⟳</button>
@@ -39550,7 +39559,7 @@ ${nom ? '\n' + nom : ''}`)
         const titlesHTML = labels.map(l => `<div class="m3d-title" data-cx="${l.cx.toFixed(1)}" data-bas="${l.bottom.toFixed(1)}" style="left:${l.cx}px;top:${titleBaseline}px;transform:translateX(-50%);text-align:center" title="${escapeHTML(l.name)}">${escapeHTML(l.name)}</div>`).join("");
         container.innerHTML = `
     <p class="muted" style="margin:0 0 10px;font-size:13px">${T(`Vue en perspective — glisse les meubles pour reproduire ta pièce, clique sur un meuble pour l'ouvrir et le remplir. ⟳ incline le meuble (face → mur droit → mur gauche) ; ⬆ ⬇ le font passer devant ou derrière ses voisins (alt+clic : tout devant / tout derrière). Glisse le FOND pour déplacer tout le plan — il reste où tu le laisses. Alt + glisser dépose une copie vide du meuble.`, `Perspective view — drag the bookcases to reproduce your room, click a bookcase to open and fill it. ⟳ tilts the bookcase (front → right wall → left wall); ⬆ ⬇ move it in front of or behind its neighbours (alt+click: all the way front / back). Drag the BACKGROUND to move the whole plan — it stays where you leave it. Alt + drag drops an empty copy of the bookcase.`)}</p>
-    <div class="meuble-scene" id="meubleScene" style="height:${Math.round(dispoH + BANDE_TITRES + RESERVE_ACTIONS)}px;min-height:0"><div class="floor-grid"></div>${boxes || `<div class="plan-empty">${T('Aucun meuble. Clique sur « + Nouveau meuble » pour commencer.', 'No bookcases. Click « + New bookcase » to get started.')}</div>`}${titlesHTML}</div>`;
+    <div class="meuble-scene" id="meubleScene" style="height:${Math.round(Math.max(dispoH + BANDE_TITRES + RESERVE_ACTIONS, cadre ? 0 : basFuite + 12))}px;min-height:0"><div class="floor-grid"></div>${boxes || `<div class="plan-empty">${T('Aucun meuble. Clique sur « + Nouveau meuble » pour commencer.', 'No bookcases. Click « + New bookcase » to get started.')}</div>`}${titlesHTML}</div>`;
         container.querySelectorAll(".meuble3d").forEach(tile => {
           const id = tile.dataset.meubleId;
           tile.querySelector('[data-act="open"]').addEventListener("click", e => { e.stopPropagation(); openMeuble(id); });
@@ -41097,6 +41106,22 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
       function yawMeuble(m) {
         if (m && m.yaw != null && isFinite(m.yaw)) return Math.max(-YAW_MAX, Math.min(YAW_MAX, Number(m.yaw)));
         return _YAW_LEGACY[(m && m.rot) || 0] ?? 0;
+      }
+      // Point de fuite des meubles très tournés. En projection parallèle, le bout proche d'un
+      // bahut presque de profil avait la même hauteur que le bout éloigné, et l'œil le lisait à
+      // l'envers. Au-delà de 25° la fuite s'installe peu à peu (pleine à 50°) ; en deçà rien ne
+      // change, sinon des colonnes accolées à faible angle ne se raccorderaient plus.
+      // `p` = distance de l'œil, `x` = resserrement qui garde au meuble la largeur qu'il occupait,
+      // pour qu'il ne vienne pas recouvrir son voisin ; `bas` = débord sous le sol du bout proche.
+      function _fuiteMeuble(yaw, w, d, hPieds, SC) {
+        const a = Math.abs(yaw) * Math.PI / 180, t = Math.max(0, Math.min(1, (Math.abs(yaw) - 25) / 25));
+        const force = t * t * (3 - 2 * t);
+        const s = Math.sin(a), c = Math.cos(a), pres = w * s, tilt = Math.sin(9 * Math.PI / 180);
+        if (force < 0.01 || pres < 1) return { p: 0, x: 1, bas: hPieds + pres * tilt };
+        const p = Math.max(520 * SC, pres / 0.3) / force;
+        const g = z => p / (p - z);
+        const large = Math.max(w * c * g(pres), (w * c + d * s) * g(pres - d * c));
+        return { p, x: Math.min(1, (w * c + d * s) / large), bas: (hPieds + pres * tilt) * g(pres) };
       }
       function _libelleYaw(deg) {
         const d = Math.round(deg);
