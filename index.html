@@ -39425,6 +39425,7 @@ ${nom ? '\n' + nom : ''}`)
         // dépendait de l'ordre d'arrivée en base — impossible de faire passer un meuble derrière un
         // autre pour composer un angle ou un décrochement.
         _normaliserPlans();
+        _calculerRaccords(k);
         const boxes = libraryFurniture.slice().sort((a, b) => (a.z || 0) - (b.z || 0)).map(m => {
           const cols = Math.max(1, m.cols || 1);
           const rows = Math.max(1, m.rows || 1);
@@ -39443,7 +39444,7 @@ ${nom ? '\n' + nom : ''}`)
           const yaw = yawMeuble(m);
           // Le caisson pivote sur son arête de jonction (cf. .m3d-box) : le milieu VISIBLE de la
           // façade se déplace vers cette arête, et le nom doit le suivre.
-          const fuite = _fuiteMeuble(yaw, w, d, hPieds, SC);
+          const fuite = _fuiteMeuble(yaw, w, d, hPieds, SC, _meublesRaccordes.has(m.id));
           if (fuite.p) basFuite = Math.max(basFuite, Y + h + fuite.bas);
           const pivot = yaw > 0 ? '100%' : (yaw < 0 ? '0%' : '50%');
           const demiVu = w / 2 * Math.cos(yaw * Math.PI / 180);
@@ -41127,15 +41128,32 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
       }
       // Point de fuite des meubles très tournés. En projection parallèle, le bout proche d'un
       // bahut presque de profil avait la même hauteur que le bout éloigné, et l'œil le lisait à
-      // l'envers. Au-delà de 25° la fuite s'installe peu à peu (pleine à 50°) ; en deçà rien ne
-      // change, sinon des colonnes accolées à faible angle ne se raccorderaient plus.
+      // l'envers. Au-delà de 45° la fuite s'installe peu à peu (pleine à 65°) ; en deçà rien ne
+      // change : chaque meuble fuit depuis SON arête, et des meubles accolés de même hauteur
+      // (un angle de bibliothèques à 40°, par exemple) ne se raccorderaient plus.
       // `p` = distance de l'œil, `x` = resserrement qui garde au meuble la largeur qu'il occupait,
       // pour qu'il ne vienne pas recouvrir son voisin ; `bas` = débord sous le sol du bout proche.
-      function _fuiteMeuble(yaw, w, d, hPieds, SC) {
-        const a = Math.abs(yaw) * Math.PI / 180, t = Math.max(0, Math.min(1, (Math.abs(yaw) - 25) / 25));
+      // Meubles dont le bout proche touche un voisin : l'agrandir romprait le raccord, ils restent
+      // donc en projection parallèle. Recalculé à chaque dessin du plan.
+      let _meublesRaccordes = new Set();
+      function _calculerRaccords(k) {
+        const tilt = Math.sin(9 * Math.PI / 180);
+        const bords = libraryFurniture.map(m => {
+          const yaw = yawMeuble(m), a = Math.abs(yaw) * Math.PI / 180, w = (m.wCm || 80) * PLAN_SC;
+          const x = m.x ?? 40, sol = (m.y ?? 60) + (m.hCm || 237) * PLAN_SC, c = w * Math.cos(a);
+          const loin = { x: yaw > 0 ? x + w : x, y: sol };
+          const pres = { x: yaw > 0 ? x + w - c : x + c, y: sol + w * Math.sin(a) * tilt };
+          return { id: m.id, yaw, loin, pres };
+        });
+        const touche = (p, q) => Math.abs(p.x - q.x) * k < 14 && Math.abs(p.y - q.y) * k < 30;
+        _meublesRaccordes = new Set(bords.filter(b => Math.abs(b.yaw) > 45
+          && bords.some(v => v !== b && (touche(b.pres, v.loin) || touche(b.pres, v.pres)))).map(b => b.id));
+      }
+      function _fuiteMeuble(yaw, w, d, hPieds, SC, raccorde) {
+        const a = Math.abs(yaw) * Math.PI / 180, t = Math.max(0, Math.min(1, (Math.abs(yaw) - 45) / 20));
         const force = t * t * (3 - 2 * t);
         const s = Math.sin(a), c = Math.cos(a), pres = w * s, tilt = Math.sin(9 * Math.PI / 180);
-        if (force < 0.01 || pres < 1) return { p: 0, x: 1, bas: hPieds + pres * tilt };
+        if (raccorde || force < 0.01 || pres < 1) return { p: 0, x: 1, bas: hPieds + pres * tilt };
         const p = Math.max(950 * SC, pres / 0.17) / force;   // 950 cm : plus grand = effet plus doux
         const g = z => p / (p - z);
         const large = Math.max(w * c * g(pres), (w * c + d * s) * g(pres - d * c));
@@ -41151,7 +41169,7 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
         const k = _planVue.k || 1, SC = PLAN_SC * k;
         const w = (m.wCm || 80) * SC, h = (m.hCm || 237) * SC, d = (m.dCm || 28) * SC;
         const hP = (m.pieds && m.pieds !== 'aucun') ? Math.max(2, Math.min(40, m.piedsCm || 12)) * SC : 0;
-        const yaw = yawMeuble(m), f = _fuiteMeuble(yaw, w, d, hP, SC);
+        const yaw = yawMeuble(m), f = _fuiteMeuble(yaw, w, d, hP, SC, _meublesRaccordes.has(m.id));
         const X = (x - _planVue.gauche) * k + _planVue.MARGE, Y = (y - _planVue.haut) * k + (_planVue.HAUT ?? 84);
         const piv = yaw > 0 ? w : (yaw < 0 ? 0 : w / 2);
         const s = Math.sin(yaw * Math.PI / 180), c = Math.cos(yaw * Math.PI / 180);
