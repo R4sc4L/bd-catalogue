@@ -18375,7 +18375,8 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
       function isAllCollection() { return _activeCollection === ALL_COLL; }
       // Une œuvre a-t-elle au moins un auteur/artiste « collectionné » (favori) ?
       function _hasCollectedAuthor(i) {
-        return (i.auteurs || []).some(a => { const au = cache.authors.find(x => x.id === a.auteurId); return au && au.estCollectionne; });
+        return (i.auteurs || []).some(a => { const au = cache.authors.find(x => x.id === a.auteurId); return au && au.estCollectionne; })
+          || !!(_estCollDisque(i.collectionType) && groupeDeItem(i)?.estCollectionne);   // le groupe d'un disque compte aussi
       }
       // Auteurs référencés par les œuvres de la collection active.
       function authorsReferencedInActiveCollection() {
@@ -18674,12 +18675,23 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         return cache.authors.filter(a => estGroupe(a) && authorInActiveCollection(a))
           .sort((a, b) => (a.nom || '').localeCompare(b.nom || '', 'fr'));
       }
+      // Un lien d'artiste « tout court » (artiste principal, interprète…) peut passer dans le champ
+      // Groupe ; un rôle précis (compositeur, producteur…) reste parmi les contributeurs.
+      function _lienArtisteSimple(a) {
+        const r = a && (a.roles && a.roles.length ? a.roles : (a.role ? [a.role] : []));
+        return !!(a && a.auteurId) && r.every(x => ['Artiste principal', 'Interprète', 'Groupe', 'Orchestre / Ensemble'].includes(x));
+      }
       // Le groupe d'une œuvre : sa fiche si elle existe, sinon rien.
       function groupeDeItem(it) {
         if (!it) return null;
         if (it.disqueGroupeId) { const a = authorById(it.disqueGroupeId); if (a) return a; }
         const nom = (it.disqueGroupe || '').trim().toLowerCase();
-        if (!nom) return null;
+        // Artiste cité par un disque, puis transformé en groupe : c'est lui, le groupe.
+        if (!nom) {
+          if (!_estCollDisque(it.collectionType)) return null;
+          const l = (it.auteurs || []).find(a => _lienArtisteSimple(a) && estGroupe(a.auteurId));
+          return (l && authorById(l.auteurId)) || null;
+        }
         return cache.authors.find(a => estGroupe(a) && (a.nom || '').trim().toLowerCase() === nom) || null;
       }
       // Nom affichable du groupe, fiche ou ancien texte libre.
@@ -26151,7 +26163,10 @@ ${nom ? '\n' + nom : ''}`)
           _retouchesDepuisFiche(it);
           _exlibrisImgIdx = (typeof it.exlibrisImageIdx === 'number' && it.exlibrisImageIdx >= 0 && it.exlibrisImageIdx < currentItemImages.length) ? it.exlibrisImageIdx : -1;
           renderImagePreview("item");
-          (it.auteurs || []).forEach(a => addAuthorRow(a.auteurId, a.roles || a.role || []));
+          // Le groupe du disque a son propre champ : on ne le répète pas parmi les artistes.
+          const _gId = _estCollDisque(it.collectionType) ? groupeDeItem(it)?.id : null;
+          (it.auteurs || []).filter(a => !(_gId && a.auteurId === _gId && _lienArtisteSimple(a)))
+            .forEach(a => addAuthorRow(a.auteurId, a.roles || a.role || []));
           // Disque (CD / Vinyle / DVD)
           const _setD = (id, v) => { const el = document.getElementById(id); if (el) el.value = v == null ? "" : v; };
           _setD("itemDisqueSupport", it.disqueSupport);
@@ -26368,10 +26383,26 @@ ${nom ? '\n' + nom : ''}`)
             openAuthorForm(null, (newId) => {
               sel.innerHTML = _authorSelectHeader() + _authorOptionsHTML(newId, true);
               sel.value = newId;
+              _rangerLigneSiGroupe(row);
             }, _ficheEstPin ? { collection: 'pins', artistePin: true }
               : { collection: _collPourNouvelleFiche(document.getElementById('itemCategory')?.value) });
+            return;
           }
+          _rangerLigneSiGroupe(row);        // un groupe choisi parmi les artistes va dans son champ
         });
+      }
+      // Fiche d'un disque : si l'artiste de cette ligne est un groupe (transformé à l'instant ou
+      // choisi tel quel), il passe dans « Groupe / Formation » et la ligne disparaît. On n'y touche
+      // pas si un autre groupe est déjà choisi, ni si la ligne porte un rôle précis.
+      function _rangerLigneSiGroupe(row) {
+        const id = row?.querySelector('.item-author-select')?.value, champ = document.getElementById('itemDisqueGroupe');
+        if (!id || !champ || !estGroupe(id) || document.getElementById('itemFieldGroupe')?.style.display === 'none') return;
+        const roles = [...row.querySelectorAll('.role-dropdown-menu input:checked')].map(c => c.value);
+        if (!_lienArtisteSimple({ auteurId: id, roles }) || (champ.value && champ.value !== id)) return;
+        _majListeGroupesOeuvre(id);
+        if (champ.value !== id) return;     // groupe absent de la liste : on garde la ligne
+        row.remove();
+        toast(T(`« ${authorById(id)?.nom || ''} » est maintenant le groupe de cet album`, `“${authorById(id)?.nom || ''}” is now this album's band`));
       }
 
       // Ouvre la fiche de l'auteur choisi sur la ligne, PAR-DESSUS la fiche de l'œuvre.
@@ -26388,6 +26419,7 @@ ${nom ? '\n' + nom : ''}`)
         openAuthorForm(id, () => {
           sel.innerHTML = _authorSelectHeader() + _authorOptionsHTML(id, true);
           sel.value = id;
+          _rangerLigneSiGroupe(row);
         });
       }
 
@@ -27536,7 +27568,11 @@ ${nom ? '\n' + nom : ''}`)
       }
       function ouvrirFicheGroupeDeLOeuvre() {
         const v = document.getElementById('itemDisqueGroupe')?.value || '';
-        if (v && v !== _GROUPE_TEXTE && v !== _GROUPE_NOUVEAU) openAuthorForm(v, () => _majListeGroupesOeuvre(v));
+        if (v && v !== _GROUPE_TEXTE && v !== _GROUPE_NOUVEAU) openAuthorForm(v, () => {
+          if (estGroupe(v)) { _majListeGroupesOeuvre(v); return; }
+          _majListeGroupesOeuvre('');                       // redevenu artiste seul : il rejoint les artistes
+          if (![...document.querySelectorAll('#itemAuthorsList .item-author-select')].some(s => s.value === v)) addAuthorRow(v, ['Artiste principal']);
+        });
       }
       // « ＋ Créer un groupe… » ouvre le formulaire d'artiste en mode groupe, et
       // revient sur l'œuvre avec la fiche fraîchement créée déjà sélectionnée.
@@ -31197,11 +31233,12 @@ ${nom ? '\n' + nom : ''}`)
 
       // Paste (Cmd+V) — écoute globale quand un modal est actif
       document.addEventListener("paste", e => {
-        const itemOpen = document.getElementById("itemModal").classList.contains("active");
-        const authorOpen = document.getElementById("authorModal").classList.contains("active");
-        const wishOpen = document.getElementById("wishModal").classList.contains("active");
-        if (!itemOpen && !authorOpen && !wishOpen) return;
-        const type = itemOpen ? "item" : wishOpen ? "wish" : "author";
+        // La fiche du dessus reçoit l'image. Celle d'un artiste s'ouvre PAR-DESSUS celle de
+        // l'œuvre, qui reste active derrière : tester l'œuvre d'abord lui donnait la photo.
+        // Les fenêtres se superposent dans l'ordre de la page : la dernière active est devant.
+        const devant = [...document.querySelectorAll('#itemModal.active, #authorModal.active, #wishModal.active')].pop();
+        if (!devant) return;
+        const type = { itemModal: "item", authorModal: "author", wishModal: "wish" }[devant.id];
         const items = [...e.clipboardData.items];
         const imgItem = items.find(it => it.type.startsWith("image/"));
         if (imgItem) {
@@ -35987,7 +36024,9 @@ ${nom ? '\n' + nom : ''}`)
         // navigue vers une autre œuvre, le contexte tombe.
         if (_fbFromBinder && _fbFromBinder.itemId !== id) _fbFromBinder = null;
         // Trier : auteurs collectionnés en premier
-        const sortedAuteurs = [...(it.auteurs || [])].sort((a, b) => {
+        // Le groupe d'un disque a sa propre ligne : inutile de le répéter parmi les artistes.
+        const _gDisque = _estCollDisque(it.collectionType) ? groupeDeItem(it)?.id : null;
+        const sortedAuteurs = (it.auteurs || []).filter(a => !(_gDisque && a.auteurId === _gDisque && _lienArtisteSimple(a))).sort((a, b) => {
           const ac = authorById(a.auteurId)?.estCollectionne ? 0 : 1;
           const bc = authorById(b.auteurId)?.estCollectionne ? 0 : 1;
           return ac - bc;
