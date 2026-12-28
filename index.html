@@ -41118,7 +41118,7 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
         const force = t * t * (3 - 2 * t);
         const s = Math.sin(a), c = Math.cos(a), pres = w * s, tilt = Math.sin(9 * Math.PI / 180);
         if (force < 0.01 || pres < 1) return { p: 0, x: 1, bas: hPieds + pres * tilt };
-        const p = Math.max(520 * SC, pres / 0.3) / force;
+        const p = Math.max(950 * SC, pres / 0.17) / force;   // 950 cm : plus grand = effet plus doux
         const g = z => p / (p - z);
         const large = Math.max(w * c * g(pres), (w * c + d * s) * g(pres - d * c));
         return { p, x: Math.min(1, (w * c + d * s) / large), bas: (hPieds + pres * tilt) * g(pres) };
