@@ -9349,6 +9349,24 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       cursor: grabbing
     }
 
+    /* Repères de l'aimant pendant le glissé d'un meuble */
+    .m3d-reperes {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 75
+    }
+
+    .m3d-reperes line {
+      stroke: #ff3d8b;      /* tranche sur tous les bois comme sur le fond */
+      stroke-width: 2;
+      filter: drop-shadow(0 0 1px rgba(0, 0, 0, .8))
+    }
+
     .meuble-scene .floor-grid {
       position: absolute;
       inset: 0;
@@ -39558,7 +39576,7 @@ ${nom ? '\n' + nom : ''}`)
         const titleBaseline = maxBottom + GAP;
         const titlesHTML = labels.map(l => `<div class="m3d-title" data-cx="${l.cx.toFixed(1)}" data-bas="${l.bottom.toFixed(1)}" style="left:${l.cx}px;top:${titleBaseline}px;transform:translateX(-50%);text-align:center" title="${escapeHTML(l.name)}">${escapeHTML(l.name)}</div>`).join("");
         container.innerHTML = `
-    <p class="muted" style="margin:0 0 10px;font-size:13px">${T(`Vue en perspective — glisse les meubles pour reproduire ta pièce, clique sur un meuble pour l'ouvrir et le remplir. ⟳ incline le meuble (face → mur droit → mur gauche) ; ⬆ ⬇ le font passer devant ou derrière ses voisins (alt+clic : tout devant / tout derrière). Glisse le FOND pour déplacer tout le plan — il reste où tu le laisses. Alt + glisser dépose une copie vide du meuble.`, `Perspective view — drag the bookcases to reproduce your room, click a bookcase to open and fill it. ⟳ tilts the bookcase (front → right wall → left wall); ⬆ ⬇ move it in front of or behind its neighbours (alt+click: all the way front / back). Drag the BACKGROUND to move the whole plan — it stays where you leave it. Alt + drag drops an empty copy of the bookcase.`)}</p>
+    <p class="muted" style="margin:0 0 10px;font-size:13px">${T(`Vue en perspective — glisse les meubles pour reproduire ta pièce, clique sur un meuble pour l'ouvrir et le remplir. ⟳ incline le meuble (face → mur droit → mur gauche) ; ⬆ ⬇ le font passer devant ou derrière ses voisins (alt+clic : tout devant / tout derrière). Glisse le FOND pour déplacer tout le plan — il reste où tu le laisses. Alt + glisser dépose une copie vide du meuble. Les meubles s’aimantent entre eux : maintiens ⌘ ou Ctrl pour placer librement.`, `Perspective view — drag the bookcases to reproduce your room, click a bookcase to open and fill it. ⟳ tilts the bookcase (front → right wall → left wall); ⬆ ⬇ move it in front of or behind its neighbours (alt+click: all the way front / back). Drag the BACKGROUND to move the whole plan — it stays where you leave it. Alt + drag drops an empty copy of the bookcase. Bookcases snap to one another: hold ⌘ or Ctrl to place freely.`)}</p>
     <div class="meuble-scene" id="meubleScene" style="height:${Math.round(Math.max(dispoH + BANDE_TITRES + RESERVE_ACTIONS, cadre ? 0 : basFuite + 12))}px;min-height:0"><div class="floor-grid"></div>${boxes || `<div class="plan-empty">${T('Aucun meuble. Clique sur « + Nouveau meuble » pour commencer.', 'No bookcases. Click « + New bookcase » to get started.')}</div>`}${titlesHTML}</div>`;
         container.querySelectorAll(".meuble3d").forEach(tile => {
           const id = tile.dataset.meubleId;
@@ -41123,6 +41141,108 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
         const large = Math.max(w * c * g(pres), (w * c + d * s) * g(pres - d * c));
         return { p, x: Math.min(1, (w * c + d * s) / large), bas: (hPieds + pres * tilt) * g(pres) };
       }
+      // ── Aimantation des meubles pendant le glissé ─────────────────────────
+      // Quatre arêtes horizontales par meuble (façade et fond, haut et bas) et ses bords latéraux
+      // attirent ceux du meuble déplacé. Tout se calcule À L'ÉCRAN, après rotation : deux colonnes
+      // tournées ne sont pas alignées quand leurs hauts sont à la même hauteur, mais quand l'un est
+      // dans le prolongement de l'autre. ⌘ ou Ctrl maintenu suspend l'aimant.
+      const AIMANT_PX = 9;                     // portée, en pixels d'écran
+      function _aretesMeuble(m, x, y) {
+        const k = _planVue.k || 1, SC = PLAN_SC * k;
+        const w = (m.wCm || 80) * SC, h = (m.hCm || 237) * SC, d = (m.dCm || 28) * SC;
+        const hP = (m.pieds && m.pieds !== 'aucun') ? Math.max(2, Math.min(40, m.piedsCm || 12)) * SC : 0;
+        const yaw = yawMeuble(m), f = _fuiteMeuble(yaw, w, d, hP, SC);
+        const X = (x - _planVue.gauche) * k + _planVue.MARGE, Y = (y - _planVue.haut) * k + (_planVue.HAUT ?? 84);
+        const piv = yaw > 0 ? w : (yaw < 0 ? 0 : w / 2);
+        const s = Math.sin(yaw * Math.PI / 180), c = Math.cos(yaw * Math.PI / 180);
+        const st = Math.sin(9 * Math.PI / 180), ct = Math.cos(9 * Math.PI / 180);
+        // Même suite de transformations que .m3d-box : rotateY, rotateX(-9°), fuite, resserrement
+        const pt = (lx, ly, lz) => {
+          const x1 = (lx - piv) * c + lz * s, z1 = -(lx - piv) * s + lz * c, y0 = ly - h;
+          const y1 = y0 * ct + z1 * st, z2 = -y0 * st + z1 * ct, g = f.p ? f.p / (f.p - z2) : 1;
+          return { x: X + piv + x1 * g * f.x, y: Y + h + y1 * g };
+        };
+        const arete = (ly, lz) => [pt(0, ly, lz), pt(w, ly, lz)];
+        return {
+          yaw, fuite: !!f.p,
+          haut: arete(0, 0), bas: arete(h, 0), hautFond: arete(0, -d), basFond: arete(h, -d),
+          pied: arete(h + hP, 0)
+        };
+      }
+      // Rend la position corrigée (dans l'unité mémorisée) et les repères à tracer.
+      function _aimanterMeuble(m, x, y, ev) {
+        const libre = { x, y, reperes: [] };
+        if (ev && (ev.metaKey || ev.ctrlKey)) return libre;
+        const k = _planVue.k || 1;
+        const voisins = libraryFurniture.filter(v => v !== m).map(v => _aretesMeuble(v, v.x ?? 40, v.y ?? 60));
+        if (!voisins.length) return libre;
+        const surLigne = (a, px) => Math.abs(a[1].x - a[0].x) < 1 ? a[0].y : a[0].y + (a[1].y - a[0].y) * (px - a[0].x) / (a[1].x - a[0].x);
+        const ecart = (a, b) => Math.max(0, Math.max(a[0].x, b[0].x) - Math.min(a[1].x, b[1].x));
+        const reperes = [];
+
+        // 1. Bords latéraux : bord à bord avec un voisin, ou à l'aplomb quand l'un surmonte l'autre
+        let moi = _aretesMeuble(m, x, y), bx = null;
+        for (const v of voisins) {
+          const vertical = Math.max(moi.haut[0].y, v.haut[0].y) - Math.min(moi.pied[0].y, v.pied[0].y);
+          if (vertical > 40) continue;
+          const superpose = vertical > -AIMANT_PX * 2;
+          for (const plan of ['bas', 'basFond']) {
+            const paires = [[0, 1], [1, 0]].concat(superpose ? [[0, 0], [1, 1]] : []);
+            for (const [i, j] of paires) {
+              const dx = v[plan][j].x - moi[plan][i].x;
+              const note = Math.abs(dx) + (plan === 'bas' ? 0 : 4);   // la façade d'abord
+              if (Math.abs(dx) <= AIMANT_PX && (!bx || note < bx.note - 0.05)) bx = { dx, note, v, plan, i };
+            }
+          }
+        }
+        if (bx && x + bx.dx / k >= 0) { x += bx.dx / k; moi = _aretesMeuble(m, x, y); } else bx = null;
+
+        // 2. Arêtes horizontales : prolongement de la même arête d'un voisin, ou pose sur son dessus.
+        //    À distance, seulement entre meubles de même inclinaison ; sinon il faut qu'ils se touchent.
+        let by = null;
+        for (const v of voisins) {
+          const parallele = Math.abs(v.yaw - moi.yaw) <= 3 && !v.fuite && !moi.fuite;
+          const essais = [['haut', 'haut'], ['pied', 'pied'], ['hautFond', 'hautFond'], ['basFond', 'basFond'], ['pied', 'haut'], ['haut', 'pied']];
+          for (const [am, av] of essais) {
+            const A = moi[am], B = v[av], e = ecart(A, B);
+            if (am !== av && e > 0) continue;       // on ne pose que sur un meuble qui est dessous
+            if (!parallele && e > 30) continue;
+            const milieu = (B[0].x + B[1].x) / 2;
+            const p = Math.abs(A[0].x - milieu) <= Math.abs(A[1].x - milieu) ? A[0] : A[1];
+            const dy = surLigne(B, p.x) - p.y;
+            if (Math.abs(dy) > AIMANT_PX) continue;
+            // Le haut de façade d'abord : c'est lui que l'œil suit. Les arêtes du fond ne passent
+            // devant que si le meuble vient d'être calé par le fond. À égalité, le plus proche voisin.
+            const fond = am.endsWith('Fond'), parFond = !!bx && bx.plan === 'basFond';
+            const note = Math.abs(dy) + Math.min(4, e / 150) + (fond !== parFond ? 9 : 0) + (am === 'haut' && av === 'haut' || am === 'hautFond' ? 0 : 1.5);
+            if (!by || note < by.note - 0.05) by = { dy, note, am, B };
+          }
+        }
+        if (by && y + by.dy / k >= 0) { y += by.dy / k; moi = _aretesMeuble(m, x, y); } else by = null;
+
+        if (by) {
+          const A = moi[by.am], g = Math.min(A[0].x, by.B[0].x), r = Math.max(A[1].x, by.B[1].x);
+          reperes.push([g, surLigne(by.B, g), r, surLigne(by.B, r)]);
+        }
+        if (bx) {
+          const plan = bx.plan === 'bas' ? 'haut' : 'hautFond', a = moi[plan][bx.i], b = moi[bx.plan][bx.i];
+          reperes.push([a.x, a.y - 14, b.x, b.y + 14]);
+        }
+        return { x, y, reperes };
+      }
+      function _tracerReperes(scene, reperes) {
+        let svg = scene && scene.querySelector('.m3d-reperes');
+        if (!reperes || !reperes.length) { if (svg) svg.remove(); return; }
+        if (!scene) return;
+        if (!svg) {
+          svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('class', 'm3d-reperes');
+          svg.setAttribute('aria-hidden', 'true');
+          scene.appendChild(svg);
+        }
+        svg.innerHTML = reperes.map(r => { const [a, b, c, d] = r.map(n => n.toFixed(1)); return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`; }).join('');
+      }
+
       function _libelleYaw(deg) {
         const d = Math.round(deg);
         if (d === 0) return T('de face', 'front-on');
@@ -41170,6 +41290,9 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
           if (Math.abs(dx) > 3 || Math.abs(dy) > 3) bouge = true;
           nx = Math.max(0, ox + dx / k);
           ny = Math.max(0, oy + dy / k);
+          const aim = _aimanterMeuble({ ...m, id: null }, nx, ny, ev);   // l'original attire aussi sa copie
+          nx = aim.x; ny = aim.y;
+          _tracerReperes(scene, aim.reperes);
           fantome.style.left = ((nx - _planVue.gauche) * k + _planVue.MARGE).toFixed(1) + "px";
           fantome.style.top = ((ny - _planVue.haut) * k + (_planVue.HAUT ?? 84)).toFixed(1) + "px";
         }
@@ -41180,6 +41303,7 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
           document.removeEventListener("mouseup", up);
           document.removeEventListener("keydown", echap);
           fantome.remove();
+          _tracerReperes(scene, null);
           document.body.classList.remove("curseur-copie");
           _meubleDragMoved = true;                 // empêche le clic d'ouvrir le meuble source
           setTimeout(() => { _meubleDragMoved = false; }, 60);
@@ -41292,8 +41416,13 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
           // La butée à 0 s'applique au GROUPE, pas à chaque meuble : sinon, l'ensemble lié poussé
           // contre un bord, le meuble de tête s'arrêtait pendant que les autres avançaient encore,
           // et l'alignement était perdu.
-          const ddx = Math.max(dx / k, -Math.min(...targets.map(t => t.ox)));
-          const ddy = Math.max(dy / k, -Math.min(...targets.map(t => t.oy)));
+          let ddx = Math.max(dx / k, -Math.min(...targets.map(t => t.ox)));
+          let ddy = Math.max(dy / k, -Math.min(...targets.map(t => t.oy)));
+          if (targets.length === 1 && _meubleDragMoved) {
+            const t = targets[0], aim = _aimanterMeuble(t.m, t.ox + ddx, t.oy + ddy, ev);
+            ddx = aim.x - t.ox; ddy = aim.y - t.oy;
+            _tracerReperes(scene, aim.reperes);
+          }
           targets.forEach(t => {
             t.m.x = t.ox + ddx; t.m.y = t.oy + ddy;
             t.el.style.left = ((t.m.x - _planVue.gauche) * k + _planVue.MARGE).toFixed(1) + "px";
@@ -41304,6 +41433,7 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
           document.removeEventListener("mousemove", mv);
           document.removeEventListener("mouseup", up);
           tile.classList.remove("dragging");
+          _tracerReperes(scene, null);
           if (_meubleDragMoved) {
             // Le cadrage se fige au premier déplacement : sans cela, le redessin
             // ramènerait aussitôt l'ensemble contre la marge de gauche.
