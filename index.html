@@ -5760,6 +5760,57 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       min-width: 0
     }
 
+    /* Genres d'un disque : une puce par genre, le principal en tête */
+    .genres-puces {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px
+    }
+
+    .genres-puces:not(:empty) {
+      margin-bottom: 6px
+    }
+
+    .genre-puce {
+      display: inline-flex;
+      align-items: center;
+      max-width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--bg-panel);
+      font-size: 13px;
+      line-height: 1.2
+    }
+
+    .genre-puce.principal {
+      border-color: var(--accent)
+    }
+
+    .genre-puce button {
+      background: none;
+      border: 0;
+      box-shadow: none;
+      color: var(--ink);
+      font: inherit;
+      cursor: pointer;
+      padding: 5px 4px 5px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .genre-puce .gp-oter {
+      color: var(--ink-soft);
+      padding: 5px 10px 5px 4px
+    }
+
+    .genre-puce .gp-pt {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex: none
+    }
+
     .bdt-aide {
       font-size: 12px;
       color: var(--ink-soft);
@@ -15597,8 +15648,12 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
                       min="1" max="99" placeholder="1"></div>
                   <div><label data-en="Total running time">Durée totale</label><input type="text" id="itemDisqueDuree"
                       placeholder="ex: 42:15" data-en-ph="e.g. 42:15"></div>
-                  <div><label data-en="Genre">Genre</label>
-                    <select id="itemDisqueGenre" onchange="_majStylesProposes()"></select>
+                  <div id="formFieldGenres"><label for="itemGenreAjout" data-en="Genre(s)">Genre(s)</label>
+                    <!-- La valeur enregistrée : « Jazz, Funk ». Le premier genre est le principal. -->
+                    <input type="hidden" id="itemDisqueGenre">
+                    <div class="genres-puces" id="itemGenresPuces"></div>
+                    <select id="itemGenreAjout" onchange="_ajouterGenre(this.value)"></select>
+                    <div class="bdt-aide" id="itemGenresAide"></div>
                   </div>
                   <div><label data-en="Style (Discogs: sub-genre)">Style <span class="muted"
                         style="font-size:11px;text-transform:none;letter-spacing:0">(plusieurs, séparés par des
@@ -27279,12 +27334,21 @@ ${nom ? '\n' + nom : ''}`)
         'latin': 'latin', 'reggae': 'reggae', 'folk, world, & country': 'folk / monde / country', 'stage & screen': 'scene & ecran',
         'non-music': 'non-musical', "children's": 'enfants', 'brass & military': 'fanfare & militaire'
       };
-      function _discogsGenre(d) {
-        const styles = (d.styles || []).join(' '), g = String((d.genres || [])[0] || '').toLowerCase();
-        if (/chanson|variété/i.test(styles)) return 'chanson francaise';
-        if (g === 'rock' && /prog|krautrock|space rock|symphonic rock|art rock/i.test(styles)) return 'rock progressif';
-        if (g === 'funk / soul') return /soul|gospel|motown|rhythm/i.test(styles) && !/funk|disco/i.test(styles) ? 'soul' : 'funk';
-        return _DISCOGS_GENRES[g] || '';
+      // Tous les genres du pressage, dans l'ordre de Discogs (le premier devient le principal).
+      function _discogsGenres(d) {
+        const styles = (d.styles || []).join(' '), out = [];
+        for (const brut of (d.genres || [])) {
+          const g = String(brut).toLowerCase();
+          if (g === 'rock' && /prog|krautrock|space rock|symphonic rock|art rock/i.test(styles)) out.push('rock progressif');
+          else if (g === 'funk / soul') {        // Discogs les confond : le style départage, ou garde les deux
+            const soul = /soul|gospel|motown|rhythm/i.test(styles), funk = /funk|disco|boogie/i.test(styles);
+            if (soul) out.push('soul');
+            if (funk || !soul) out.push('funk');
+          }
+          else if (_DISCOGS_GENRES[g]) out.push(_DISCOGS_GENRES[g]);
+        }
+        if (/chanson|variété/i.test(styles)) out.unshift('chanson francaise');
+        return [...new Set(out)];
       }
       // Ce que les formats de Discogs disent du support, du pressage et du boîtier.
       function _discogsFormats(formats) {
@@ -27344,8 +27408,8 @@ ${nom ? '\n' + nom : ''}`)
         siVide('itemDisqueBoitier', f.boitier, T('conditionnement', 'packaging'));
         siVide('itemEditionInfo', [d.serie, f.precisions].filter(Boolean).join(' — '), T("précisions d'édition", 'edition details'));
         if (d.duree) siVide('itemDisqueDuree', `${Math.floor(d.duree / 60)}:${String(d.duree % 60).padStart(2, '0')}`, T('durée', 'running time'));
-        const g = _discogsGenre(d);
-        if (g) siVide('itemDisqueGenre', genreLabel(g), 'genre');
+        const gs = _discogsGenres(d);
+        if (gs.length && !_genresFiche.length) { _majListeGenres(gs.map(genreLabel).join(', ')); remplis.push('genre'); }
         siVide('itemDisqueStyle', (d.styles || []).join(', '), 'style');
         _majStylesProposes();
         const divers = (d.artistes || []).some(n => /^various/i.test(n));
@@ -31861,17 +31925,33 @@ ${nom ? '\n' + nom : ''}`)
       // saisi avant la bascule peut pourtant porter « Hard Bop » ; on lui garde son
       // libellé en tête de liste, signalé comme non repris, plutôt que de l'effacer
       // au premier enregistrement. L'assistant de scission s'en charge quand tu veux.
+      let _genresFiche = [];
       function _majListeGenres(valeur) {
-        const sel = document.getElementById('itemDisqueGenre');
-        if (!sel) return;
-        const v = (valeur || '').trim();
-        const connu = v && GENRE_PAR_ID[_normLang(v)];
-        const options = GENRES_DISQUE.map(g => `<option value="${escapeHTML(genreLabel(g.id))}">${escapeHTML(genreLabel(g.id))}</option>`).join('');
-        sel.innerHTML = `<option value="">${T('— Aucun —', '— None —')}</option>`
-          + (v && !connu ? `<option value="${escapeHTML(v)}">${escapeHTML(v)} — ${T('à reprendre', 'to convert')}</option>` : '')
-          + options;
-        sel.value = connu ? genreLabel(_normLang(v)) : v;
+        _genresFiche = [];
+        genresDepuisTexte(valeur).forEach(v => {
+          const id = _genreId(v), lib = id ? genreLabel(id) : v;
+          if (!_genresFiche.includes(lib)) _genresFiche.push(lib);
+        });
+        _dessinerGenres();
       }
+      function _dessinerGenres() {
+        const champ = document.getElementById('itemDisqueGenre'), sel = document.getElementById('itemGenreAjout');
+        const puces = document.getElementById('itemGenresPuces'), aide = document.getElementById('itemGenresAide');
+        if (!champ || !sel || !puces) return;
+        champ.value = _genresFiche.join(', ');
+        puces.innerHTML = _genresFiche.map((g, k) => `<span class="genre-puce${k ? '' : ' principal'}">`
+          + `<button type="button" onclick="_genrePrincipal(${k})" title="${k ? T('En faire le genre principal', 'Make it the main genre') : T('Genre principal : il donne la couleur de la tranche', 'Main genre: it sets the spine colour')}">`
+          + `<span class="gp-pt" style="background:${couleurGenre(g) || 'var(--ink-soft)'}"></span>${escapeHTML(g)}${_genreId(g) ? '' : ` — ${T('à reprendre', 'to convert')}`}</button>`
+          + `<button type="button" class="gp-oter" onclick="_oterGenre(${k})" aria-label="${T('Retirer', 'Remove')} ${escapeHTML(g)}">✕</button></span>`).join('');
+        sel.innerHTML = `<option value="">${_genresFiche.length ? T('＋ Ajouter un genre…', '＋ Add a genre…') : T('— Aucun —', '— None —')}</option>`
+          + GENRES_DISQUE.map(g => genreLabel(g.id)).filter(l => !_genresFiche.includes(l))
+            .map(l => `<option value="${escapeHTML(l)}">${escapeHTML(l)}</option>`).join('');
+        sel.value = '';
+        if (aide) aide.textContent = _genresFiche.length > 1 ? T('Le premier est le principal ; cliquez sur un autre pour le mettre en tête.', 'The first is the main one; click another to move it first.') : '';
+      }
+      function _ajouterGenre(v) { if (v && !_genresFiche.includes(v)) _genresFiche.push(v); _dessinerGenres(); _majStylesProposes(); }
+      function _oterGenre(k) { _genresFiche.splice(k, 1); _dessinerGenres(); _majStylesProposes(); }
+      function _genrePrincipal(k) { if (k) _genresFiche.unshift(..._genresFiche.splice(k, 1)); _dessinerGenres(); }
       // Les styles proposés suivent le genre choisi, et l'on y ajoute ceux déjà écrits
       // sur des disques du même genre : le vocabulaire de la collection compte autant
       // que celui de Discogs. La saisie reste libre — une virgule sépare deux styles.
@@ -31879,11 +31959,12 @@ ${nom ? '\n' + nom : ''}`)
         const dl = document.getElementById('dl-styles-disque');
         const sel = document.getElementById('itemDisqueGenre');
         if (!dl || !sel) return;
-        const gid = familleGenre(sel.value);
+        const gids = famillesGenres(sel.value);
         const vus = new Map();
-        stylesDuGenre(gid).forEach(v => vus.set(v.toLowerCase(), v));
+        gids.forEach(gid => stylesDuGenre(gid).forEach(v => vus.set(v.toLowerCase(), v)));
         (cache.items || []).forEach(i => {
-          if (familleGenre(i.disqueGenre) !== gid) return;
+          const siens = famillesGenres(i.disqueGenre);
+          if (gids.length ? !siens.some(g => gids.includes(g)) : siens.length) return;
           stylesDeItem(i).forEach(v => { const k = v.toLowerCase(); if (!vus.has(k)) vus.set(k, v); });
         });
         dl.innerHTML = [...vus.values()].sort((a, b) => a.localeCompare(b, 'fr'))
@@ -31915,7 +31996,7 @@ ${nom ? '\n' + nom : ''}`)
         champG.style.display = ''; champS.style.display = '';
         // Les genres réellement présents, dans l'ordre de la table (pas alphabétique :
         // c'est celui de la liste de saisie, on ne le contredit pas).
-        const presents = new Set(disques.map(i => familleGenre(i.disqueGenre)).filter(Boolean));
+        const presents = new Set(disques.flatMap(i => famillesGenres(i.disqueGenre)));
         const connus = GENRES_DISQUE.filter(g => presents.has(g.id));
         const inconnus = [...presents].filter(id => !GENRE_PAR_ID[id]).sort((a, b) => a.localeCompare(b, 'fr'));
         const prevG = selG.value;
@@ -31937,7 +32018,7 @@ ${nom ? '\n' + nom : ''}`)
         const vus = new Map();
         cache.items.filter(i => itemInActiveCollection(i)
           && archetypeForItem(i).id === 'disque'
-          && (!gid || familleGenre(i.disqueGenre) === gid))
+          && (!gid || famillesGenres(i.disqueGenre).includes(gid)))
           .forEach(i => stylesDeItem(i).forEach(v => { const k = v.toLowerCase(); if (!vus.has(k)) vus.set(k, v); }));
         const prev = selS.value;
         selS.innerHTML = `<option value="">${T('Tous', 'All')}</option>`
@@ -32725,12 +32806,13 @@ ${nom ? '\n' + nom : ''}`)
           if (!brut) return;
           const gid = familleGenre(brut);
           if (!GENRE_PAR_ID[gid]) return;                    // genre inconnu : à la main
-          const dejaStyle = stylesDeItem(it).some(v => _normLang(v) === _normLang(brut));
-          // Déjà au bon format : genre reconnu ET libellé identique au genre.
-          if (_normLang(brut) === gid && !brut.includes(',')) return;
+          // Déjà au bon format : chaque libellé est un genre de la liste.
+          const morceaux = genresDepuisTexte(brut), libres = morceaux.filter(v => !_genreId(v));
+          if (!libres.length) return;
+          const dejaLa = stylesDeItem(it).map(v => _normLang(v));
           const cle = brut.toLowerCase();
-          const e = parLibelle.get(cle) || { brut, genre: gid, styles: [], items: [] };
-          if (!e.styles.length && _normLang(brut) !== gid && !dejaStyle) e.styles = [brut];
+          const e = parLibelle.get(cle) || { brut, genre: gid, genres: famillesGenres(brut).filter(g => GENRE_PAR_ID[g]), styles: [], items: [] };
+          if (!e.styles.length) e.styles = libres.filter(v => !dejaLa.includes(_normLang(v)));
           e.items.push(it.id);
           parLibelle.set(cle, e);
         });
@@ -32761,7 +32843,7 @@ ${nom ? '\n' + nom : ''}`)
             list.map(c => `<label style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px;cursor:pointer">
         <input type="checkbox" class="scis-cb" value="${c.k}" checked style="width:15px;height:15px">
         <span style="font-weight:600">${escapeHTML(c.brut)}</span>
-        <span class="muted" style="font-size:12px">→ ${escapeHTML(genreLabel(gid))}${c.styles.length ? ` + ${T('style', 'style')} « ${escapeHTML(c.styles[0])} »` : ''}</span>
+        <span class="muted" style="font-size:12px">→ ${escapeHTML(c.genres.map(genreLabel).join(', '))}${c.styles.length ? ` + ${T('style', 'style')} « ${escapeHTML(c.styles.join(', '))} »` : ''}</span>
         <span class="muted" style="font-size:12px;margin-left:auto">${c.items.length} ${T(`disque${c.items.length > 1 ? 's' : ''}`, `disc${c.items.length > 1 ? 's' : ''}`)}</span>
       </label>`).join('') + `</div>`).join('');
       }
@@ -32778,7 +32860,7 @@ ${nom ? '\n' + nom : ''}`)
             for (const id of c.items) {
               const it = cache.items.find(x => x.id === id);
               if (!it) continue;
-              it.disqueGenre = genreLabel(c.genre);
+              it.disqueGenre = c.genres.map(genreLabel).join(', ');
               // Le style d'origine rejoint ceux déjà présents, sans doublon.
               const styles = stylesDeItem(it);
               c.styles.forEach(v => { if (!styles.some(x => x.toLowerCase() === v.toLowerCase())) styles.push(v); });
@@ -33670,7 +33752,7 @@ ${nom ? '\n' + nom : ''}`)
         if (location) list = list.filter(i => !i._isWish && (i.localisation || "") === location);
         // Genre : la valeur est l'identifiant normalisé, si bien qu'un disque encore
         // marqué « Hard Bop » répond à « Jazz » avant même d'avoir été repris.
-        if (genre) list = list.filter(i => !i._isWish && familleGenre(genreDeItem(i)) === genre);
+        if (genre) list = list.filter(i => !i._isWish && famillesGenres(genreDeItem(i)).includes(genre));
         if (style) {
           const st = style.toLowerCase();
           list = list.filter(i => !i._isWish && stylesDeItem(i).some(v => v.toLowerCase() === st));
@@ -36064,7 +36146,7 @@ ${nom ? '\n' + nom : ''}`)
           [T('Support', 'Format'), it.disqueSupport],
           [T('Nombre de disques', 'Discs'), it.disqueNb],
           [T('Durée', 'Running time'), it.disqueDuree],
-          [T('Genre', 'Genre'), it.disqueGenre],
+          [genresDepuisTexte(it.disqueGenre).length > 1 ? T('Genres', 'Genres') : T('Genre', 'Genre'), it.disqueGenre],
           [T('Style', 'Style'), stylesDeItem(it).join(', ')],
           [T('Pressage', 'Pressing'), it.disquePressage],
           [T('Remasterisation', 'Remastering'), it.disqueRemaster],
@@ -39263,8 +39345,18 @@ ${nom ? '\n' + nom : ''}`)
       ];
       // À quel genre appartient un libellé écrit à la main ? Chaîne vide s'il n'y a
       // rien à ranger ; le libellé normalisé lui-même si aucun motif ne le reconnaît.
+      // Un disque peut porter plusieurs genres : « Jazz, Funk ». Le premier est le principal.
+      function genresDepuisTexte(v) { return String(v || '').split(/\s*[,;]\s*/).map(x => x.trim()).filter(Boolean); }
+      // L'identifiant d'un genre de la liste, reconnu dans les deux langues ; vide sinon.
+      function _genreId(v) {
+        const n = _normLang(v);
+        return !n ? '' : GENRE_PAR_ID[n] ? n : (GENRES_DISQUE.find(g => _normLang(g.fr) === n || _normLang(g.en) === n)?.id || '');
+      }
+      // Toutes les familles d'un disque, sans doublon.
+      function famillesGenres(v) { return [...new Set(genresDepuisTexte(v).map(familleGenre).filter(Boolean))]; }
+      // La famille du genre PRINCIPAL quand il y en a plusieurs.
       function familleGenre(genre) {
-        const g = _normLang(genre);
+        const g = _normLang(genresDepuisTexte(genre)[0] || '');
         if (!g) return '';
         if (GENRE_PAR_ID[g]) return g;
         for (const [motif, famille] of _GENRE_FAMILLES)
@@ -39276,7 +39368,7 @@ ${nom ? '\n' + nom : ''}`)
         return String(fam).replace(/(^|[\s/-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
       }
       function couleurGenre(genre) {
-        const g = _normLang(genre);                    // minuscules, sans accents
+        const g = _normLang(genresDepuisTexte(genre)[0] || '');   // genre principal, minuscules, sans accents
         if (!g) return null;
         const fam = familleGenre(g);
         if (GENRE_PAR_ID[fam]) return GENRE_PAR_ID[fam].couleur;
@@ -39299,7 +39391,8 @@ ${nom ? '\n' + nom : ''}`)
           for (const a of (it.auteurs || [])) {
             if (!a.auteurId) continue;
             const m = comptes.get(a.auteurId) || {};
-            m[it.disqueGenre] = (m[it.disqueGenre] || 0) + 1;
+            const g = genresDepuisTexte(it.disqueGenre)[0];
+            if (g) m[g] = (m[g] || 0) + 1;
             comptes.set(a.auteurId, m);
           }
         }
