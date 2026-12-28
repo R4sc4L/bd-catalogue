@@ -33102,7 +33102,7 @@ ${nom ? '\n' + nom : ''}`)
         const c = _scissionCandidats();
         const meubles = _scissionMeublesVinyles();
         const total = c.cd.length + c.dvd.length + c.aVerifier.length + c.vinyles.length + meubles.length;
-        if (btn) { btn.style.display = total ? '' : 'none'; btn.disabled = false; btn.textContent = T('Déplacer la sélection', 'Move selection'); }
+        if (btn) { btn.style.display = total ? '' : 'none'; btn.disabled = false; delete btn.dataset.confirme; btn.textContent = T('Déplacer la sélection', 'Move selection'); }
         if (!total) {
           body.innerHTML = `<p class="muted" style="margin:0">${T('Rien à trier : la collection Vinyles est vide. 🎉', 'Nothing to sort: the Vinyl collection is empty. 🎉')}</p>`;
           return;
@@ -33144,9 +33144,18 @@ ${nom ? '\n' + nom : ''}`)
         const parCible = {};
         cbs.forEach(cb => { (parCible[cb.dataset.to] = parCible[cb.dataset.to] || []).push(cb.value); });
         const resume = Object.entries(parCible).map(([to, ids]) => `${ids.length} → ${_modLabel(moduleById(to))}`).join(', ');
-        if (!confirm(T(`Déplacer ${cbs.length} disque(s) (${resume}) ?\n\nRéversible : chaque fiche peut être remise dans Vinyles en la modifiant.`,
-          `Move ${cbs.length} disc(s) (${resume})?\n\nReversible: each record can be put back into Vinyl by editing it.`))) return;
         const btn = document.getElementById('scissionApplyBtn');
+        // Confirmation dans la page : certains navigateurs bloquent confirm() sans rien afficher,
+        // et le déplacement était alors annulé en silence. Le premier clic annonce, le second
+        // déplace ; changer la sélection entre les deux redemande une confirmation.
+        const cle = cbs.map(cb => cb.dataset.to + ':' + cb.value).join('|') + '|' + !!document.getElementById('scMeubles')?.checked;
+        if (btn && btn.dataset.confirme !== cle) {
+          btn.dataset.confirme = cle;
+          btn.textContent = T(`Confirmer : ${resume}`, `Confirm: ${resume}`);
+          toast(T('Cliquez encore une fois pour confirmer le déplacement', 'Click once more to confirm the move'));
+          return;
+        }
+        if (btn) delete btn.dataset.confirme;
         const avecMeubles = !!document.getElementById('scMeubles')?.checked;
         if (btn) btn.disabled = true;
         // La collection d'arrivée doit être active pour qu'on y voie ses disques.
