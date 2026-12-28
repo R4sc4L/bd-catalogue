@@ -9460,11 +9460,12 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       color: var(--ink-soft)
     }
 
+    /* Posée dans la scène, pas dans le meuble : _installerBarresMeubles() la place et la
+     garde entière dans le cadre, devant les meubles voisins. */
     .m3d-actions {
       position: absolute;
-      left: 50%;
-      top: -72px;
-      transform: translateX(-50%);
+      left: 0;
+      top: 0;
       display: none;
       gap: 3px;
       background: var(--bg-alt);
@@ -9472,7 +9473,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       border-radius: 9px;
       padding: 3px;
       box-shadow: 0 4px 14px rgba(0, 0, 0, .5);
-      z-index: 7
+      cursor: default;
+      z-index: 80
     }
 
     /* Pont invisible cartouche → meuble : garde le survol continu pour pouvoir cliquer les boutons */
@@ -9482,11 +9484,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       left: -14px;
       right: -14px;
       top: -8px;
-      bottom: -86px;
+      bottom: calc(-1 * var(--pont, 0px));
       z-index: -1
     }
 
-    .meuble3d:hover .m3d-actions {
+    .m3d-actions.visible {
       display: flex
     }
 
@@ -39562,6 +39564,7 @@ ${nom ? '\n' + nom : ''}`)
         });
         const fond = container.querySelector('#meubleScene');
         if (fond) fond.addEventListener('mousedown', e => _demarrerGlisseDuPlan(e, fond));
+        if (fond) _installerBarresMeubles(fond);
         _placerTitresPlan(container, titleBaseline);
         // Correction en une passe si le bandeau d'aide n'avait pas la hauteur supposée
         const scene = container.querySelector("#meubleScene");
@@ -39572,6 +39575,52 @@ ${nom ? '\n' + nom : ''}`)
             return renderFurniturePlan(container, true);
           }
         }
+      }
+
+      // Barre de réglage des meubles (↗ ⟳ ⬆ ⬇ ✏️ 🗑️). Attachée au meuble, elle sortait du cadre
+      // avec lui dès que le plan était glissé vers le haut, et passait derrière les voisins. Elle
+      // vit donc dans la scène : au-dessus du meuble survolé s'il y a la place, sinon par-dessus
+      // son sommet, et toujours entière dans la partie visible.
+      function _installerBarresMeubles(scene) {
+        const ECART = 72, BORD = 6;
+        let active = null, minuteur = 0;
+        const cacher = () => { clearTimeout(minuteur); if (active) active.classList.remove('visible'); active = null; };
+        const montrer = (tuile, barre) => {
+          clearTimeout(minuteur);
+          if (active === barre) return;
+          cacher();
+          active = barre;
+          barre.classList.add('visible');
+          const l = barre.offsetWidth, h = barre.offsetHeight;
+          const xMin = scene.scrollLeft + BORD, xMax = scene.scrollLeft + scene.clientWidth - l - BORD;
+          const yMin = scene.scrollTop + BORD, yMax = scene.scrollTop + scene.clientHeight - h - BORD;
+          const x = Math.max(xMin, Math.min(xMax, tuile.offsetLeft + tuile.offsetWidth / 2 - l / 2));
+          const y = Math.max(yMin, Math.min(yMax, tuile.offsetTop - ECART));
+          barre.style.left = x.toFixed(1) + 'px';
+          barre.style.top = y.toFixed(1) + 'px';
+          // Le pont s'arrête juste sous le sommet du meuble, pour laisser celui-ci cliquable.
+          barre.style.setProperty('--pont', Math.max(0, tuile.offsetTop + 8 - (y + h)).toFixed(1) + 'px');
+        };
+        scene.querySelectorAll('.meuble3d').forEach(tuile => {
+          const barre = tuile.querySelector('.m3d-actions');
+          if (!barre) return;
+          scene.appendChild(barre);
+          tuile.addEventListener('mouseenter', e => {
+            if (e.buttons) return;                 // glissé en cours
+            clearTimeout(minuteur);
+            // Un voisin effleuré en allant vers la barre ne doit pas la faire changer de meuble.
+            if (active && active !== barre) minuteur = setTimeout(() => montrer(tuile, barre), 160);
+            else montrer(tuile, barre);
+          });
+          tuile.addEventListener('mouseleave', () => { clearTimeout(minuteur); minuteur = setTimeout(cacher, 260); });
+          tuile.addEventListener('mousedown', cacher);
+          tuile.addEventListener('mouseup', () => { clearTimeout(minuteur); minuteur = setTimeout(() => montrer(tuile, barre), 80); });
+          barre.addEventListener('mouseenter', () => clearTimeout(minuteur));
+          barre.addEventListener('mouseleave', () => { clearTimeout(minuteur); minuteur = setTimeout(cacher, 260); });
+          // Un appui sur la barre ne doit pas entraîner le plan.
+          barre.addEventListener('mousedown', e => e.stopPropagation());
+        });
+        scene.addEventListener('scroll', cacher, { passive: true });
       }
 
       // Des meubles accolés ont des noms plus larges qu'eux. Les empiler sur plusieurs lignes,
