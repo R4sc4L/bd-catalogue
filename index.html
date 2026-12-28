@@ -5752,6 +5752,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       align-items: stretch
     }
 
+    .bdt-ref.dg-ref {
+      grid-template-columns: minmax(0, 1fr) auto
+    }
+
     .bdt-ref input {
       min-width: 0
     }
@@ -5776,6 +5780,19 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       gap: 8px;
       align-items: flex-end;
       min-width: 0
+    }
+
+    .fiche-cat-unique .cat-trad,
+    .fiche-sans-cat-sec #formFieldCatSec,
+    .cat-unique #filterFieldCategory,
+    .cat-unique .panel:has(> #categoryBars),
+    .cat-unique .panel:has(> #statsCategories),
+    .cat-unique .col-cat {
+      display: none !important
+    }
+
+    .cat-unique .two-col:has(#statsCategories) {
+      grid-template-columns: 1fr
     }
 
     .cat-trad-cat {
@@ -15957,6 +15974,23 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
                     </div>
                     <div class="bdt-aide" id="itemBdtAide"></div>
                   </div>
+                  <div class="span-2" id="formFieldDiscogs" style="display:none"><label><span
+                        data-en="Discogs reference">Référence Discogs</span><a class="bdt-installer"
+                        id="discogsInstaller" href="#"
+                        onclick="event.preventDefault();toast(T('Glissez ce bouton dans la barre de favoris de votre navigateur, puis cliquez dessus sur la page d’un pressage Discogs.','Drag this button to your browser’s bookmarks bar, then click it on a Discogs release page.'))"
+                        title="Glissez-moi dans la barre de favoris" data-en="⇪ Discogs button">⇪ Bouton
+                        Discogs</a></label>
+                    <div class="bdt-ref dg-ref">
+                      <input type="url" id="itemDiscogsUrl" oninput="_majDiscogs()" autocomplete="off"
+                        placeholder="Collez ici ce que copie le bouton Discogs, ou l’adresse du pressage"
+                        data-en-ph="Paste from the Discogs button, or the release address">
+                      <a class="lien-ext" id="itemDiscogsLien" href="https://www.discogs.com/" target="_blank"
+                        rel="noopener noreferrer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                          <use href="#ic-link"></use>
+                        </svg></a>
+                    </div>
+                    <div class="bdt-aide" id="itemDiscogsAide"></div>
+                  </div>
                   <div><label for="itemPages" data-en="Number of pages">Nombre de pages</label><input type="number"
                       id="itemPages" min="1" placeholder="ex: 48"></div>
                   <div id="formFieldFormat"><label>Format</label><input type="text" id="itemFormat"
@@ -18019,6 +18053,36 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
       // l'utilisateur définit par glisser-déposer dans les réglages, et c'est lui qui est
       // enregistré. Copie systématique (slice) — sort() modifie le tableau en place.
       function activeCategoriesSorted() { return activeCategories().slice().sort((a, b) => a.localeCompare(b, 'fr')); }
+      // Collection à catégorie unique (les CD n'ont que « CD ») : la catégorie n'apprend rien, on
+      // ne la demande ni ne l'affiche. Elle reste enregistrée sur chaque fiche. Dès qu'on ajoute
+      // une seconde catégorie, ou qu'une œuvre en porte une autre, tout réapparaît.
+      function _categorieUnique(id = _activeCollection) {
+        if (!id || id === ALL_COLL || id === 'bd' || id === 'pins') return null;
+        const l = categoriesForCollection(id);
+        if (l.length !== 1) return null;
+        const u = l[0], n = _normCat(u);
+        return (cache.items || []).some(i => i.collectionType === id && i.categorie && _normCat(i.categorie) !== n) ? null : u;
+      }
+      // Catégorie à montrer pour une œuvre : vide si sa collection n'en a qu'une.
+      function _catVisible(it) { return (it && it.categorie && !_categorieUnique(it.collectionType || 'bd')) ? it.categorie : ''; }
+      // Filtre, panneaux et tri du tableau de bord, de la collection et des statistiques.
+      function _majCatUnique() {
+        const u = !!_categorieUnique();
+        document.body.classList.toggle('cat-unique', u);
+        const o = document.querySelector('#sortBy option[value="cat_chrono"]');
+        if (o) o.textContent = u ? T('Cycle + n°', 'Cycle + no.') : T('Catégorie + cycle + n°', 'Category + cycle + no.');
+      }
+      // Fiche : champ masqué et rempli d'office. `edition` = false en édition groupée (rien à remplir).
+      function _majChampCategorie(coll, valeur, secondaires, edition = true) {
+        const form = document.getElementById('itemForm'), sel = document.getElementById('itemCategory');
+        const u = _categorieUnique(coll);
+        const masque = !!u && (!valeur || _normCat(valeur) === _normCat(u));
+        form.classList.toggle('fiche-cat-unique', masque);
+        form.classList.toggle('fiche-sans-cat-sec', masque && !(secondaires || []).length);
+        if (!masque || !edition) return;
+        if (![...sel.options].some(o => o.value === u)) sel.add(new Option(u, u));
+        sel.value = u;
+      }
       async function saveActiveCategories() {
         if (_activeCollection === ALL_COLL) return;                 // géré dans chaque collection, pas ici
         if (_activeCollection === 'pins') await savePinsCategories();
@@ -19423,7 +19487,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         {
           id: 'edition', label: 'Édition', labelEn: 'Edition', onglet: 'infos',
           blocs: ['champ:itemPublisher', 'champ:itemCollection', 'champ:itemMonth', 'champ:itemYear', '#formFieldLangue',
-            'champ:itemCountry', 'champ:itemIsbn', '#formFieldBedetheque', '#formFieldInfos', 'champ:itemEditionInfo', '#formFieldFirstEdition']
+            'champ:itemCountry', 'champ:itemIsbn', '#formFieldBedetheque', '#formFieldDiscogs', '#formFieldInfos', 'champ:itemEditionInfo', '#formFieldFirstEdition']
         },
         {
           id: 'format', label: 'Format et papier', labelEn: 'Format and paper', onglet: 'infos',
@@ -23250,6 +23314,8 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
           'videoBoitier', 'videoEtatJaquette', 'videoRef', 'videoBonus',
           // Référence Bédéthèque — même sac JSONB, aucune colonne SQL à créer
           'bedethequeUrl', 'bedethequeId',
+          // Référence Discogs (adresse du pressage) — idem
+          'discogsUrl',
           // Tradition (franco-belge, comics, fumetti, manga…) — même sac JSONB
           'tradition'];
         const PINS_KEYS = ['pinsMarque', 'pinsTheme', 'pinsMatiere', 'pinsForme', 'pinsDiametre', 'pinsEvenement',
@@ -25668,11 +25734,13 @@ ${nom ? '\n' + nom : ''}`)
       const _CMP_NUM = { numeric: true, sensitivity: 'base' };
 
       function openCategoryPicker() {
+        const unique = _categorieUnique();
+        if (unique) { pickCategory(unique); return; }      // rien à choisir : la fiche tout de suite
         const grid = document.getElementById("catPickerGrid");
         const cats = activeCategories();
         let all;
-        if (_activeCollection === 'pins') {
-          // Pour les pin's : uniquement les catégories définies par l'utilisateur (pas de liste MASTER)
+        if (_activeCollection !== 'bd' && !isAllCollection()) {
+          // Hors BD : uniquement les catégories de la collection (la liste MASTER est celle des BD)
           all = cats;
         } else {
           // Pour les BD : catégories actives + toutes celles de la liste de référence
@@ -25799,6 +25867,7 @@ ${nom ? '\n' + nom : ''}`)
         const catSel = document.getElementById("itemCategory");
         catSel.removeAttribute("required");
         catSel.innerHTML = '<option value="">— Ne pas modifier —</option>' + activeCategoriesSorted().map(c => `<option>${escapeHTML(c)}</option>`).join("");
+        _majChampCategorie(_bulkColl || _activeCollection, '', [], false);
         // La fiche prend la forme de la collection des œuvres choisies (pin's : ni ISBN,
         // ni Bédéthèque, ni pages ; les champs du pin's à la place).
         if (_activeCollection === 'pins' || _bulkColl === 'pins') adaptFormToCollection();
@@ -25868,6 +25937,7 @@ ${nom ? '\n' + nom : ''}`)
         catSel.setAttribute("required", "");
         catSel.innerHTML = _buildItemCategoryOptions();
         if (opts.categorie) catSel.value = opts.categorie;
+        _majChampCategorie(_activeCollection, opts.categorie);
         adaptFormToCategory(catSel.value);
         // La liste des groupes est reconstruite à l'ouverture ; le remplissage d'une
         // fiche existante la refera avec sa sélection. opts.groupeId : on arrive
@@ -25910,7 +25980,8 @@ ${nom ? '\n' + nom : ''}`)
           document.getElementById("itemSubtitle").value = it.sousTitre || "";
           document.getElementById("itemUnivers").value = it.univers || "";
           document.getElementById("itemCategory").value = it.categorie || "";
-          adaptFormToCategory(it.categorie || "");
+          _majChampCategorie(it.collectionType || 'bd', it.categorie, it.categoriesSecondaires);
+          adaptFormToCategory(document.getElementById("itemCategory").value || it.categorie || "");
           // Éphémères — recharger le type de document et ses champs spécifiques
           document.getElementById("itemTypeDocument").value = it.typeDocument || "";
           document.getElementById("itemTechnique").value = it.technique || "";
@@ -25969,6 +26040,7 @@ ${nom ? '\n' + nom : ''}`)
           document.getElementById("itemTradition").value = TRADITIONS[it.tradition] ? it.tradition : "";
           document.getElementById("itemBdtUrl").value = it.bedethequeUrl || "";
           document.getElementById("itemBdtId").value = it.bedethequeId || "";
+          document.getElementById("itemDiscogsUrl").value = it.discogsUrl || "";
           document.getElementById("itemIsbn").value = it.isbn || "";
           _majUpcAide();
           _majLienFiche();
@@ -26551,6 +26623,7 @@ ${nom ? '\n' + nom : ''}`)
           bedethequeUrl: bdtDepuisUrl(document.getElementById("itemBdtUrl").value)?.url
             || document.getElementById("itemBdtUrl").value.trim(),
           bedethequeId: bdtIdPropre(document.getElementById("itemBdtId").value),
+          discogsUrl: discogsDepuisUrl(document.getElementById("itemDiscogsUrl").value)?.url || "",
           nbPages: parseInt(document.getElementById("itemPages").value) || null,
           tirage: document.getElementById("itemPrintRun").value.trim(),
           numeroExemplaire: document.getElementById("itemCopyNumber").value.trim(),
@@ -27084,6 +27157,229 @@ ${nom ? '\n' + nom : ''}`)
         if (lien) lien.href = 'javascript:' + encodeURIComponent('(' + _boutonBedetheque.toString() + ')()');
       });
 
+      // ── La référence Discogs ────────────────────────────────────────────────
+      // Pendant exact du bouton Bédéthèque, pour les disques. Discogs refuse désormais les
+      // lectures directes sans clé, mais chaque page de pressage porte ses données dans un
+      // bloc JSON (#dsdata) : le bouton, installé dans la barre de favoris, les y lit et copie
+      // une ligne « DISCG1 {…} » à coller n'importe où dans la fiche.
+      const _DISCOGS_URL_RE = /^https?:\/\/(?:www\.)?discogs\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?release\/(\d+)[^?#\s]*/i;
+      function discogsDepuisUrl(valeur) {
+        const m = String(valeur || '').trim().match(_DISCOGS_URL_RE);
+        return m ? { id: m[1], url: 'https://www.discogs.com/release/' + m[1] } : null;
+      }
+      function _boutonDiscogs() {
+        var D = document, PID = 'dgpick', old = D.getElementById(PID);
+        if (old) { old.remove(); return; }
+        var id = (location.pathname.match(/\/release\/(\d+)/) || [])[1];
+        if (!/(^|\.)discogs\.com$/.test(location.hostname) || !id) { alert("Ouvrez d'abord la page d'un pressage précis sur Discogs (adresse en …/release/…). Sur une page « master », choisissez une version dans la liste."); return; }
+        function el(tag, css, texte) { var e = D.createElement(tag); if (css) e.style.cssText = css; if (texte != null) e.textContent = texte; return e; }
+        var P = el('div', 'position:fixed;top:16px;right:16px;z-index:2147483647;width:340px;background:#1d1b19;color:#eee;border:1px solid #5fb3c7;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.45);font:13px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;padding:14px');
+        P.id = PID; D.body.appendChild(P);
+        function vider() { P.textContent = ''; var x = el('button', 'float:right;background:none;border:0;color:#aaa;font-size:20px;cursor:pointer;line-height:1', '×'); x.title = 'Fermer'; x.onclick = function () { P.remove(); }; P.appendChild(x); }
+        function message(t) { vider(); P.appendChild(el('div', '', t)); }
+        function brut(doc) {
+          try {
+            var t = JSON.parse(doc.getElementById('dsdata').textContent).data, r = null;
+            for (var k in t) if (t[k] && t[k].__typename === 'Release' && String(t[k].discogsId) === id && t[k].formats) r = t[k];
+            return r ? { t: t, r: r } : null;
+          } catch (e) { return null; }
+        }
+        function lire(b) {
+          var r = b.r, net = function (n) { return String(n || '').replace(/\s*\(\d+\)$/, '').replace(/\*$/, '').trim(); };
+          var sec = 0, complet = true, n = 0;
+          (r.tracks || []).forEach(function (x) {
+            var p = x && x.__ref ? b.t[x.__ref] : x; if (!p || p.trackType === 'HEADING') return;
+            n++; if (p.durationInSeconds) sec += p.durationInSeconds; else complet = false;
+          });
+          return {
+            v: 1, id: id, titre: r.title || '',
+            artistes: (r.primaryArtists || []).map(function (a) { return net(a.displayName); }).filter(Boolean),
+            labels: (r.labels || []).filter(function (l) { return l.labelRole === 'LABEL'; }).map(function (l) { return { nom: net(l.displayName), ref: l.catalogNumber || '' }; }),
+            serie: ((r.labels || []).filter(function (l) { return l.labelRole === 'SERIES'; }).map(function (l) { return net(l.displayName); }))[0] || '',
+            pays: r.country || '', date: r.released || '',
+            formats: (r.formats || []).map(function (f) { return { nom: f.name || '', qte: parseInt(f.quantity, 10) || 1, desc: f.description || [], txt: f.text || '' }; }),
+            genres: r.genres || [], styles: r.styles || [],
+            codes: (r.barcodes || []).filter(function (c) { return c.type === 'BARCODE'; }).map(function (c) { return String(c.value || '').replace(/\D/g, ''); }).filter(function (c) { return c.length >= 8 && c.length <= 14; }),
+            duree: (n && complet) ? sec : 0
+          };
+        }
+        function vieux(t) { var z = D.createElement('textarea'); z.value = t; z.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; D.body.appendChild(z); z.select(); var ok = false; try { ok = D.execCommand('copy'); } catch (e) { } z.remove(); return ok; }
+        function copier(t) { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return vieux(t); }); return Promise.resolve(vieux(t)); }
+        function montrer(d) {
+          var ligne = 'DISCG1 ' + JSON.stringify(d), l = d.labels[0] || {};
+          vider();
+          var etat = el('div', 'font-weight:600;color:#8fd3e3;margin-bottom:6px', 'Copie…'); P.appendChild(etat);
+          P.appendChild(el('div', 'font-weight:600', d.artistes.join(', ') + ' — ' + d.titre));
+          P.appendChild(el('div', 'color:#bbb', [l.nom, l.ref, d.pays, d.date].filter(Boolean).join(' · ')));
+          P.appendChild(el('div', 'color:#999', d.formats.map(function (f) { return [(f.qte > 1 ? f.qte + ' × ' : '') + f.nom].concat(f.desc).join(', '); }).join(' + ')));
+          var aide = el('div', 'color:#aaa;margin-top:8px'); P.appendChild(aide);
+          var b = el('button', 'display:none;margin-top:8px;background:#5fb3c7;color:#10212a;border:0;border-radius:8px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer', 'Copier'); P.appendChild(b);
+          function fini(ok) {
+            etat.textContent = ok ? '✓ Pressage n° ' + d.id + ' copié' : 'Un clic pour copier';
+            aide.textContent = ok ? 'Collez-le (⌘V) dans la fiche du disque.' : ''; b.style.display = ok ? 'none' : '';
+            if (ok) setTimeout(function () { P.remove(); }, 4500);
+          }
+          b.onclick = function () { copier(ligne).then(fini); };
+          copier(ligne).then(fini);
+        }
+        var b = brut(D);
+        if (b) { montrer(lire(b)); return; }
+        message('Lecture du pressage…');
+        fetch(location.href.split('#')[0], { credentials: 'same-origin' }).then(function (x) { return x.text(); }).then(function (h) {
+          var c = brut(new DOMParser().parseFromString(h, 'text/html'));
+          if (c) montrer(lire(c)); else message('Données introuvables. Rechargez la page Discogs, puis recliquez.');
+        }, function () { message('Lecture impossible. Rechargez la page Discogs, puis recliquez.'); });
+      }
+      function discogsLirePresse(texte) {
+        const m = String(texte || '').trim().match(/^DISCG1 (\{[\s\S]*\})$/);
+        if (!m) return null;
+        try { const d = JSON.parse(m[1]); return (d && /^\d+$/.test(String(d.id))) ? d : null; } catch (e) { return null; }
+      }
+      const _DISCOGS_PAYS = {
+        'us': 'États-Unis', 'usa': 'États-Unis', 'uk': 'Royaume-Uni', 'france': 'France', 'germany': 'Allemagne', 'italy': 'Italie',
+        'spain': 'Espagne', 'japan': 'Japon', 'netherlands': 'Pays-Bas', 'belgium': 'Belgique', 'switzerland': 'Suisse', 'canada': 'Canada',
+        'australia': 'Australie', 'austria': 'Autriche', 'sweden': 'Suède', 'denmark': 'Danemark', 'norway': 'Norvège', 'finland': 'Finlande',
+        'ireland': 'Irlande', 'portugal': 'Portugal', 'greece': 'Grèce', 'poland': 'Pologne', 'russia': 'Russie', 'brazil': 'Brésil',
+        'argentina': 'Argentine', 'mexico': 'Mexique', 'china': 'Chine', 'south korea': 'Corée du Sud', 'europe': 'Europe', 'worldwide': 'International'
+      };
+      const _DISCOGS_GENRES = {
+        'jazz': 'jazz', 'rock': 'rock', 'electronic': 'electronique', 'pop': 'pop', 'blues': 'blues', 'classical': 'classique', 'hip hop': 'hip-hop',
+        'latin': 'latin', 'reggae': 'reggae', 'folk, world, & country': 'folk / monde / country', 'stage & screen': 'scene & ecran',
+        'non-music': 'non-musical', "children's": 'enfants', 'brass & military': 'fanfare & militaire'
+      };
+      function _discogsGenre(d) {
+        const styles = (d.styles || []).join(' '), g = String((d.genres || [])[0] || '').toLowerCase();
+        if (/chanson|variété/i.test(styles)) return 'chanson francaise';
+        if (g === 'rock' && /prog|krautrock|space rock|symphonic rock|art rock/i.test(styles)) return 'rock progressif';
+        if (g === 'funk / soul') return /soul|gospel|motown|rhythm/i.test(styles) && !/funk|disco/i.test(styles) ? 'soul' : 'funk';
+        return _DISCOGS_GENRES[g] || '';
+      }
+      // Ce que les formats de Discogs disent du support, du pressage et du boîtier.
+      function _discogsFormats(formats) {
+        const reels = (formats || []).filter(f => !/^(box set|all media)$/i.test(f.nom));
+        const mots = (formats || []).flatMap(f => [f.nom, ...(f.desc || []), f.txt]).filter(Boolean).join(' | ');
+        const a = re => re.test(mots), p = reels[0] || {};
+        const dp = (p.desc || []).join(' | ');
+        let support = '';
+        if (a(/\bbox set\b/i)) support = 'Coffret';
+        else if (/^(cd|cdr|sacd|hybrid)/i.test(p.nom)) support = 'CD';
+        else if (/blu-?ray/i.test(p.nom)) support = 'Blu-ray';
+        else if (/^dvd/i.test(p.nom)) support = 'DVD';
+        else if (/cassette/i.test(p.nom)) support = 'Cassette';
+        else if (/vinyl|shellac|flexi/i.test(p.nom)) support = /7"/.test(dp) ? 'Vinyle 45 tours' : /maxi|(12"|10").*45 rpm/i.test(dp) ? 'Maxi 45 tours' : 'Vinyle 33 tours';
+        const pressage = a(/test pressing/i) ? 'Test pressing' : a(/\bpromo\b/i) ? 'Promo' : a(/remaster/i) ? 'Remasterisé'
+          : a(/limited edition/i) ? 'Édition limitée' : a(/reissue|repress/i) ? 'Réédition' : '';
+        const remaster = a(/shm-?cd/i) ? 'SHM-CD' : a(/blu-spec/i) ? 'Blu-spec CD2' : a(/xrcd/i) ? 'XRCD24' : a(/k2 ?hd/i) ? 'K2HD'
+          : a(/hdcd/i) ? 'HDCD' : a(/\bsacd\b/i) ? 'SACD hybride' : a(/half.?speed/i) ? 'Half-Speed Master' : '';
+        const boitier = a(/\bbox set\b/i) ? 'Coffret / Box' : a(/digi-?pac?k/i) ? 'Digipack' : a(/digi-?sleeve/i) ? 'Digisleeve' : a(/gatefold/i) && /Vinyle|Maxi/.test(support) ? 'Pochette ouvrante (gatefold)'
+          : a(/slipcase/i) ? 'Fourreau carton' : a(/card(board)? sleeve|mini.?lp|paper sleeve/i) ? 'Pochette carton' : a(/jewel/i) ? 'Boîtier jewel' : '';
+        return { support, nb: reels.reduce((t, f) => t + (f.qte || 1), 0) || '', pressage, remaster, boitier, compilation: a(/compilation/i),
+          precisions: [...new Set((formats || []).map(f => f.txt)
+            .filter(x => x && !/^(digi-?pac?k|digi-?sleeve|gatefold|slipcase|jewel ?case|card(board)? sleeve)$/i.test(x.trim())))].join(', ') };
+      }
+      // « 2009 », « 2009-05-26 », « 26 May 2009 »
+      function _discogsDate(v) {
+        const s = String(v || ''), an = (s.match(/(?:19|20)\d{2}/) || [])[0] || '';
+        let mois = (s.match(/^\d{4}-(\d{2})/) || [])[1];
+        if (!mois) { const k = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].findIndex(m => new RegExp('\\b' + m, 'i').test(s)); mois = k >= 0 ? k + 1 : 0; }
+        return { an, mois: parseInt(mois, 10) || '' };
+      }
+      const _NOM_DE_GROUPE = /^(the|les)\s|\b(trio|quartet|quartett|quintet|sextet|septet|octet|orchestra|orchestre|ensemble|band|big band|group|groupe|messengers|brothers|sisters|choir|ch[œo]e?ur|philharmoni\w*|symphony|all.?stars)\b/i;
+      // Complète les champs encore vides, sans rien écraser — comme pour Bédéthèque.
+      async function appliquerDiscogs(d) {
+        const $ = id => document.getElementById(id), remplis = [];
+        const siVide = (id, v, nom) => {
+          const e = $(id);
+          if (!e || !v || String(e.value || '').trim()) return;
+          if (e.tagName === 'SELECT' && ![...e.options].some(o => o.value === String(v))) return;
+          e.value = v; if (nom) remplis.push(nom);
+        };
+        $('itemDiscogsUrl').value = 'https://www.discogs.com/release/' + d.id;
+        siVide('itemTitle', d.titre, T('titre', 'title'));
+        const lab = (d.labels || [])[0] || {};
+        siVide('itemPublisher', lab.nom, 'label');
+        siVide('itemDisqueRef', lab.ref && !/^none$/i.test(lab.ref) ? lab.ref : '', T('référence', 'catalogue no.'));
+        siVide('itemIsbn', (d.codes || [])[0], T('code-barres', 'barcode'));
+        const dt = _discogsDate(d.date);
+        if (!$('itemYear').value) siVide('itemMonth', String(dt.mois || ''), '');
+        siVide('itemYear', dt.an, T('année', 'year'));
+        siVide('itemDisquePays', _DISCOGS_PAYS[String(d.pays || '').toLowerCase()] || d.pays, T('pays', 'country'));
+        const f = _discogsFormats(d.formats);
+        siVide('itemDisqueSupport', f.support, T('support', 'format'));
+        siVide('itemDisqueNb', f.nb ? String(f.nb) : '', '');
+        siVide('itemDisquePressage', f.pressage, T('pressage', 'pressing'));
+        siVide('itemDisqueRemaster', f.remaster, '');
+        siVide('itemDisqueBoitier', f.boitier, T('conditionnement', 'packaging'));
+        siVide('itemEditionInfo', [d.serie, f.precisions].filter(Boolean).join(' — '), T("précisions d'édition", 'edition details'));
+        if (d.duree) siVide('itemDisqueDuree', `${Math.floor(d.duree / 60)}:${String(d.duree % 60).padStart(2, '0')}`, T('durée', 'running time'));
+        const g = _discogsGenre(d);
+        if (g) siVide('itemDisqueGenre', genreLabel(g), 'genre');
+        siVide('itemDisqueStyle', (d.styles || []).join(', '), 'style');
+        _majStylesProposes();
+        const divers = (d.artistes || []).some(n => /^various/i.test(n));
+        if ((f.compilation || divers) && !$('itemDisqueCompilation').checked) $('itemDisqueCompilation').checked = true;
+        // Artistes : seulement si ni groupe ni artiste n'est encore saisi.
+        const crees = [], list = $('itemAuthorsList'), selG = $('itemDisqueGroupe');
+        const deja = (selG && selG.value) || [...list.querySelectorAll('.item-author-select')].some(s => s.value);
+        const noms = divers ? [] : (d.artistes || []);
+        if (!deja && noms.length) {
+          list.innerHTML = '';
+          for (const nom of noms) {
+            const cle = _normNom(nom);
+            const formation = cache.authors.find(a => estGroupe(a) && authorInActiveCollection(a) && _normNom(a.nom) === cle);
+            let a = formation || _trouverAuteur(nom);
+            if (!a) {
+              const band = _NOM_DE_GROUPE.test(nom);
+              a = await _creerAuteurDepuisNom(nom, band ? { nom, prenom: '' } : undefined);
+              if (!a) continue;
+              crees.push(authorDisplay(a));
+              if (band) { definirGroupe(a.id, []); try { await saveGroupes(); } catch (e) { console.warn('[Discogs] groupe non enregistré', e); } }
+            }
+            if (estGroupe(a) && selG && !selG.value) _majListeGroupesOeuvre(a.id);
+            else addAuthorRow(a.id, ['Artiste principal']);
+          }
+          remplis.push(T('artistes', 'artists'));
+        }
+        _majLienFiche();
+        toast(T(`Discogs n° ${d.id} associé`, `Discogs no. ${d.id} linked`) + (remplis.length ? T(' — complété : ', ' — filled: ') + remplis.join(', ') : ''));
+        if (crees.length) setTimeout(() => toast(T(`Fiche(s) créée(s) : ${crees.join(', ')}`, `Record(s) created: ${crees.join(', ')}`)), 1500);
+      }
+      // Le champ de la fiche : visible pour les disques. L'icône ouvre le pressage noté, ou,
+      // tant qu'il n'y en a pas, la recherche Discogs (code-barres, sinon artiste et titre).
+      function _majDiscogs() {
+        const bloc = document.getElementById('formFieldDiscogs'), champ = document.getElementById('itemDiscogsUrl');
+        if (!bloc || !champ) return;
+        const cat = document.getElementById('itemCategory')?.value || '';
+        const disque = !_ficheEstPin && (cat ? !!archetypeForCategory(cat).showDisque : _estCollDisque(_collPourNouvelleFiche(cat)));
+        bloc.style.display = disque ? '' : 'none';
+        const saisie = champ.value.trim(), f = discogsDepuisUrl(saisie), a = document.getElementById('itemDiscogsLien');
+        const g = document.getElementById('itemDisqueGroupe');
+        const qui = (g && g.value ? authorById(g.value)?.nom : '') || '';
+        const premier = qui ? null : authorById(document.querySelector('#itemAuthorsList .item-author-select')?.value);
+        const q = [premier ? authorDisplay(premier) : qui, document.getElementById('itemTitle').value.trim()].filter(Boolean).join(' ');
+        a.href = f ? f.url : (lienDiscogsEan(document.getElementById('itemIsbn').value) || (q ? `https://www.discogs.com/search/?q=${encodeURIComponent(q)}&type=release` : 'https://www.discogs.com/search/?type=release'));
+        a.title = f ? T('Ouvrir ce pressage sur Discogs', 'Open this release on Discogs') : T('Chercher ce disque sur Discogs', 'Search this record on Discogs');
+        const aide = document.getElementById('itemDiscogsAide');
+        aide.textContent = saisie && !f ? T("Ce n'est pas l'adresse d'un pressage Discogs (…/release/12345…).", 'This is not a Discogs release address (…/release/12345…).')
+          : f ? T(`Pressage n° ${f.id}.`, `Release no. ${f.id}.`) : '';
+        aide.classList.toggle('erreur', !!(saisie && !f));
+      }
+      document.addEventListener('DOMContentLoaded', () => {
+        const f = document.getElementById('itemForm');
+        if (f) f.addEventListener('paste', ev => {
+          const d = discogsLirePresse(ev.clipboardData ? ev.clipboardData.getData('text') : '');
+          if (!d) return;
+          ev.preventDefault();
+          const bloc = document.getElementById('formFieldDiscogs');
+          if (bloc && bloc.style.display === 'none') { toast(T('Cette fiche n’est pas celle d’un disque.', 'This record is not a disc.'), 'error'); return; }
+          appliquerDiscogs(d);
+        });
+        const a = document.getElementById('itemDiscogsLien');
+        if (a) ['pointerdown', 'focus'].forEach(t => a.addEventListener(t, _majDiscogs));   // titre et artiste ont pu changer
+        const lien = document.getElementById('discogsInstaller');
+        if (lien) lien.href = 'javascript:' + encodeURIComponent('(' + _boutonDiscogs.toString() + ')()');
+      });
+
       // ── La tradition ─────────────────────────────────────────────────────────
       // L'école dont relève une œuvre : franco-belge, comics, fumetti, manga… Ce
       // n'est ni une catégorie (une intégrale peut être franco-belge ou comics), ni
@@ -27112,6 +27408,7 @@ ${nom ? '\n' + nom : ''}`)
       }
 
       function _majBedetheque(depuisUrl) {
+        _majDiscogs();
         const bloc = document.getElementById('formFieldBedetheque');
         const champUrl = document.getElementById('itemBdtUrl');
         const champId = document.getElementById('itemBdtId');
@@ -31300,6 +31597,7 @@ ${nom ? '\n' + nom : ''}`)
 
       function renderDashboard() {
         _majHeroTableauDeBord();
+        _majCatUnique();
         _majBandeauScission();
         const collItems = cache.items.filter(i => itemInActiveCollection(i));
         const isPins = _activeCollection === 'pins';
@@ -31311,6 +31609,7 @@ ${nom ? '\n' + nom : ''}`)
         const totalValue = collItems.reduce((s, i) => s + (i.cote || i.prixAchat || 0), 0);
         const categoriesUsed = new Set(collItems.map(i => i.categorie).filter(Boolean)).size;
         const masquees = new Set((moduleById(_activeCollection)?.dashboard?.statsMasquees) || []);
+        if (_categorieUnique()) masquees.add('cats');
         // Pin's : artistes du motif et éditeurs sont deux métiers distincts, comptés
         // séparément. Éditions limitées et signatures n'y ont pas de sens.
         if (isPins) {
@@ -31354,7 +31653,7 @@ ${nom ? '\n' + nom : ''}`)
       <div style="flex:1;min-width:0">
         <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(i.titre)}</div>
         <div class="muted" style="font-size:12px">${escapeHTML(subtitle)}</div>
-        <div class="muted" style="font-size:11px">${escapeHTML(i.categorie || "")}</div>
+        <div class="muted" style="font-size:11px">${escapeHTML(_catVisible(i))}</div>
       </div>
     </div>`;
         }).join("") : `<div class="empty"><div class="icon">${isPins ? iconeColl(moduleById('pins')) : "📚"}</div>${isPins ? T("Votre collection de pin's est vide. Commencez par ajouter un pin's !", "Your pin collection is empty. Start by adding a pin!") : T("Votre collection est vide. Commencez par ajouter une œuvre !", "Your collection is empty. Start by adding a work!")}</div>`;
@@ -33266,6 +33565,7 @@ ${nom ? '\n' + nom : ''}`)
       }
 
       function applyFilters() {
+        _majCatUnique();
         // Convertir les souhaités en pseudo-items pour affichage dans la collection
         const wishItems = (cache.wishlist || []).map(w => ({
           _isWish: true,
@@ -33451,7 +33751,7 @@ ${nom ? '\n' + nom : ''}`)
                 })()
                 : `<div class="grid${sm ? " grid-sm" : ""}">${g.items.map(i => cardItemHTML(i, sm)).join("")}</div>`;
               return `<div class="cat-section">
-          <div class="cat-section-header">
+          <div class="cat-section-header"${groups.length === 1 && _categorieUnique() ? ' hidden style="display:none"' : ''}>
             <span class="cat-title">${escapeHTML(g.cat)}</span>
             <span class="cat-count">${g.items.length} ${T(`œuvre${g.items.length > 1 ? "s" : ""}`, `work${g.items.length > 1 ? "s" : ""}`)}</span>
           </div>
@@ -33487,7 +33787,7 @@ ${nom ? '\n' + nom : ''}`)
       ${_bulkMode ? `<th class="table-cb-col"><input type="checkbox" title="${T(`Tout sélectionner`, `Select all`)}" onclick="toggleSelectAllTable(this)"></th>` : ""}
       <th class="${thClass("titre")}"        onclick="setTableSort('titre')">${T("Titre", "Title")}</th>
       <th style="width:100px"></th>
-      <th class="${thClass("categorie")}"    onclick="setTableSort('categorie')">${T("Catégorie", "Category")}</th>
+      <th class="col-cat ${thClass("categorie")}"    onclick="setTableSort('categorie')">${T("Catégorie", "Category")}</th>
       <th class="${thClass("auteurs")}"      onclick="setTableSort('auteurs')">${T("Auteur(s)", "Author(s)")}</th>
       <th style="width:36px;text-align:center"></th>
       <th class="${thClass("editeur")}"      onclick="setTableSort('editeur')">${T("Éditeur", "Publisher")}</th>
@@ -33499,7 +33799,7 @@ ${nom ? '\n' + nom : ''}`)
               let lastCatNorm = null, lastCatLabel = null, lastSubKey = null;
               list.forEach(i => {
                 // Séparateur de catégorie en mode cat_chrono (comparaison normalisée)
-                if (sort === "cat_chrono" && !tableSort.col) {
+                if (sort === "cat_chrono" && !tableSort.col && !_categorieUnique()) {
                   const c = i.categorie || T("Non catégorisé", "Uncategorised");
                   const n = _normCat(c);
                   if (n !== lastCatNorm) {
@@ -33519,7 +33819,7 @@ ${nom ? '\n' + nom : ''}`)
                   const prioLabel = { haute: T("🔴 Haute", "🔴 High"), normale: T("🟡 Normale", "🟡 Normal"), basse: T("🟢 Basse", "🟢 Low") }[i._wishPriorite] || T("Souhaité", "Wished");
                   rows.push(`<tr class="wish-row" onclick="openWishForm('${i.id}')">
             <td><strong>${escapeHTML(i.titre || "")}</strong>${i.serie ? `<div class="muted" style="font-size:12px">${escapeHTML(i.serie)}</div>` : ""} <span class="badge-wish">🎯 ${T("Souhaité", "Wished")}</span></td>
-            <td>${i.categorie ? `<span class="tag cat">${escapeHTML(i.categorie)}</span>` : ""}</td>
+            <td class="col-cat">${i.categorie ? `<span class="tag cat">${escapeHTML(i.categorie)}</span>` : ""}</td>
             <td>${escapeHTML(i._wishAuteurs || "")}</td>
             <td></td>
             <td>${escapeHTML(i.editeur || "")}</td>
@@ -33538,7 +33838,7 @@ ${nom ? '\n' + nom : ''}`)
             ${_bulkMode ? `<td class="table-cb-col"><input type="checkbox" class="card-select-cb" ${_selectedItems.has(i.id) ? "checked" : ""} onclick="event.stopPropagation();bulkCheckboxClick('${i.id}',this,event)"></td>` : ""}
             <td class="table-title-cell"${i.images?.[0] ? ` data-cover="${escapeHTML(i.images[0])}"` : ""} onmouseenter="showCoverTooltip(event,this)" onmouseleave="hideCoverTooltip()"><strong>${isAllCollection() ? `<span title="${escapeHTML(moduleById(i.collectionType || 'bd').label)}">${moduleById(i.collectionType || 'bd').icon}</span> ` : ""}${escapeHTML(i.titre || "")}</strong>${i.serie ? `<div class="muted" style="font-size:12px">${escapeHTML(i.serie)}</div>` : ""}</td>
             <td style="white-space:nowrap">${i.editionOriginale ? '<span class="badge-eo">EO</span> ' : ""}${_badgeRemasterHTML(i) ? _badgeRemasterHTML(i) + ' ' : ''} ${i.signe ? `<span class="badge-signed">${T('Signé', 'Signed')}</span> ` : ""}${(i.dedicaceSignature || i.dedicaceCheck) ? `<span class="badge-signed">${T('Déd. sig.', 'Ded. sig.')}</span> ` : ""}${i.dedicaceDessin ? `<span class="badge-signed">${T('Déd. dessin', 'Ded. drawing')}</span> ` : ""}${i.dedicaceTampon ? `<span class="badge-signed">${T('Déd. tampon', 'Ded. stamp')}</span>` : ""}</td>
-            <td><span class="tag cat">${escapeHTML(i.categorie || "")}</span></td>
+            <td class="col-cat">${_catVisible(i) ? `<span class="tag cat">${escapeHTML(i.categorie)}</span>` : ''}</td>
             <td style="line-height:1.6">${authors}</td>
             <td style="text-align:center;font-size:18px" title="${escapeHTML(_drapeauxItem(i).titre)}">${_drapeauxItem(i).flags}</td>
             <td>${escapeHTML(editeurDe(i))}</td>
@@ -33644,7 +33944,7 @@ ${nom ? '\n' + nom : ''}`)
           }
       <div class="card-meta">
         ${isAllCollection() ? (() => { const m = moduleById(i.collectionType || 'bd'); return `<span class="tag" title="${escapeHTML(m.label)}" style="background:${m.accent}22;border-color:${m.accent}66;color:var(--ink)">${iconeColl(m)} ${escapeHTML(m.label)}</span>`; })() : ""}
-        <span class="tag cat" title="${escapeHTML(i.categorie || "")}">${escapeHTML(i.categorie || "—")}</span>
+        ${i.categorie && !_catVisible(i) ? '' : `<span class="tag cat" title="${escapeHTML(i.categorie || "")}">${escapeHTML(i.categorie || "—")}</span>`}
         ${(i.categoriesSecondaires || []).map(c => `<span class="tag cat-sec" title="${escapeHTML(c)}">${escapeHTML(c)}</span>`).join("")}
         ${(() => { const d = _drapeauxItem(i); return d.flags ? `<span title="${escapeHTML(d.titre)}" style="font-size:16px;line-height:1">${d.flags}</span>` : "" })()}
         ${(i.objetsAssocies || []).length ? `<span title="${T(`Objets associés :`, `Related objects:`)} ${escapeHTML([...new Set((i.objetsAssocies || []).map(o => moduleById(o.type).label))].join(', '))}" style="font-size:13px;line-height:1;opacity:.85">🔗${[...new Set((i.objetsAssocies || []).map(o => moduleById(o.type).icon))].join('')}</span>` : ""}
@@ -35791,7 +36091,7 @@ ${nom ? '\n' + nom : ''}`)
         // Init carousel state si diaporama activé
         if (hasDiaporama) { _pcImgs = imgs; _pcNames = imgNames; _pcIdx = 0; }
 
-        const infoMeta = `<span class="tag cat">${escapeHTML(it.categorie || "")}</span>${(!isDisque && TRADITIONS[it.tradition]) ? `<span class="tag" title="${T('Tradition', 'Tradition')}">${escapeHTML(traditionLibelle(it.tradition))}</span>` : ""}${(it.categoriesSecondaires || []).map(c => `<span class="tag cat-sec">${escapeHTML(c)}</span>`).join("")}${it.editionOriginale ? `<span class="badge-eo">${_lang === 'en' ? 'Original Edition' : 'Édition Originale'}</span>` : ""}${_badgeRemasterHTML(it)}${it.signe ? `<span class="badge-signed">${_lang === 'en' ? 'Signed' : 'Signé'}</span>` : ""}${(it.dedicaceSignature || it.dedicaceCheck) ? `<span class="badge-signed">${_lang === 'en' ? 'Dedication sig.' : 'Dédicace sig.'}</span>` : ""}${it.dedicaceDessin ? `<span class="badge-signed">${_lang === 'en' ? 'Dedication draw.' : 'Dédicace dessin'}</span>` : ""}`;
+        const infoMeta = `${_catVisible(it) ? `<span class="tag cat">${escapeHTML(it.categorie)}</span>` : ''}${(!isDisque && TRADITIONS[it.tradition]) ? `<span class="tag" title="${T('Tradition', 'Tradition')}">${escapeHTML(traditionLibelle(it.tradition))}</span>` : ""}${(it.categoriesSecondaires || []).map(c => `<span class="tag cat-sec">${escapeHTML(c)}</span>`).join("")}${it.editionOriginale ? `<span class="badge-eo">${_lang === 'en' ? 'Original Edition' : 'Édition Originale'}</span>` : ""}${_badgeRemasterHTML(it)}${it.signe ? `<span class="badge-signed">${_lang === 'en' ? 'Signed' : 'Signé'}</span>` : ""}${(it.dedicaceSignature || it.dedicaceCheck) ? `<span class="badge-signed">${_lang === 'en' ? 'Dedication sig.' : 'Dédicace sig.'}</span>` : ""}${it.dedicaceDessin ? `<span class="badge-signed">${_lang === 'en' ? 'Dedication draw.' : 'Dédicace dessin'}</span>` : ""}`;
         const infoDl = `
     ${disqueDl}${filmDl}${pinDl}
     ${it.editeur && !isPin ? `<dt>${isDisque ? T('Label', 'Label') : isFilm ? T('Éditeur vidéo', 'Video publisher') : t('detail.publisher_label')}</dt><dd>${escapeHTML(it.editeur)}${it.collection ? ` — ${escapeHTML(it.collection)}` : ""}</dd>` : ""}
@@ -35799,6 +36099,7 @@ ${nom ? '\n' + nom : ''}`)
     ${itemLangues(it).length ? `<dt>${t('detail.lang_label')}</dt><dd>${itemLangues(it).map(l => { const f = languageFlag(l); return (f ? f + ' ' : '') + escapeHTML(l) }).join(', ')}</dd>` : ""}
     ${it.paysEdition ? `<dt>${t('detail.country_label')}</dt><dd>${escapeHTML(it.paysEdition)}</dd>` : ""}
     ${it.isbn ? `<dt>${isDisque ? T('Code-barres', 'Barcode') : (_upcDeLaFiche(it) ? 'UPC' : t('detail.isbn_label'))}</dt><dd>${escapeHTML(it.isbn)}${_upcDeLaFiche(it) ? `<div class="muted" style="font-size:12px">${escapeHTML(_upcDescription(_upcDeLaFiche(it)))}</div>` : ''}${_renvoiFicheHTML(it, isDisque)}</dd>` : ""}
+    ${isDisque && discogsDepuisUrl(it.discogsUrl) ? (d => `<dt>Discogs</dt><dd>${T('Pressage', 'Release')} ${d.id} <a class="lien-fiche" href="${d.url}" target="_blank" rel="noopener noreferrer">Discogs ↗</a></dd>`)(discogsDepuisUrl(it.discogsUrl)) : ''}
     ${(!isDisque && (it.bedethequeId || it.bedethequeUrl)) ? (() => { const _l = bdtLien(it.bedethequeUrl, it.bedethequeId); return `<dt>Bédéthèque</dt><dd>${it.bedethequeId ? `${T('Identifiant', 'Identifier')} ${escapeHTML(it.bedethequeId)}` : ''}${_l ? `<a class="lien-fiche" href="${escapeHTML(_l)}" target="_blank" rel="noopener noreferrer" title="${T('Ouvrir la fiche sur Bédéthèque', 'Open the page on Bédéthèque')}">${T('Voir la fiche', 'Open page')} ↗</a>` : ''}</dd>`; })() : ""}
     ${it.nbPages ? `<dt>${isPortfolio ? t('detail.planches_label') : t('detail.pages_label')}</dt><dd>${it.nbPages}${isPortfolio ? " pl." : " p."}</dd>` : ""}
     ${it.tirage ? `<dt>${t('detail.print_label')}</dt><dd>${escapeHTML(it.tirage)}${it.numeroExemplaire ? ` · ${_lang === 'en' ? 'copy' : 'exemplaire'} ${escapeHTML(it.numeroExemplaire)}` : ""}</dd>` : ""}
@@ -36127,7 +36428,7 @@ ${nom ? '\n' + nom : ''}`)
     <div class="panel">
       <h3><span>${_pinsEd ? `${iconeColl(moduleById('pins'))} ${T("Pin's de cet éditeur", 'Pins from this publisher')}` : `${grp ? '💿' : '📚'} ${T('Œuvres dans la collection', 'Works in the collection')}`} (${items.length})</span></h3>
       ${items.length ? Object.entries(byCat).map(([cat, its]) => `
-        <h4 style="margin-top:16px;color:var(--accent-dark)">${escapeHTML(cat)} <span class="muted" style="font-weight:normal;font-size:14px">(${its.length})</span></h4>
+        <h4 style="margin-top:16px;color:var(--accent-dark)">${escapeHTML(its.every(i => i.categorie && !_catVisible(i)) ? _modLabel(moduleById(its[0].collectionType)) : cat)} <span class="muted" style="font-weight:normal;font-size:14px">(${its.length})</span></h4>
         <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">
           ${its.map(i => {
           const role = (i.auteurs || []).find(au => au.auteurId === id)?.role || "";
@@ -36154,6 +36455,7 @@ ${nom ? '\n' + nom : ''}`)
 
       // --------- Stats view ---------
       function renderStats() {
+        _majCatUnique();
         // Toutes les statistiques portent sur la collection active — elles agrégeaient
         // auparavant l'ensemble des collections, ce qui faussait chaque chiffre.
         const collItems = cache.items.filter(i => itemInActiveCollection(i));
@@ -39110,7 +39412,7 @@ ${nom ? '\n' + nom : ''}`)
       <div class="book-cover-popup">
         ${cover}
         <div class="cover-title">${t}</div>
-        ${it.categorie ? `<div class="cover-sub">${escapeHTML(it.categorie)}</div>` : ''}
+        ${_catVisible(it) ? `<div class="cover-sub">${escapeHTML(it.categorie)}</div>` : ''}
       </div>
     </div>`;
         }).join("");
@@ -40708,7 +41010,7 @@ ${nom ? '\n' + nom : ''}`)
       <div class="book-cover-popup">
         ${cover}
         <div class="cover-title">${title}${tomeInfo}</div>
-        ${it.categorie ? `<div class="cover-sub">${escapeHTML(it.categorie)}</div>` : ''}
+        ${_catVisible(it) ? `<div class="cover-sub">${escapeHTML(it.categorie)}</div>` : ''}
       </div>
     </div>`;
         }).join("");
@@ -40785,7 +41087,7 @@ ${nom ? '\n' + nom : ''}`)
       // Ligne d'album : titre + catégorie + année d'édition, pour distinguer deux
       // éditions d'un même titre (album, intégrale, tirage de tête…).
       function _lrLigne(it, pos, sous) {
-        return { pos, titre: _lrTitre(it), sous: !!sous, cat: it.categorie || '', an: String(it.anneeEdition || '') };
+        return { pos, titre: _lrTitre(it), sous: !!sous, cat: _catVisible(it), an: String(it.anneeEdition || '') };
       }
       // Contenu ordonné d'une étagère : [{b:album} | {p:pile, livres:[…]}]
       function _lrContenuEtagere(shelf, byShelf) {
@@ -40917,7 +41219,7 @@ ${nom ? '\n' + nom : ''}`)
   th,td{border:1px solid #999;padding:3px 6px;vertical-align:top;text-align:left}
   th{background:#eee;font-size:9pt;text-transform:uppercase;letter-spacing:.04em}
   .c-pos{width:20mm;white-space:nowrap}
-  .c-cat{width:42mm}
+  .c-cat{width:42mm${doc.blocs.some(b => b.lignes.some(l => l.cat)) ? '' : ';display:none'}}
   .c-an{width:15mm;text-align:right}
   .case{display:inline-block;width:3.2mm;height:3.2mm;border:1px solid #333;margin-right:5px;vertical-align:-1px}
   tr.groupe td{background:#f4f4f4;font-weight:600}
@@ -42512,8 +42814,8 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
         if (GUEST || !_currentDrawerName) return;
         const nom = _currentDrawerName;
         closeModal('drawerModal');
+        _tiroirAjout = nom;             // avant : une collection à catégorie unique ouvre la fiche aussitôt
         openCategoryPicker();
-        _tiroirAjout = nom;
       }
       async function _removeFromDrawer(id) {
         const it = cache.items.find(i => String(i.id) === String(id));
