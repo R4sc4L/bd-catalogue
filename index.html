@@ -15685,6 +15685,24 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
                       id="itemDisquePays" list="dl-pays" placeholder="ex: France"></div>
                   <div><label data-en="Catalogue number">Référence catalogue</label><input type="text"
                       id="itemDisqueRef" placeholder="ex: 2C 068-14022"></div>
+                  <!-- Gravures autour du trou central, côté lecture : elles départagent deux
+                   pressages d'apparence identique. À relever sur le disque lui-même. -->
+                  <div class="span-2" id="formFieldMatrice"><label for="itemDisqueMatrice"
+                      data-en="Matrix / runout">Matrice</label><input type="text" id="itemDisqueMatrice"
+                      autocomplete="off" spellcheck="false"
+                      placeholder="ex: DIDP-170722 1 B01 — plusieurs disques : CD1 : … ; CD2 : …"
+                      data-en-ph="e.g. DIDP-170722 1 B01 — several discs: CD1: … ; CD2: …">
+                    <div class="bdt-aide"
+                      data-en="Engraved around the centre hole, on the playing side. Tilt the disc under a raking light.">
+                      Gravée autour du trou central, côté lecture. Inclinez le disque sous une lumière rasante.</div>
+                  </div>
+                  <div id="formFieldIfpiMastering"><label for="itemDisqueIfpiMastering"
+                      data-en="IFPI mastering code">Code IFPI mastering</label><input type="text"
+                      id="itemDisqueIfpiMastering" autocomplete="off" spellcheck="false" placeholder="ex: IFPI L328"
+                      data-en-ph="e.g. IFPI L328"></div>
+                  <div id="formFieldIfpiMoule"><label for="itemDisqueIfpiMoule" data-en="IFPI mould code">Code IFPI
+                      moulage</label><input type="text" id="itemDisqueIfpiMoule" autocomplete="off" spellcheck="false"
+                      placeholder="ex: IFPI 50DC" data-en-ph="e.g. IFPI 50DC"></div>
                   <div><label data-en="Sleeve condition">État de la pochette</label>
                     <select id="itemDisqueEtatPochette">
                       <option value=""></option>
@@ -23372,6 +23390,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
           'colleDansAlbum', 'collePage', 'lu', 'dateLecture', 'preteA', 'datePret', 'retourPrevu',
           // Disques (CD / Vinyle / DVD) — même sac JSONB, aucune colonne SQL à créer
           'disqueSupport', 'disqueNb', 'disqueDuree', 'disqueGenre', 'disqueStyle', 'disquePressage', 'disqueRemaster',
+          'disqueMatrice', 'disqueIfpiMastering', 'disqueIfpiMoule',
           'disquePays', 'disqueRef', 'disqueEtatPochette', 'disqueCompilation',
           'disqueGroupe', 'disqueGroupeId', 'disqueGroupeNat', 'disqueMusiciens', 'disqueDateOrigine',
           'disqueBoitier', 'disqueLivret', 'disqueLivretPages', 'disqueEncarts',
@@ -26234,6 +26253,9 @@ ${nom ? '\n' + nom : ''}`)
           _setD("itemDisqueRemaster", it.disqueRemaster);
           _setD("itemDisquePays", it.disquePays);
           _setD("itemDisqueRef", it.disqueRef);
+          _setD("itemDisqueMatrice", it.disqueMatrice);
+          _setD("itemDisqueIfpiMastering", it.disqueIfpiMastering);
+          _setD("itemDisqueIfpiMoule", it.disqueIfpiMoule);
           _setD("itemDisqueEtatPochette", it.disqueEtatPochette);
           // La liste des groupes se reconstruit à chaque ouverture : une fiche créée
           // entre-temps doit y figurer. On lui passe la valeur à présélectionner,
@@ -26826,6 +26848,9 @@ ${nom ? '\n' + nom : ''}`)
           disqueRemaster: document.getElementById("itemDisqueRemaster")?.value.trim() || "",
           disquePays: document.getElementById("itemDisquePays")?.value.trim() || "",
           disqueRef: document.getElementById("itemDisqueRef")?.value.trim() || "",
+          disqueMatrice: document.getElementById("itemDisqueMatrice")?.value.trim() || "",
+          disqueIfpiMastering: document.getElementById("itemDisqueIfpiMastering")?.value.trim() || "",
+          disqueIfpiMoule: document.getElementById("itemDisqueIfpiMoule")?.value.trim() || "",
           disqueEtatPochette: document.getElementById("itemDisqueEtatPochette")?.value || "",
           disqueCompilation: !!document.getElementById("itemDisqueCompilation")?.checked,
           // Le nom reste écrit sur l'œuvre à côté de l'identifiant : un export CSV, une
@@ -33769,7 +33794,7 @@ ${nom ? '\n' + nom : ''}`)
             // les albums du quintet, même si son nom n'est plus sur l'album mais
             // dans la fiche du groupe. L'ancien texte libre reste interrogé pour
             // les albums que la reprise n'a pas encore traités.
-            i.disqueGroupe, i.disqueMusiciens, i.disqueGenre, i.disqueStyle, i.disqueRemaster,
+            i.disqueGroupe, i.disqueMusiciens, i.disqueGenre, i.disqueStyle, i.disqueRemaster, i.disqueRef, i.disqueMatrice, i.disqueIfpiMastering, i.disqueIfpiMoule,
             i.videoTitreOriginal, i.videoGenre, i.videoEdition,
             _membresPourRecherche(i),
             i._isWish ? i._wishAuteurs : (i.auteurs || []).map(a => authorDisplay(authorById(a.auteurId))).join(" ")
@@ -36152,6 +36177,9 @@ ${nom ? '\n' + nom : ''}`)
           [T('Remasterisation', 'Remastering'), it.disqueRemaster],
           [T('Pays de pressage', 'Pressed in'), it.disquePays],
           [T('Référence catalogue', 'Catalogue no.'), it.disqueRef],
+          [T('Matrice', 'Matrix / runout'), it.disqueMatrice],
+          [T('IFPI mastering', 'IFPI mastering'), it.disqueIfpiMastering],
+          [T('IFPI moulage', 'IFPI mould'), it.disqueIfpiMoule],
           [T('Conditionnement', 'Packaging'), it.disqueBoitier],
           [T('Livret', 'Booklet'), it.disqueLivret
             ? (it.disqueLivretPages ? T(`oui — ${it.disqueLivretPages} pages`, `yes — ${it.disqueLivretPages} pages`) : T('oui', 'yes'))
