@@ -3159,7 +3159,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       background: transparent
     }
 
-    .author-card .card-img.placeholder::after {
+    .author-card .card-img.placeholder:not(.groupe)::after {
       content: "👤";
       font-size: 60px;
       color: var(--ink-soft)
@@ -5444,13 +5444,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
     .piste-ligne {
       display: grid;
-      grid-template-columns: 54px minmax(0, 1fr) 76px auto;
+      grid-template-columns: 54px minmax(0, 1.4fr) minmax(0, 1fr) 76px auto;
       gap: 6px;
       margin-bottom: 6px
     }
 
-    .avec-artiste .piste-ligne {
-      grid-template-columns: 54px minmax(0, 1.4fr) minmax(0, 1fr) 76px auto
+    #pistesArtistes[hidden] {
+      display: none
     }
 
     .titres-liste {
@@ -5488,11 +5488,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     }
 
     @media (max-width:560px) {
-      .avec-artiste .piste-ligne {
+      .piste-ligne {
         grid-template-columns: 44px minmax(0, 1fr) 66px auto
       }
 
-      .avec-artiste .piste-ligne .pl-a {
+      .piste-ligne .pl-a {
         grid-column: 2/4;
         grid-row: 2
       }
@@ -19036,7 +19036,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
           const l = (it.auteurs || []).find(a => _lienArtisteSimple(a) && estGroupe(a.auteurId));
           return (l && authorById(l.auteurId)) || null;
         }
-        return cache.authors.find(a => estGroupe(a) && (a.nom || '').trim().toLowerCase() === nom) || null;
+        return cache.authors.find(a => estGroupe(a) && [a.nom || '', authorDisplay(a)].some(n => n.trim().toLowerCase() === nom)) || null;
       }
       // Nom affichable du groupe, fiche ou ancien texte libre.
       // Les membres du groupe d'une œuvre, à plat, pour la recherche plein texte.
@@ -19053,7 +19053,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
       }
       function nomGroupeDeItem(it) {
         const g = groupeDeItem(it);
-        return g ? (g.nom || '') : ((it && it.disqueGroupe) || '');
+        return g ? authorDisplay(g) : ((it && it.disqueGroupe) || '');
       }
       // Qui signe l'œuvre, partout où l'on affiche un nom : le groupe d'abord (il vit dans son
       // propre champ, pas dans la liste des artistes), puis les artistes vedettes. Sans
@@ -25538,15 +25538,25 @@ ${nom ? '\n' + nom : ''}`)
         return map[key] || "";
       }
 
+      // Un groupe n'a pas de prénom, mais une fiche d'artiste devenue groupe peut en garder
+      // un, invisible au formulaire : « Kid Creole and the » + « Kid Creole and the Coconuts ».
+      // S'il est déjà dans le nom, on ne le répète pas ; sinon il en est le début (« Pink » + « Floyd »).
+      function nomReuniDeGroupe(prenom, nom) {
+        const pre = (prenom || '').trim(), n = (nom || '').trim();
+        const cle = v => ' ' + v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+        return !pre || (n && cle(n).includes(cle(pre))) ? n : [pre, n].filter(Boolean).join(' ');
+      }
       function authorDisplay(a) {
         if (!a) return "—";
         if (a.pseudonyme) return a.pseudonyme;
+        if (a.prenom && estGroupe(a)) return nomReuniDeGroupe(a.prenom, a.nom);
         return [a.prenom, a.nom].filter(Boolean).join(" ");
       }
       // Clé de tri alphabétique : pseudonyme s'il existe (identité affichée), sinon nom de famille puis prénom.
       function authorSortKey(a) {
         if (!a) return "zzz";
         if (a.pseudonyme) return a.pseudonyme.toLowerCase();
+        if (estGroupe(a)) return authorDisplay(a).toLowerCase();
         if (a.nom) return (a.nom + " " + (a.prenom || "")).trim().toLowerCase();
         return (a.prenom || "").toLowerCase();
       }
@@ -25554,6 +25564,7 @@ ${nom ? '\n' + nom : ''}`)
       function authorDisplaySurnameFirst(a) {
         if (!a) return "—";
         if (a.pseudonyme) return a.pseudonyme;
+        if (estGroupe(a)) return authorDisplay(a) || "—";
         if (a.nom) return [a.nom, a.prenom].filter(Boolean).join(", ");
         return a.prenom || "—";
       }
@@ -27664,7 +27675,7 @@ ${nom ? '\n' + nom : ''}`)
 
       // ── Les titres d'un disque ──────────────────────────────────────────────
       // it.disquePistes = [{ nom: 'CD 1', titres: [{ n:'1', t:'Titre', s:'6:44', a:'artiste' }] }] :
-      // un bloc par disque, `a` seulement sur une compilation. Saisis dans l'onglet « Titres » du
+      // un bloc par disque ; `a` est l'artiste du titre, celui de l'album sauf compilation. Saisis dans l'onglet « Titres » du
       // formulaire, lus dans l'onglet « Titres » de la fiche.
       let _pistes = [], _pisteDisque = 0;
       function _pistesDeItem(it) {
@@ -27737,11 +27748,17 @@ ${nom ? '\n' + nom : ''}`)
       function _ongletDisque(quoi) {
         const f = document.getElementById('itemForm');
         f.classList.toggle('voir-titres', quoi === 'titres');
+        if (quoi === 'titres') _majCompteurPistes();     // l'artiste de l'album a pu changer sur la fiche
         document.querySelectorAll('#disqueOnglets .do-btn').forEach(b => b.setAttribute('aria-selected', b.dataset.quoi === quoi ? 'true' : 'false'));
       }
       function _majCompteurPistes() {
         const n = _pistes.reduce((t, d) => t + d.titres.filter(x => (x.t || '').trim()).length, 0);
         const c = document.getElementById('pistesCompte'); if (c) c.textContent = n ? ` (${n})` : '';
+        const ba = document.getElementById('pistesArtistes'), qui = _artisteDeLAlbum();
+        if (ba) {
+          ba.hidden = !qui || !_pistes.some(x => x.titres.some(p => (p.t || '').trim() && !(p.a || '').trim()));
+          ba.textContent = T(`Mettre « ${qui} » aux titres sans artiste`, `Set “${qui}” on tracks without an artist`);
+        }
         const d = _pistes[_pisteDisque], r = document.getElementById('pistesResume');
         if (!d || !r) return;
         const l = d.titres.filter(x => (x.t || '').trim()), du = _dureeTitres(l);
@@ -27750,23 +27767,44 @@ ${nom ? '\n' + nom : ''}`)
       function _dessinerPistes() {
         const z = document.getElementById('pistesZone'); if (!z) return;
         const plusieurs = _pistes.length > 1, d = _pistes[_pisteDisque];
-        const avecArtiste = !!document.getElementById('itemDisqueCompilation')?.checked || _pistes.some(x => x.titres.some(p => p.a));
         z.innerHTML = `<div class="pistes-disques" role="tablist">${_pistes.map((x, k) => `<button type="button" class="do-btn" role="tab" aria-selected="${k === _pisteDisque}" onclick="_choisirDisque(${k})">${escapeHTML((x.nom || '').trim() || `CD ${k + 1}`)}</button>`).join('')}
             <button type="button" class="do-btn" onclick="_ajouterDisque()">＋ ${T('Disque', 'Disc')}</button></div>
           ${plusieurs ? `<div class="pistes-nom"><input type="text" value="${escapeHTML(d.nom || '')}" placeholder="CD ${_pisteDisque + 1}" aria-label="${T('Nom du disque', 'Disc name')}" oninput="_pistes[_pisteDisque].nom=this.value" onchange="_dessinerPistes()">
             <button type="button" class="ghost" onclick="_retirerDisque()">🗑 ${T('Retirer ce disque', 'Remove this disc')}</button></div>` : ''}
-          <div class="pistes-liste${avecArtiste ? ' avec-artiste' : ''}">${d.titres.map((x, k) => `<div class="piste-ligne" data-k="${k}">
+          <div class="pistes-liste">${d.titres.map((x, k) => `<div class="piste-ligne" data-k="${k}">
             <input type="text" class="pl-n" data-c="n" value="${escapeHTML(x.n || '')}" aria-label="${T('Numéro', 'Number')}">
             <input type="text" class="pl-t" data-c="t" value="${escapeHTML(x.t || '')}" placeholder="${T('Titre', 'Title')}" aria-label="${T('Titre', 'Title')} ${k + 1}">
-            ${avecArtiste ? `<input type="text" class="pl-a" data-c="a" value="${escapeHTML(x.a || '')}" placeholder="${T('Artiste', 'Artist')}" aria-label="${T('Artiste', 'Artist')}">` : ''}
+            <input type="text" class="pl-a" data-c="a" value="${escapeHTML(x.a || '')}" placeholder="${T('Artiste', 'Artist')}" aria-label="${T('Artiste', 'Artist')} ${k + 1}">
             <input type="text" class="pl-s" data-c="s" value="${escapeHTML(x.s || '')}" placeholder="3:45" inputmode="numeric" aria-label="${T('Durée', 'Length')}">
             <button type="button" class="ghost" onclick="_retirerPiste(${k})" title="${T('Retirer ce titre', 'Remove this track')}" aria-label="${T('Retirer ce titre', 'Remove this track')}">✕</button></div>`).join('')}</div>
-          <div class="pistes-bas"><button type="button" class="secondary" onclick="_ajouterPiste()">＋ ${T('Ajouter un titre', 'Add a track')}</button><span class="muted" id="pistesResume"></span></div>
+          <div class="pistes-bas"><button type="button" class="secondary" onclick="_ajouterPiste()">＋ ${T('Ajouter un titre', 'Add a track')}</button><button type="button" class="ghost" id="pistesArtistes" onclick="_remplirArtistesVides()" hidden></button><span class="muted" id="pistesResume"></span></div>
           <label for="pistesColler">${T('Coller une liste', 'Paste a list')}</label>
           <textarea id="pistesColler" rows="4" placeholder="${T('1. Premier titre 6:44&#10;2. Deuxième titre 7:23&#10;CD 2&#10;1. …', '1. First track 6:44&#10;2. Second track 7:23&#10;CD 2&#10;1. …')}"></textarea>
           <div class="pistes-bas"><button type="button" class="secondary" onclick="_appliquerListeCollee()">${T('Remplir avec cette liste', 'Fill from this list')}</button>
             <span class="muted">${T('Un titre par ligne. Ou collez ici ce que copie le bouton Discogs.', 'One track per line. Or paste what the Discogs button copies.')}</span></div>`;
         _majCompteurPistes();
+      }
+      // L'artiste de l'album en cours de saisie : le groupe, sinon les artistes principaux.
+      // Vide pour « Various Artists » : ce n'est l'artiste d'aucun titre.
+      function _artisteDeLAlbum() {
+        const id = document.getElementById('itemId')?.value;
+        const g = _groupeSaisiDansLOeuvre(id ? cache.items.find(i => i.id === id) : null).nom.trim();
+        const noms = g ? [g] : [...document.querySelectorAll('#itemAuthorsList .author-row')].map(r => ({
+          auteurId: r.querySelector('.item-author-select')?.value || '',
+          roles: [...r.querySelectorAll('.role-dropdown-menu input:checked')].map(c => c.value)
+        })).filter(a => authorById(a.auteurId) && _lienArtisteSimple(a)).map(a => authorDisplay(authorById(a.auteurId)));
+        return noms.filter(n => !/^(various|divers\b|artistes? divers)/i.test(n)).join(', ');
+      }
+      // Complète les titres sans artiste, sur tous les disques ; ce qui est saisi reste.
+      function _remplirArtistesVides(parTitre) {
+        const qui = _artisteDeLAlbum(); let n = 0;
+        _pistes.forEach(d => d.titres.forEach(x => {
+          if (!(x.t || '').trim() || (x.a || '').trim()) return;
+          const a = (parTitre && parTitre.get(_normNom(x.t))) || qui;
+          if (a) { x.a = a; n++; }
+        }));
+        _dessinerPistes();
+        return n;
       }
       function _choisirDisque(k) { _pisteDisque = k; _dessinerPistes(); }
       function _ajouterDisque() {
@@ -27782,7 +27820,8 @@ ${nom ? '\n' + nom : ''}`)
       }
       function _ajouterPiste(apres) {
         const l = _pistes[_pisteDisque].titres, k = apres == null ? l.length : apres + 1;
-        l.splice(k, 0, { n: '', t: '', s: '', a: '' });
+        const memeArtiste = l.length && l.every(x => x.a === l[0].a) ? l[0].a || '' : '';   // disque d'un seul artiste : le suivant est du même
+        l.splice(k, 0, { n: '', t: '', s: '', a: memeArtiste });
         if (l.every(x => /^\d*$/.test(x.n || ''))) l.forEach((x, i) => { x.n = String(i + 1); });   // numéros simples : on renumérote
         _dessinerPistes();
         document.querySelector(`#pistesZone .piste-ligne[data-k="${k}"] .pl-t`)?.focus();
@@ -28015,9 +28054,6 @@ ${nom ? '\n' + nom : ''}`)
         if (gs.length && !_genresFiche.length) { _majListeGenres(gs.map(genreLabel).join(', ')); remplis.push('genre'); }
         siVide('itemDisqueStyle', (d.styles || []).join(', '), 'style');
         _majStylesProposes();
-        if (Array.isArray(d.pistes)) {
-          if (d.pistes.length && !_pistesDuFormulaire().length) { _chargerPistes(_pistesDepuisDiscogs(d.pistes)); remplis.push(T('titres', 'tracks')); }
-        } else setTimeout(() => toast(T('Pour récupérer aussi les titres, réinstallez le bouton Discogs dans vos favoris.', 'To get the tracks too, reinstall the Discogs button in your bookmarks.')), 3000);
         const divers = (d.artistes || []).some(n => /^various/i.test(n));
         if ((f.compilation || divers) && !$('itemDisqueCompilation').checked) $('itemDisqueCompilation').checked = true;
         // Artistes : seulement si ni groupe ni artiste n'est encore saisi.
@@ -28042,6 +28078,13 @@ ${nom ? '\n' + nom : ''}`)
           }
           remplis.push(T('artistes', 'artists'));
         }
+        // Les titres, une fois l'artiste de l'album connu : chacun porte le sien, sinon celui de l'album.
+        if (Array.isArray(d.pistes)) {
+          const neufs = d.pistes.length && !_pistesDuFormulaire().length;
+          if (neufs) { _chargerPistes(_pistesDepuisDiscogs(d.pistes)); remplis.push(T('titres', 'tracks')); }
+          const n = _remplirArtistesVides(new Map(d.pistes.filter(x => x[3]).map(x => [_normNom(x[1]), x[3]])));
+          if (n && !neufs) remplis.push(T('artistes des titres', 'track artists'));
+        } else setTimeout(() => toast(T('Pour récupérer aussi les titres, réinstallez le bouton Discogs dans vos favoris.', 'To get the tracks too, reinstall the Discogs button in your bookmarks.')), 3000);
         _majLienFiche();
         toast(T(`Discogs n° ${d.id} associé`, `Discogs no. ${d.id} linked`) + (remplis.length ? T(' — complété : ', ' — filled: ') + remplis.join(', ') : ''));
         if (crees.length) setTimeout(() => toast(T(`Fiche(s) créée(s) : ${crees.join(', ')}`, `Record(s) created: ${crees.join(', ')}`)), 1500);
@@ -28217,7 +28260,7 @@ ${nom ? '\n' + nom : ''}`)
         sel.innerHTML =
           `<option value="">${T('— Aucun —', '— None —')}</option>` +
           (orphelin ? `<option value="${_GROUPE_TEXTE}">${escapeHTML(orphelin)} — ${T('texte libre, sans fiche', 'free text, no record')}</option>` : '') +
-          groupes.map(g => `<option value="${g.id}">${escapeHTML(g.nom || '')}</option>`).join('') +
+          groupes.map(g => `<option value="${g.id}">${escapeHTML(authorDisplay(g))}</option>`).join('') +
           `<option value="${_GROUPE_NOUVEAU}">${T('＋ Créer un groupe…', '＋ Create a band…')}</option>`;
         sel.value = selection || (orphelin ? _GROUPE_TEXTE : '');
         _majBoutonFicheGroupe();
@@ -28226,7 +28269,7 @@ ${nom ? '\n' + nom : ''}`)
         const v = document.getElementById('itemDisqueGroupe')?.value || '';
         if (v === _GROUPE_TEXTE) return { id: '', nom: existing?.disqueGroupe || '' };
         if (!v || v === _GROUPE_NOUVEAU) return { id: '', nom: '' };
-        return { id: v, nom: authorById(v)?.nom || '' };
+        return { id: v, nom: authorById(v) ? authorDisplay(authorById(v)) : '' };
       }
       function _majBoutonFicheGroupe() {
         const sel = document.getElementById('itemDisqueGroupe');
@@ -28295,8 +28338,22 @@ ${nom ? '\n' + nom : ''}`)
 
       // ── Formulaire d'artiste : nature de la fiche et membres ─────────────────
       let _authorEstGroupe = false;
+      let _authorNomAvantGroupe = null;   // prénom, nom et pseudo réunis en un nom de groupe, pour revenir en arrière
       function setAuthorTypeGroupe(estGroupe) {
         _authorEstGroupe = !!estGroupe;
+        // Le prénom et le pseudonyme disparaissent du formulaire d'un groupe : leur contenu
+        // passe dans le nom, au vu de tous, au lieu de rester caché dans la fiche.
+        const chNom = document.getElementById('authorLastName'), chPre = document.getElementById('authorFirstName'), chPseudo = document.getElementById('authorPseudo');
+        if (_authorEstGroupe && (chPre.value.trim() || chPseudo.value.trim())) {
+          const avant = { nom: chNom.value, prenom: chPre.value, pseudo: chPseudo.value };
+          chNom.value = chPseudo.value.trim() || nomReuniDeGroupe(chPre.value, chNom.value);
+          chPre.value = chPseudo.value = '';
+          _authorNomAvantGroupe = { ...avant, reuni: chNom.value };
+        } else if (!_authorEstGroupe && _authorNomAvantGroupe) {
+          const m = _authorNomAvantGroupe;
+          if (chNom.value === m.reuni) { chNom.value = m.nom; chPre.value = m.prenom; chPseudo.value = m.pseudo; }
+          _authorNomAvantGroupe = null;
+        }
         const solo = document.getElementById('authorTypeSolo');
         const grp = document.getElementById('authorTypeGroupe');
         if (solo) solo.setAttribute('aria-pressed', _authorEstGroupe ? 'false' : 'true');
@@ -28449,6 +28506,7 @@ ${nom ? '\n' + nom : ''}`)
         // d'œuvre qui crée un artiste à la volée sait à quelle collection il appartient.
         _authorFormArtistePin = !!opts.artistePin || (!!id && estArtistePin(id));
         _majListeCollectionsArtiste(opts.collection);
+        _authorNomAvantGroupe = null;
         setAuthorTypeGroupe(false);
         _surChoixCollectionArtiste();
         adaptAuthorFormToCollection();
@@ -35013,7 +35071,7 @@ ${nom ? '\n' + nom : ''}`)
       <button class="card-edit-btn" title="${editTitle}" onclick="event.stopPropagation();openAuthorForm('${a.id}')">✏️</button>
       ${marqueGroupe}
       ${a.estCollectionne ? `<span title="${starTitle}" style="position:absolute;top:8px;left:8px;z-index:2;font-size:16px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))">⭐</span>` : ""}
-      <div class="card-img ${a.photoUrl ? "" : "placeholder"}">${a.photoUrl ? `<img src="${_safeUrl(a.photoUrl)}">` : (grp ? '<span style="font-size:34px;opacity:.5">👥</span>' : "")}</div>
+      <div class="card-img ${a.photoUrl ? "" : (grp ? "placeholder groupe" : "placeholder")}">${a.photoUrl ? `<img src="${_safeUrl(a.photoUrl)}">` : (grp ? '<span style="font-size:64px;opacity:.5">👥</span>' : "")}</div>
       <div class="card-body">
         <div class="card-title">${escapeHTML(authorDisplay(a))}</div>
         <div class="card-sub">${a.nationalite ? `<span class="muted">${escapeHTML(libelleNationalite())} :</span> ${escapeHTML(a.nationalite)}` : ""}${grp && membres.length ? `<div class="muted" style="font-size:11px;margin-top:2px">${membres.length} ${T(`membre${membres.length > 1 ? 's' : ''}`, `member${membres.length > 1 ? 's' : ''}`)}</div>` : ""}</div>
@@ -36771,7 +36829,7 @@ ${nom ? '\n' + nom : ''}`)
         // lus dessus), sinon l'ancien texte libre de l'album, tel qu'il a été saisi.
         const _grp = isDisque ? groupeDeItem(it) : null;
         const _grpNat = _grp ? (_grp.nationalite || '') : (it.disqueGroupeNat || '');
-        const _grpNom = _grp ? (_grp.nom || '') : (it.disqueGroupe || '');
+        const _grpNom = _grp ? authorDisplay(_grp) : (it.disqueGroupe || '');
         const _grpLigne = !_grpNom ? '' :
           (_grp ? `<a href="#" onclick="event.preventDefault();renderAuthorDetail('${_grp.id}')">${escapeHTML(_grpNom)}</a>` : escapeHTML(_grpNom))
           + (_grpNat ? ` — ${nationaliteFlag(_grpNat)} ${escapeHTML(_grpNat)}`.trimEnd() : '');
@@ -37161,7 +37219,7 @@ ${nom ? '\n' + nom : ''}`)
       </div>
       <div class="detail-info">
         <h2>${escapeHTML(authorDisplay(a))}${grp ? ` <span title="${T('Groupe / formation', 'Band / line-up')}" style="font-size:18px;vertical-align:middle;opacity:.85">👥</span>` : ""}${a.estCollectionne ? ` <span title="${T(`Auteur collectionné`, `Collected author`)}" style="font-size:18px;vertical-align:middle;opacity:.85">⭐</span>` : ""}</h2>
-        ${a.pseudonyme && (a.nom || a.prenom) ? `<p class="muted" style="font-size:16px">${escapeHTML([a.prenom, a.nom].filter(Boolean).join(" "))}</p>` : ""}
+        ${!grp && a.pseudonyme && (a.nom || a.prenom) ? `<p class="muted" style="font-size:16px">${escapeHTML([a.prenom, a.nom].filter(Boolean).join(" "))}</p>` : ""}
         <div class="meta-row">
           ${a.nationalite ? `<span>🌍 ${escapeHTML(estArtistePin(a) ? T('Nationalité', 'Nationality') : libelleNationalite())} : ${escapeHTML(a.nationalite)}</span>` : ""}
           ${lifeSpan ? `<span>📅 ${lifeSpan}</span>` : ""}
@@ -45446,7 +45504,7 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
           return { nom: authorDisplay(au), roles };
         }).filter(Boolean);
       }
-      function _venteGroupe(it) { try { const g = groupeDeItem(it); return (g && g.nom) || it.disqueGroupe || ''; } catch (e) { return it.disqueGroupe || ''; } }
+      function _venteGroupe(it) { try { const g = groupeDeItem(it); return (g && authorDisplay(g)) || it.disqueGroupe || ''; } catch (e) { return it.disqueGroupe || ''; } }
       function _venteIsbnValide(s) {
         const c = (s || '').replace(/[\s-]/g, '');
         if (/^\d{13}$/.test(c)) { let t = 0; for (let i = 0; i < 12; i++) t += (+c[i]) * (i % 2 ? 3 : 1); return (10 - t % 10) % 10 === +c[12]; }
