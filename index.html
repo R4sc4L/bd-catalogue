@@ -5997,6 +5997,23 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       width: 64px
     }
 
+    .livret-courants {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex-basis: 100%
+    }
+
+    .livret-courants button {
+      font-size: 12px;
+      padding: 5px 10px
+    }
+
+    .livret-courants button[aria-pressed="true"] {
+      border-color: var(--accent);
+      color: var(--accent)
+    }
+
     /* Genres d'un disque : une puce par genre, le principal en tête */
     .genres-puces {
       display: flex;
@@ -16012,12 +16029,22 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
                       <!-- Livret plié : combien de volets dans chaque sens. Plié en 2 en largeur et
                        en 4 en hauteur = 2 × 4 = 8 volets par côté. -->
                       <span class="livret-plis" id="livretPlis" hidden>
-                        <span><span data-en="folded in">plié en</span> <input type="number" id="itemDisqueLivretVoletsL"
-                            min="1" max="20" placeholder="2" oninput="_majLivretPlis()"
-                            aria-label="Volets en largeur"> <span data-en="across">en largeur</span></span>
-                        <span><span data-en="and in">et en</span> <input type="number" id="itemDisqueLivretVoletsH"
-                            min="1" max="20" placeholder="4" oninput="_majLivretPlis()"
-                            aria-label="Volets en hauteur"> <span data-en="down">en hauteur</span></span>
+                        <span><input type="number" id="itemDisqueLivretVoletsL" min="1" max="20" placeholder="3"
+                            oninput="_majLivretPlis()" aria-label="Volets en largeur"> <span
+                            data-en="panels across">volets en largeur</span></span>
+                        <span>× <input type="number" id="itemDisqueLivretVoletsH" min="1" max="20" placeholder="1"
+                            oninput="_majLivretPlis()" aria-label="Volets en hauteur"> <span
+                            data-en="panels down">volets en hauteur</span></span>
+                        <!-- Le même nombre de plis ne donne pas le même nombre de volets : deux plis à la
+                         suite en font 3, deux plis l'un sur l'autre (en deux, puis encore en deux) 4. -->
+                        <span class="livret-courants" role="group" aria-label="Pliages courants">
+                          <button type="button" class="secondary" data-v="2" onclick="_choisirPliage(2)"
+                            data-en="1 fold: 2 panels">1 pli : 2 volets</button>
+                          <button type="button" class="secondary" data-v="3" onclick="_choisirPliage(3)"
+                            data-en="2 folds side by side: 3 panels">2 plis à la suite : 3 volets</button>
+                          <button type="button" class="secondary" data-v="4" onclick="_choisirPliage(4)"
+                            data-en="2 folds, one over the other: 4 panels">2 plis superposés : 4 volets</button>
+                        </span>
                       </span>
                     </div>
                     <div class="bdt-aide" id="itemLivretAide"></div>
@@ -32118,7 +32145,14 @@ ${nom ? '\n' + nom : ''}`)
         l = l || 1; h = h || 1;
         return { l, h, volets: l * h, faces: l * h * 2 };
       }
+      // Un pliage courant remplit la largeur ; la hauteur déjà saisie ne bouge pas.
+      function _choisirPliage(n) {
+        document.getElementById('itemDisqueLivretVoletsL').value = n;
+        _majLivretPlis();
+      }
       function _majLivretPlis() {
+        const enL = document.getElementById('itemDisqueLivretVoletsL')?.value;
+        document.querySelectorAll('.livret-courants button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === enL ? 'true' : 'false'));
         const aide = document.getElementById('itemLivretAide');
         if (!aide) return;
         const plie = document.getElementById('itemDisqueLivretType').value === 'Plié';
