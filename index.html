@@ -4155,6 +4155,80 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       }
     }
 
+    /* Lexique des codes IFPI : centre d'un CD, usines, limites */
+    svg .lx-cd-data {
+      fill: color-mix(in srgb, var(--accent) 38%, #8d93a0)
+    }
+
+    svg .lx-cd-sillon {
+      fill: none;
+      stroke: rgba(255, 255, 255, .28);
+      stroke-width: .6
+    }
+
+    svg .lx-cd-miroir {
+      fill: #d5d9df
+    }
+
+    svg .lx-cd-plast {
+      fill: #aeb6c1;
+      stroke: #8b939f;
+      stroke-width: .6
+    }
+
+    svg .lx-cd-trou {
+      fill: var(--bg-alt);
+      stroke: #8b939f;
+      stroke-width: .8
+    }
+
+    svg .lx-grav {
+      fill: #7b828d;
+      font-family: ui-monospace, Menlo, monospace;
+      letter-spacing: .4px
+    }
+
+    svg .lx-grav.vif {
+      fill: #14181f;
+      font-weight: 700
+    }
+
+    .lx-ex {
+      display: inline-block;
+      font: 600 12px ui-monospace, Menlo, monospace;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1px 6px;
+      margin-left: 4px
+    }
+
+    .lx-sous {
+      font-size: 15px;
+      margin: 22px 0 8px;
+      color: var(--ink)
+    }
+
+    .lx-usines tr.lx-mien td {
+      background: var(--accent-soft)
+    }
+
+    #lexiqueIfpiModal .table-scroll+.lx-intro {
+      margin-top: 10px
+    }
+
+    .lx-limites {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ink)
+    }
+
+    .lx-limites li {
+      margin-bottom: 6px
+    }
+
     /* Lexique des attaches de pin's */
     svg .lx-at-email {
       fill: var(--accent);
@@ -5291,6 +5365,139 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       display: block
     }
 
+    /* Onglets d'un disque : « Fiche / Titres » au formulaire, « Titres / Détails » à la lecture */
+    .disque-onglets,
+    .pistes-disques {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px
+    }
+
+    .do-btn,
+    body.ui-verre button.do-btn {
+      background: none;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      padding: 9px 14px;
+      color: var(--ink-soft);
+      font: 700 13px "Nunito", sans-serif;
+      cursor: pointer
+    }
+
+    .do-btn:hover,
+    body.ui-verre button.do-btn:hover {
+      color: var(--ink);
+      background: var(--surface-tint)
+    }
+
+    .do-btn[aria-selected="true"],
+    body.ui-verre button.do-btn[aria-selected="true"] {
+      color: var(--accent);
+      border-bottom-color: var(--accent)
+    }
+
+    .disque-onglets.detail {
+      margin-top: 20px
+    }
+
+    #disqueOnglets,
+    #tab-titres {
+      display: none
+    }
+
+    #itemForm.fiche-a-titres:not(.bulk-edit-form) #disqueOnglets {
+      display: flex
+    }
+
+    #itemForm.fiche-a-titres.voir-titres:not(.bulk-edit-form) #tab-titres {
+      display: block
+    }
+
+    #itemForm.fiche-a-titres.voir-titres:not(.bulk-edit-form) .form-tab-panel {
+      display: none
+    }
+
+    .pistes-nom,
+    .pistes-bas {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      margin: 0 0 14px
+    }
+
+    .pistes-nom input {
+      width: 200px
+    }
+
+    .pistes-bas {
+      margin: 10px 0 18px;
+      font-size: 13px
+    }
+
+    .piste-ligne {
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr) 76px auto;
+      gap: 6px;
+      margin-bottom: 6px
+    }
+
+    .avec-artiste .piste-ligne {
+      grid-template-columns: 54px minmax(0, 1.4fr) minmax(0, 1fr) 76px auto
+    }
+
+    .titres-liste {
+      list-style: none;
+      margin: 0;
+      padding: 0
+    }
+
+    .titres-liste li {
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr) auto;
+      gap: 10px;
+      padding: 8px 4px;
+      border-bottom: 1px solid var(--border)
+    }
+
+    .titres-liste .tl-n,
+    .titres-liste .tl-s {
+      color: var(--ink-soft);
+      font-variant-numeric: tabular-nums
+    }
+
+    .titres-liste .tl-n {
+      text-align: right
+    }
+
+    .titres-liste small {
+      display: block;
+      color: var(--ink-soft)
+    }
+
+    .titres-total {
+      margin: 10px 4px 0;
+      font-size: 13px
+    }
+
+    @media (max-width:560px) {
+      .avec-artiste .piste-ligne {
+        grid-template-columns: 44px minmax(0, 1fr) 66px auto
+      }
+
+      .avec-artiste .piste-ligne .pl-a {
+        grid-column: 2/4;
+        grid-row: 2
+      }
+    }
+
     #itemForm.disque-simple #formSection-rattachement,
     #itemForm.disque-simple #formSection-ephemere,
     #itemForm.disque-simple #formSection-pins,
@@ -5758,6 +5965,36 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
     .bdt-ref input {
       min-width: 0
+    }
+
+    /* Livret d'un disque : présence, type, puis pages ou volets */
+    .livret-ligne {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      align-items: center
+    }
+
+    .livret-ligne>select {
+      width: auto;
+      min-width: 170px
+    }
+
+    .livret-plis {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 14px;
+      color: var(--ink)
+    }
+
+    .livret-plis[hidden] {
+      display: none
+    }
+
+    .livret-plis input {
+      display: inline-block;
+      width: 64px
     }
 
     /* Genres d'un disque : une puce par genre, le principal en tête */
@@ -15399,6 +15636,15 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
               <button type="button" class="form-tab" data-tab="tab-etat" onclick="switchFormTab('tab-etat')">✨
                 Particularités</button>
             </div>
+            <!-- Disques : la fiche tient sur une page, les titres ont leur onglet -->
+            <div class="disque-onglets" id="disqueOnglets" role="tablist">
+              <button type="button" class="do-btn" role="tab" aria-selected="true" data-quoi="fiche"
+                onclick="_ongletDisque('fiche')">💿 <span data-en="Record">Fiche</span></button>
+              <button type="button" class="do-btn" role="tab" aria-selected="false" data-quoi="titres"
+                onclick="_ongletDisque('titres')">🎵 <span data-en="Tracks">Titres</span><span
+                  id="pistesCompte"></span></button>
+            </div>
+            <div id="tab-titres"><div id="pistesZone"></div></div>
             <!-- ══ TAB 1 : Informations ══ -->
             <div class="form-tab-panel active" id="tab-infos">
               <div class="form-section">
@@ -15696,12 +15942,18 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
                       data-en="Engraved around the centre hole, on the playing side. Tilt the disc under a raking light.">
                       Gravée autour du trou central, côté lecture. Inclinez le disque sous une lumière rasante.</div>
                   </div>
-                  <div id="formFieldIfpiMastering"><label for="itemDisqueIfpiMastering"
-                      data-en="IFPI mastering code">Code IFPI mastering</label><input type="text"
+                  <div id="formFieldIfpiMastering">
+                    <div class="aide-titre aide-titre-champ"><label for="itemDisqueIfpiMastering"
+                        data-en="IFPI mastering code">Code IFPI mastering</label><button type="button" class="aide-btn aide-mini"
+                        onclick="ouvrirLexiqueIfpi('mastering')" title="Reconnaître un code IFPI"
+                        data-en-title="Reading an IFPI code" aria-label="Reconnaître un code IFPI">?</button></div><input type="text"
                       id="itemDisqueIfpiMastering" autocomplete="off" spellcheck="false" placeholder="ex: IFPI L328"
                       data-en-ph="e.g. IFPI L328"></div>
-                  <div id="formFieldIfpiMoule"><label for="itemDisqueIfpiMoule" data-en="IFPI mould code">Code IFPI
-                      moulage</label><input type="text" id="itemDisqueIfpiMoule" autocomplete="off" spellcheck="false"
+                  <div id="formFieldIfpiMoule">
+                    <div class="aide-titre aide-titre-champ"><label for="itemDisqueIfpiMoule"
+                        data-en="IFPI mould code">Code IFPI moulage</label><button type="button" class="aide-btn aide-mini"
+                        onclick="ouvrirLexiqueIfpi('moulage')" title="Reconnaître un code IFPI"
+                        data-en-title="Reading an IFPI code" aria-label="Reconnaître un code IFPI">?</button></div><input type="text" id="itemDisqueIfpiMoule" autocomplete="off" spellcheck="false"
                       placeholder="ex: IFPI 50DC" data-en-ph="e.g. IFPI 50DC"></div>
                   <div><label data-en="Sleeve condition">État de la pochette</label>
                     <select id="itemDisqueEtatPochette">
@@ -15738,18 +15990,37 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
                       </optgroup>
                     </select>
                   </div>
-                  <div><label data-en="Booklet">Livret</label>
-                    <div style="display:flex;gap:8px;align-items:center">
+                  <div class="span-2" id="formFieldLivret"><label data-en="Booklet">Livret</label>
+                    <div class="livret-ligne">
                       <div class="checkbox-row" style="margin:0">
                         <input type="checkbox" id="itemDisqueLivret" onchange="_syncLivretPages()">
                         <label for="itemDisqueLivret"
                           style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)"
                           data-en="Present">présent</label>
                       </div>
+                      <select id="itemDisqueLivretType" onchange="_syncLivretPages()" title="Type de livret"
+                        data-en-title="Booklet type">
+                        <option value="" data-en="— Type —">— Type —</option>
+                        <option value="Agrafé" data-en="Stapled">Agrafé</option>
+                        <option value="Plié" data-en="Folded (fold-out)">Plié (dépliant)</option>
+                        <option value="Feuillet simple" data-en="Single sheet">Feuillet simple</option>
+                        <option value="Relié au boîtier" data-en="Bound into the case">Relié au boîtier</option>
+                      </select>
                       <input type="number" id="itemDisqueLivretPages" min="1" max="400" placeholder="pages"
                         data-en-ph="pages" style="width:96px" title="Nombre de pages du livret"
                         data-en-title="Number of booklet pages">
+                      <!-- Livret plié : combien de volets dans chaque sens. Plié en 2 en largeur et
+                       en 4 en hauteur = 2 × 4 = 8 volets par côté. -->
+                      <span class="livret-plis" id="livretPlis" hidden>
+                        <span><span data-en="folded in">plié en</span> <input type="number" id="itemDisqueLivretVoletsL"
+                            min="1" max="20" placeholder="2" oninput="_majLivretPlis()"
+                            aria-label="Volets en largeur"> <span data-en="across">en largeur</span></span>
+                        <span><span data-en="and in">et en</span> <input type="number" id="itemDisqueLivretVoletsH"
+                            min="1" max="20" placeholder="4" oninput="_majLivretPlis()"
+                            aria-label="Volets en hauteur"> <span data-en="down">en hauteur</span></span>
+                      </span>
                     </div>
+                    <div class="bdt-aide" id="itemLivretAide"></div>
                   </div>
                   <div class="span-2"><label data-en="Inserts and extras">Encarts et suppléments</label>
                     <input type="text" id="itemDisqueEncarts" placeholder="ex: poster, obi, autocollant, carte postale…"
@@ -19430,6 +19701,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         if (itemForm) {
           Object.values(FICHE_ARCHETYPES).forEach(a => { if (a.formClass) itemForm.classList.remove(a.formClass); });
           if (arch.formClass) itemForm.classList.add(arch.formClass);
+          itemForm.classList.toggle('fiche-a-titres', !!arch.showDisque);
         }
         // Titres de sections
         const st = arch.sectionTitles || {};
@@ -21357,6 +21629,97 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
         openModal('lexiqueCodesComicsModal');
         bd.scrollTop = 0;
       }
+      // ── Lexique des codes IFPI (CD) ─────────────────────────────────────────
+      // Même maquette que les autres lexiques. Le premier dessin montre le centre du disque vu
+      // côté lecture ; `quoi` met en avant la carte du champ d'où l'on vient.
+      const IFPI_USINES = [
+        { code: '01', usine: 'Universal, puis EDC', en: 'Universal, then EDC', pays: ['Allemagne', 'Germany'] },
+        { code: '02', usine: 'PMDC, Louviers (puis Universal, puis Cinram)', en: 'PMDC, Louviers (then Universal, then Cinram)', pays: ['France', 'France'] },
+        { code: '07', usine: 'Sonopress', en: 'Sonopress', pays: ['Allemagne', 'Germany'] },
+        { code: '50', usine: 'Sony DADC, Terre Haute (surtout de 1995 à 2005)', en: 'Sony DADC, Terre Haute (mostly 1995 to 2005)', pays: ['États-Unis', 'United States'] },
+        { code: '72', usine: 'Sony, Pitman', en: 'Sony, Pitman', pays: ['États-Unis', 'United States'] },
+        { code: '94', usine: 'Sony DADC', en: 'Sony DADC', pays: ['Autriche', 'Austria'] },
+      ];
+      // Les codes de moulage à 4 caractères lus dans un champ libre (« CD1 : IFPI 50DC ; CD2 : … »).
+      function _ifpiMoules(texte) {
+        const t = String(texte || '').toUpperCase(), out = [];
+        for (const m of t.matchAll(/IFPI\s*([0-9A-Z]{4,5})(?![0-9A-Z])/g)) out.push(m[1]);
+        if (!out.length && /^\s*[0-9A-Z]{4,5}\s*$/.test(t)) out.push(t.trim());
+        return out.filter(c => c.length === 4 && c[0] !== 'L');
+      }
+      // Couronnes du centre d'un CD. `vif` : 'mastering', 'moulage', 'matrice' ou '' (tout).
+      let _ifpiN = 0;
+      function _ifpiDisque(cx, cy, e, vif) {
+        const id = 'ifpi' + (++_ifpiN), r = k => (k * e).toFixed(1);
+        const arc = (n, k, haut) => haut
+          ? `<path id="${id}${n}" fill="none" d="M${(cx - k * e).toFixed(1)} ${cy}A${r(k)} ${r(k)} 0 0 1 ${(cx + k * e).toFixed(1)} ${cy}"/>`
+          : `<path id="${id}${n}" fill="none" d="M${(cx - k * e).toFixed(1)} ${cy}A${r(k)} ${r(k)} 0 0 0 ${(cx + k * e).toFixed(1)} ${cy}"/>`;
+        const mot = (n, txt, taille, quoi) => `<text class="lx-grav${!vif || vif === quoi ? ' vif' : ''}" style="font-size:${(taille * e).toFixed(1)}px"><textPath href="#${id}${n}" startOffset="50%" text-anchor="middle">${txt}</textPath></text>`;
+        return `<circle class="lx-cd-data" cx="${cx}" cy="${cy}" r="${r(78)}"/>`
+          + [74, 70, 66].map(k => `<circle class="lx-cd-sillon" cx="${cx}" cy="${cy}" r="${r(k)}"/>`).join('')
+          + `<circle class="lx-cd-miroir" cx="${cx}" cy="${cy}" r="${r(62)}"/><circle class="lx-cd-plast" cx="${cx}" cy="${cy}" r="${r(44)}"/>`
+          + `<circle class="lx-cd-trou" cx="${cx}" cy="${cy}" r="${r(17)}"/>`
+          + arc('a', 50, true) + arc('b', 56, false) + arc('c', 33, false)
+          + mot('a', 'DIDP-170722 1', 8.5, 'matrice') + mot('b', 'IFPI L328', 7, 'mastering') + mot('c', 'IFPI 50DC', 7, 'moulage');
+      }
+      function ouvrirLexiqueIfpi(quoi) {
+        let bd = document.getElementById('lexiqueIfpiModal');
+        if (!bd) { bd = document.createElement('div'); bd.className = 'modal-backdrop'; bd.id = 'lexiqueIfpiModal'; document.body.appendChild(bd); }
+        const svg = (inner, l = 260) => `<svg viewBox="0 0 ${l} 172" aria-hidden="true" focusable="false">${inner}</svg>`;
+        const cx = 128, cy = 86;
+        const anatomie = _ifpiDisque(cx, cy, 1, '')
+          + _lxRep(cx + 36, cy - 37, 214, 22, T(`matrice`, `matrix`))
+          + _lxRep(cx + 26, cy + 49, 214, 152, T(`mastering (L…)`, `mastering (L…)`))
+          + _lxRep(cx + 26, cy + 21, 214, 118, T(`moulage`, `mould`))
+          + _lxRep(cx + 40, cy, 214, 76, T(`plastique transparent`, `clear plastic`));
+        const termes = [
+          [T(`Mastering`, `Mastering`), T(`commence par L. Il désigne la machine qui a gravé le master.`, `starts with L. It identifies the machine that cut the master.`)],
+          [T(`Moulage`, `Mould`), T(`en principe, tout autre début. Il désigne l'usine qui a pressé le disque.`, `normally any other start. It identifies the plant that pressed the disc.`)],
+          [T(`Matrice`, `Matrix`), T(`la gravure principale, propre au master utilisé.`, `the main engraving, specific to the master used.`)],
+        ].map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('');
+        const cartes = [
+          {
+            id: 'mastering', nom: T(`Code de mastering`, `Mastering code`), ex: 'IFPI L328',
+            def: T(`Il désigne la machine qui a gravé le master, pas forcément l'usine qui a pressé votre disque. Il se lit dans l'anneau argenté, côté lecture.`,
+              `It identifies the machine that cut the master, not necessarily the plant that pressed your disc. Read it in the silver ring, on the playing side.`),
+            repere: T(`un L juste après « IFPI ».`, `an L right after "IFPI".`)
+          },
+          {
+            id: 'moulage', nom: T(`Code de moulage`, `Mould code`), ex: 'IFPI 50DC',
+            def: T(`C'est lui qui donne l'usine. Sur 4 caractères, les deux premiers désignent l'usine et les deux derniers le moule ; sur 5 caractères, l'usine occupe les trois premiers. Il se lit dans le plastique transparent près du trou, côté imprimé.`,
+              `This is the one that gives the plant. With 4 characters, the first two identify the plant and the last two the mould; with 5, the plant takes the first three. Read it in the clear plastic near the hole, from the label side.`),
+            repere: T(`IFPI 50DC : usine 50, moule DC.`, `IFPI 50DC: plant 50, mould DC.`)
+          },
+        ].map(e => `<article class="lx-carte${quoi === e.id ? ' lx-actif' : ''}">${svg(_ifpiDisque(130, 86, 1, e.id))}<h3>${e.nom} <span class="lx-ex">${e.ex}</span></h3><p>${e.def}</p><p class="lx-repere"><b>${T(`Repère :`, `Typically:`)}</b> ${e.repere}</p></article>`).join('');
+        const miens = _ifpiMoules(document.getElementById('itemDisqueIfpiMoule')?.value);
+        const lignes = IFPI_USINES.map(u => {
+          const a = miens.filter(c => c.startsWith(u.code));
+          return `<tr${a.length ? ' class="lx-mien"' : ''}><td><b>${u.code}</b></td><td>${T(u.usine, u.en)}${a.length ? ` <span class="lx-ex">${T('votre code', 'your code')} : ${a.map(escapeHTML).join(', ')}</span>` : ''}</td><td>${T(u.pays[0], u.pays[1])}</td></tr>`;
+        }).join('');
+        const inconnus = miens.filter(c => !IFPI_USINES.some(u => c.startsWith(u.code)));
+        const limites = [
+          [T(`Les deux codes peuvent désigner des lieux différents.`, `The two codes can point to different places.`), T(`Des CD pressés en Afrique du Sud portent souvent un code de mastering d'Uden, aux Pays-Bas.`, `CDs pressed in South Africa often carry a mastering code from Uden, in the Netherlands.`)],
+          [T(`Ces codes seuls n'identifient pas un fabricant avec certitude.`, `These codes alone do not identify a manufacturer with certainty.`), T(`C'est la règle de Discogs. Regardez aussi la matrice.`, `That is the Discogs rule. Check the matrix too.`)],
+          [T(`L'absence de code ne prouve pas tout.`, `A missing code does not prove everything.`), T(`Les fabricants les ont adoptés peu à peu à partir de 1994 : un CD de 1995 peut ne pas en avoir.`, `Manufacturers adopted them gradually from 1994: a 1995 CD may have none.`)],
+        ].map(([t, d]) => `<li><b>${t}</b> ${d}</li>`).join('');
+        bd.innerHTML = `<div class="modal">
+    <div class="modal-header"><h2>${T(`Reconnaître un code IFPI`, `Reading an IFPI code`)}</h2>
+      <button type="button" class="ghost" onclick="closeModal('lexiqueIfpiModal')" aria-label="${T(`Fermer`, `Close`)}">✕</button></div>
+    <div class="modal-body">
+      <p class="lx-intro">${T(`Deux petits codes gravés au centre du CD. Ils donnent une usine et une époque, mais pas l'édition elle-même. Inclinez le disque sous une lumière rasante pour les lire.`,
+          `Two small codes engraved at the centre of the CD. They give a plant and a period, but not the edition itself. Tilt the disc under a raking light to read them.`)}</p>
+      <section class="lx-anatomie">${svg(anatomie, 300)}<div><h3>${T(`Le centre du disque, côté lecture`, `The centre of the disc, playing side`)}</h3><dl>${termes}</dl></div></section>
+      <div class="lx-grille">${cartes}</div>
+      <h3 class="lx-sous">${T(`Quelques usines, d'après le début du code de moulage`, `Some plants, from the start of the mould code`)}</h3>
+      <div class="table-scroll"><table class="lx-usines"><thead><tr><th>${T(`Début`, `Start`)}</th><th>${T(`Usine`, `Plant`)}</th><th>${T(`Pays`, `Country`)}</th></tr></thead><tbody>${lignes}</tbody></table></div>
+      <p class="lx-intro">${inconnus.length ? `<b>${T(`Votre code ${inconnus.map(escapeHTML).join(', ')} n'est pas dans ce tableau.`, `Your code ${inconnus.map(escapeHTML).join(', ')} is not in this table.`)}</b> ` : ''}${T(`Pour les autres usines, voyez la`, `For other plants, see the`)} <a href="https://bluraydefectueux.com/2016/06/03/codes-ifpi-de-00-a-zy/" target="_blank" rel="noopener noreferrer">${T(`liste de 00 à ZY`, `list from 00 to ZY (in French)`)} ↗</a>. ${T(`Elle comporte quelques erreurs : recoupez en cas de doute.`, `It contains a few errors: cross-check when in doubt.`)}</p>
+      <h3 class="lx-sous">${T(`Les limites`, `Limits`)}</h3>
+      <ul class="lx-limites">${limites}</ul>
+    </div></div>`;
+        openModal('lexiqueIfpiModal');
+        bd.scrollTop = 0;
+      }
+
       // ── Lexique des finitions ───────────────────────────────────────────────
       // Même maquette que les reliures (livre cartonné posé à plat, de trois
       // quarts) : seul l'habillage change. Les textes du plat sont projetés par une
@@ -23390,10 +23753,11 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
           'colleDansAlbum', 'collePage', 'lu', 'dateLecture', 'preteA', 'datePret', 'retourPrevu',
           // Disques (CD / Vinyle / DVD) — même sac JSONB, aucune colonne SQL à créer
           'disqueSupport', 'disqueNb', 'disqueDuree', 'disqueGenre', 'disqueStyle', 'disquePressage', 'disqueRemaster',
+          'disquePistes',      // titres, un bloc par disque
           'disqueMatrice', 'disqueIfpiMastering', 'disqueIfpiMoule',
           'disquePays', 'disqueRef', 'disqueEtatPochette', 'disqueCompilation',
           'disqueGroupe', 'disqueGroupeId', 'disqueGroupeNat', 'disqueMusiciens', 'disqueDateOrigine',
-          'disqueBoitier', 'disqueLivret', 'disqueLivretPages', 'disqueEncarts',
+          'disqueBoitier', 'disqueLivret', 'disqueLivretPages', 'disqueLivretType', 'disqueLivretVoletsL', 'disqueLivretVoletsH', 'disqueEncarts',
           // Films (collection DVD) — même sac JSONB, aucune colonne SQL à créer
           'videoTitreOriginal', 'videoAnneeFilm', 'videoDuree', 'videoGenre', 'videoEdition', 'videoNb',
           'videoZone', 'videoFormatImage', 'videoStandard', 'videoLangues', 'videoSousTitres',
@@ -26030,6 +26394,7 @@ ${nom ? '\n' + nom : ''}`)
         // depuis la fiche d'un groupe, l'album lui appartient d'avance.
         _majListeGroupesOeuvre(opts.groupeId || "", "");
         _majListeGenres(""); _majStylesProposes();
+        _chargerPistes([]); _ongletDisque('fiche');
         document.getElementById("itemTypeDocument").innerHTML = _buildTypeDocumentOptions(opts.typeDocument || "");
         adaptEphemereType(opts.typeDocument || "");
         _taFill({});
@@ -26247,6 +26612,7 @@ ${nom ? '\n' + nom : ''}`)
           _setD("itemDisqueNb", it.disqueNb);
           _setD("itemDisqueDuree", it.disqueDuree);
           _majListeGenres(it.disqueGenre);
+          _chargerPistes(it.disquePistes);
           _setD("itemDisqueStyle", it.disqueStyle);
           _majStylesProposes();
           _setD("itemDisquePressage", it.disquePressage);
@@ -26267,6 +26633,9 @@ ${nom ? '\n' + nom : ''}`)
           const _liv = document.getElementById("itemDisqueLivret");
           if (_liv) _liv.checked = !!it.disqueLivret;
           _setD("itemDisqueLivretPages", it.disqueLivretPages);
+          _setD("itemDisqueLivretType", it.disqueLivretType);
+          _setD("itemDisqueLivretVoletsL", it.disqueLivretVoletsL);
+          _setD("itemDisqueLivretVoletsH", it.disqueLivretVoletsH);
           _syncLivretPages();
           const _comp = document.getElementById("itemDisqueCompilation");
           if (_comp) _comp.checked = !!it.disqueCompilation;
@@ -26848,6 +27217,7 @@ ${nom ? '\n' + nom : ''}`)
           disqueRemaster: document.getElementById("itemDisqueRemaster")?.value.trim() || "",
           disquePays: document.getElementById("itemDisquePays")?.value.trim() || "",
           disqueRef: document.getElementById("itemDisqueRef")?.value.trim() || "",
+          disquePistes: _pistesDuFormulaire(),
           disqueMatrice: document.getElementById("itemDisqueMatrice")?.value.trim() || "",
           disqueIfpiMastering: document.getElementById("itemDisqueIfpiMastering")?.value.trim() || "",
           disqueIfpiMoule: document.getElementById("itemDisqueIfpiMoule")?.value.trim() || "",
@@ -26867,7 +27237,16 @@ ${nom ? '\n' + nom : ''}`)
           disqueDateOrigine: document.getElementById("itemDisqueDateOrigine")?.value.trim() || "",
           disqueBoitier: document.getElementById("itemDisqueBoitier")?.value || "",
           disqueLivret: !!document.getElementById("itemDisqueLivret")?.checked,
-          disqueLivretPages: parseInt(document.getElementById("itemDisqueLivretPages")?.value) || null,
+          ...(() => {
+            const type = document.getElementById("itemDisqueLivretType")?.value || "", plie = type === 'Plié';
+            const n = id => parseInt(document.getElementById(id)?.value) || null;
+            return {
+              disqueLivretType: type,
+              disqueLivretPages: plie ? null : n("itemDisqueLivretPages"),
+              disqueLivretVoletsL: plie ? n("itemDisqueLivretVoletsL") : null,
+              disqueLivretVoletsH: plie ? n("itemDisqueLivretVoletsH") : null
+            };
+          })(),
           disqueEncarts: document.getElementById("itemDisqueEncarts")?.value.trim() || "",
           // Film (collection DVD)
           videoTitreOriginal: document.getElementById("itemVideoTitreOriginal")?.value.trim() || "",
@@ -27269,6 +27648,188 @@ ${nom ? '\n' + nom : ''}`)
         if (lien) lien.href = 'javascript:' + encodeURIComponent('(' + _boutonBedetheque.toString() + ')()');
       });
 
+      // ── Les titres d'un disque ──────────────────────────────────────────────
+      // it.disquePistes = [{ nom: 'CD 1', titres: [{ n:'1', t:'Titre', s:'6:44', a:'artiste' }] }] :
+      // un bloc par disque, `a` seulement sur une compilation. Saisis dans l'onglet « Titres » du
+      // formulaire, lus dans l'onglet « Titres » de la fiche.
+      let _pistes = [], _pisteDisque = 0;
+      function _pistesDeItem(it) {
+        return (Array.isArray(it && it.disquePistes) ? it.disquePistes : [])
+          .map(d => ({ nom: String(d.nom || ''), titres: (Array.isArray(d.titres) ? d.titres : []).filter(x => x && (x.t || '').trim()) }))
+          .filter(d => d.titres.length);
+      }
+      function _pistesTexte(it) { return _pistesDeItem(it).flatMap(d => d.titres.map(x => `${x.t} ${x.a || ''}`)).join(' '); }
+      function _dureeEnSec(s) {
+        const m = String(s || '').trim().match(/^(?:(\d+):)?(\d{1,3}):([0-5]\d)$/);
+        return m ? (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) : 0;
+      }
+      function _secEnDuree(n) { return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; }
+      // Durée d'une liste de titres : vide s'il en manque une, un total partiel tromperait.
+      function _dureeTitres(l) { return l.length && l.every(x => _dureeEnSec(x.s)) ? _secEnDuree(l.reduce((t, x) => t + _dureeEnSec(x.s), 0)) : ''; }
+      function _nomDisque(d, k, total) { return (d.nom || '').trim() || (total > 1 ? `CD ${k + 1}` : T('Titres', 'Tracks')); }
+
+      // Une liste collée : « 1. Titre 3:45 », « 02 - Titre (4:10) », « A1 Titre ». Une ligne
+      // « CD 2 » ou « Disque 2 » ouvre le disque suivant.
+      function _pistesDepuisTexte(texte) {
+        const out = [{ nom: '', titres: [] }];
+        for (const brute of String(texte || '').split(/\r?\n/)) {
+          let l = brute.replace(/\s+/g, ' ').trim();
+          if (!l) continue;
+          const dq = l.match(/^(CD|DVD|LP|Disque|Disc|Disk)\s*(\d{1,2})\s*:?$/i);
+          if (dq) {
+            const nom = `${/^dis/i.test(dq[1]) ? 'CD' : dq[1].toUpperCase()} ${+dq[2]}`;
+            if (out[out.length - 1].titres.length) out.push({ nom, titres: [] }); else out[out.length - 1].nom = nom;
+            continue;
+          }
+          const cour = out[out.length - 1].titres;
+          let s = '', n = '';
+          const du = l.match(/^(.*\S)\s*[\s(\[–—-]\s*((?:\d+:)?\d{1,3}:[0-5]\d)[)\]]?$/);
+          if (du) { l = du[1].replace(/[\s(\[–—-]+$/, ''); s = du[2]; }
+          const nu = l.match(/^([A-H]?\d{1,3})(\s*[.)–—]\s*|\s+-\s+|\t|\s+)(\S.*)$/);
+          // Sans ponctuation, un nombre n'est un numéro que s'il suit le précédent : « 99 Luftballons » reste entier.
+          if (nu && (/[.)–—-]/.test(nu[2]) || /^[A-H]/.test(nu[1]) || /^0/.test(nu[1]) || +nu[1] === cour.length + 1)) { n = nu[1].replace(/^0+(?=\d)/, ''); l = nu[3]; }
+          cour.push({ n: n || String(cour.length + 1), t: l, s, a: '' });
+        }
+        return out.filter(d => d.titres.length);
+      }
+      // Les titres d'un pressage Discogs. La position dit le disque : « CD2-3 », « 2-3 », « DVD-1 » ;
+      // sur un vinyle, les faces A et B font le premier disque, C et D le deuxième.
+      function _pistesDepuisDiscogs(liste) {
+        const par = new Map();
+        for (const [pos, titre, sec, artiste] of (liste || [])) {
+          const p = String(pos || '').trim(), m = p.match(/^(.*\S)\s*[-.]\s*(\w+)$/), face = p.match(/^([A-Z])\d*$/i);
+          const cle = m ? m[1] : face ? 'LP' + (Math.floor((face[1].toUpperCase().charCodeAt(0) - 65) / 2) + 1) : '';
+          if (!par.has(cle)) par.set(cle, []);
+          const l = par.get(cle);
+          l.push({ n: (m ? m[2] : p) || String(l.length + 1), t: String(titre || ''), s: sec ? _secEnDuree(sec) : '', a: artiste || '' });
+        }
+        return [...par].map(([cle, titres]) => ({
+          nom: par.size < 2 ? '' : /^\d+$/.test(cle) ? 'CD ' + cle : cle.replace(/^([A-Za-z-]+)\s*(\d+)$/, '$1 $2'), titres
+        }));
+      }
+
+      // — Formulaire —
+      function _chargerPistes(pistes) {
+        _pistes = JSON.parse(JSON.stringify(Array.isArray(pistes) ? pistes : []));
+        if (!_pistes.length) _pistes = [{ nom: '', titres: [] }];
+        _pisteDisque = 0;
+        _dessinerPistes();
+      }
+      function _pistesDuFormulaire() {
+        const l = _pistes.map(d => ({ nom: (d.nom || '').trim(), titres: d.titres.map(x => ({ n: (x.n || '').trim(), t: (x.t || '').trim(), s: (x.s || '').trim(), ...((x.a || '').trim() ? { a: x.a.trim() } : {}) })).filter(x => x.t) }))
+          .filter(d => d.titres.length);
+        return l;
+      }
+      function _ongletDisque(quoi) {
+        const f = document.getElementById('itemForm');
+        f.classList.toggle('voir-titres', quoi === 'titres');
+        document.querySelectorAll('#disqueOnglets .do-btn').forEach(b => b.setAttribute('aria-selected', b.dataset.quoi === quoi ? 'true' : 'false'));
+      }
+      function _majCompteurPistes() {
+        const n = _pistes.reduce((t, d) => t + d.titres.filter(x => (x.t || '').trim()).length, 0);
+        const c = document.getElementById('pistesCompte'); if (c) c.textContent = n ? ` (${n})` : '';
+        const d = _pistes[_pisteDisque], r = document.getElementById('pistesResume');
+        if (!d || !r) return;
+        const l = d.titres.filter(x => (x.t || '').trim()), du = _dureeTitres(l);
+        r.textContent = l.length ? T(`${l.length} titre${l.length > 1 ? 's' : ''}`, `${l.length} track${l.length > 1 ? 's' : ''}`) + (du ? ` · ${du}` : '') : '';
+      }
+      function _dessinerPistes() {
+        const z = document.getElementById('pistesZone'); if (!z) return;
+        const plusieurs = _pistes.length > 1, d = _pistes[_pisteDisque];
+        const avecArtiste = !!document.getElementById('itemDisqueCompilation')?.checked || _pistes.some(x => x.titres.some(p => p.a));
+        z.innerHTML = `<div class="pistes-disques" role="tablist">${_pistes.map((x, k) => `<button type="button" class="do-btn" role="tab" aria-selected="${k === _pisteDisque}" onclick="_choisirDisque(${k})">${escapeHTML((x.nom || '').trim() || `CD ${k + 1}`)}</button>`).join('')}
+            <button type="button" class="do-btn" onclick="_ajouterDisque()">＋ ${T('Disque', 'Disc')}</button></div>
+          ${plusieurs ? `<div class="pistes-nom"><input type="text" value="${escapeHTML(d.nom || '')}" placeholder="CD ${_pisteDisque + 1}" aria-label="${T('Nom du disque', 'Disc name')}" oninput="_pistes[_pisteDisque].nom=this.value" onchange="_dessinerPistes()">
+            <button type="button" class="ghost" onclick="_retirerDisque()">🗑 ${T('Retirer ce disque', 'Remove this disc')}</button></div>` : ''}
+          <div class="pistes-liste${avecArtiste ? ' avec-artiste' : ''}">${d.titres.map((x, k) => `<div class="piste-ligne" data-k="${k}">
+            <input type="text" class="pl-n" data-c="n" value="${escapeHTML(x.n || '')}" aria-label="${T('Numéro', 'Number')}">
+            <input type="text" class="pl-t" data-c="t" value="${escapeHTML(x.t || '')}" placeholder="${T('Titre', 'Title')}" aria-label="${T('Titre', 'Title')} ${k + 1}">
+            ${avecArtiste ? `<input type="text" class="pl-a" data-c="a" value="${escapeHTML(x.a || '')}" placeholder="${T('Artiste', 'Artist')}" aria-label="${T('Artiste', 'Artist')}">` : ''}
+            <input type="text" class="pl-s" data-c="s" value="${escapeHTML(x.s || '')}" placeholder="3:45" inputmode="numeric" aria-label="${T('Durée', 'Length')}">
+            <button type="button" class="ghost" onclick="_retirerPiste(${k})" title="${T('Retirer ce titre', 'Remove this track')}" aria-label="${T('Retirer ce titre', 'Remove this track')}">✕</button></div>`).join('')}</div>
+          <div class="pistes-bas"><button type="button" class="secondary" onclick="_ajouterPiste()">＋ ${T('Ajouter un titre', 'Add a track')}</button><span class="muted" id="pistesResume"></span></div>
+          <label for="pistesColler">${T('Coller une liste', 'Paste a list')}</label>
+          <textarea id="pistesColler" rows="4" placeholder="${T('1. Premier titre 6:44&#10;2. Deuxième titre 7:23&#10;CD 2&#10;1. …', '1. First track 6:44&#10;2. Second track 7:23&#10;CD 2&#10;1. …')}"></textarea>
+          <div class="pistes-bas"><button type="button" class="secondary" onclick="_appliquerListeCollee()">${T('Remplir avec cette liste', 'Fill from this list')}</button>
+            <span class="muted">${T('Un titre par ligne. Ou collez ici ce que copie le bouton Discogs.', 'One track per line. Or paste what the Discogs button copies.')}</span></div>`;
+        _majCompteurPistes();
+      }
+      function _choisirDisque(k) { _pisteDisque = k; _dessinerPistes(); }
+      function _ajouterDisque() {
+        if (_pistes.length === 1 && !_pistes[0].nom) _pistes[0].nom = 'CD 1';
+        _pistes.push({ nom: `CD ${_pistes.length + 1}`, titres: [] });
+        _pisteDisque = _pistes.length - 1; _ajouterPiste();
+      }
+      function _retirerDisque() {
+        _pistes.splice(_pisteDisque, 1);
+        _pisteDisque = Math.max(0, _pisteDisque - 1);
+        if (_pistes.length === 1 && /^CD 1$/.test(_pistes[0].nom)) _pistes[0].nom = '';
+        _dessinerPistes();
+      }
+      function _ajouterPiste(apres) {
+        const l = _pistes[_pisteDisque].titres, k = apres == null ? l.length : apres + 1;
+        l.splice(k, 0, { n: '', t: '', s: '', a: '' });
+        if (l.every(x => /^\d*$/.test(x.n || ''))) l.forEach((x, i) => { x.n = String(i + 1); });   // numéros simples : on renumérote
+        _dessinerPistes();
+        document.querySelector(`#pistesZone .piste-ligne[data-k="${k}"] .pl-t`)?.focus();
+      }
+      function _retirerPiste(k) {
+        const l = _pistes[_pisteDisque].titres; l.splice(k, 1);
+        if (l.every(x => /^\d*$/.test(x.n || ''))) l.forEach((x, i) => { x.n = String(i + 1); });
+        _dessinerPistes();
+      }
+      function _appliquerListeCollee() {
+        const l = _pistesDepuisTexte(document.getElementById('pistesColler').value);
+        if (!l.length) { toast(T('Collez d’abord une liste de titres', 'Paste a track list first'), 'error'); return; }
+        // Une liste sans « CD n » remplit le disque affiché ; avec, elle remplit tous les disques.
+        if (l.length === 1 && !l[0].nom) _pistes[_pisteDisque].titres = l[0].titres;
+        else { _pistes = l.map((d, k) => ({ ...d, nom: d.nom || `CD ${k + 1}` })); _pisteDisque = 0; }
+        _dessinerPistes();
+        toast(T(`${l.reduce((t, d) => t + d.titres.length, 0)} titres ajoutés`, `${l.reduce((t, d) => t + d.titres.length, 0)} tracks added`));
+      }
+      document.addEventListener('DOMContentLoaded', () => {
+        const z = document.getElementById('pistesZone'); if (!z) return;
+        z.addEventListener('input', e => {
+          const l = e.target.closest('.piste-ligne'); if (!l || !e.target.dataset.c) return;
+          _pistes[_pisteDisque].titres[+l.dataset.k][e.target.dataset.c] = e.target.value;
+          _majCompteurPistes();
+        });
+        z.addEventListener('keydown', e => {
+          if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+          e.preventDefault();                     // Entrée passe au titre suivant, sans enregistrer la fiche
+          const l = e.target.closest('.piste-ligne'); if (!l) return;
+          const k = +l.dataset.k, suite = document.querySelector(`#pistesZone .piste-ligne[data-k="${k + 1}"] .pl-t`);
+          if (suite) suite.focus(); else _ajouterPiste(k);
+        });
+      });
+
+      // — Fiche à lire —
+      function _titresDetailHTML(it) {
+        const l = _pistesDeItem(it);
+        if (!l.length) return `<div class="panel"><p class="muted" style="margin:0 0 10px">${T('Aucun titre pour le moment.', 'No tracks yet.')}</p>${GUEST ? '' : `<button class="secondary" onclick="openItemForm('${it.id}');_ongletDisque('titres')">＋ ${T('Ajouter les titres', 'Add the tracks')}</button>`}</div>`;
+        const bloc = (d, k) => {
+          const du = _dureeTitres(d.titres);
+          return `<div class="titres-disque" data-disque="${k}"${k ? ' hidden' : ''}><ol class="titres-liste">${d.titres.map(x => `<li><span class="tl-n">${escapeHTML(x.n || '')}</span><span class="tl-t">${escapeHTML(x.t)}${x.a ? `<small>${escapeHTML(x.a)}</small>` : ''}</span><span class="tl-s">${escapeHTML(x.s || '')}</span></li>`).join('')}</ol>
+            <p class="muted titres-total">${T(`${d.titres.length} titre${d.titres.length > 1 ? 's' : ''}`, `${d.titres.length} track${d.titres.length > 1 ? 's' : ''}`)}${du ? ` · ${du}` : ''}</p></div>`;
+        };
+        return `<div class="panel">${l.length > 1 ? `<div class="pistes-disques" role="tablist">${l.map((d, k) => `<button type="button" class="do-btn" role="tab" aria-selected="${!k}" onclick="_voirDisqueDetail(this,${k})">${escapeHTML(_nomDisque(d, k, l.length))}</button>`).join('')}</div>` : ''}${l.map(bloc).join('')}</div>`;
+      }
+      function _voirDisqueDetail(btn, k) {
+        btn.parentElement.querySelectorAll('.do-btn').forEach(b => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+        btn.closest('.panel').querySelectorAll('.titres-disque').forEach(d => { d.hidden = +d.dataset.disque !== k; });
+      }
+      // Sous l'en-tête d'un disque : « Titres » d'abord s'il y en a, le reste dans « Détails ».
+      function _ongletsDetailDisque(it, reste) {
+        const n = _pistesDeItem(it).reduce((t, d) => t + d.titres.length, 0), q = n ? 'titres' : 'details';
+        const b = (id, txt) => `<button type="button" class="do-btn" role="tab" aria-selected="${q === id}" data-quoi="${id}" onclick="_ongletDetail('${id}')">${txt}</button>`;
+        return `<div class="disque-onglets detail" id="detailOnglets" role="tablist">${b('titres', `🎵 ${T('Titres', 'Tracks')}${n ? ` (${n})` : ''}`)}${b('details', `💿 ${T('Détails', 'Details')}`)}</div>
+          <div id="detailPan-titres"${q === 'titres' ? '' : ' hidden'}>${_titresDetailHTML(it)}</div><div id="detailPan-details"${q === 'details' ? '' : ' hidden'}>${reste}</div>`;
+      }
+      function _ongletDetail(q) {
+        document.querySelectorAll('#detailOnglets .do-btn').forEach(b => b.setAttribute('aria-selected', b.dataset.quoi === q ? 'true' : 'false'));
+        ['titres', 'details'].forEach(x => { const p = document.getElementById('detailPan-' + x); if (p) p.hidden = x !== q; });
+      }
+
       // ── La référence Discogs ────────────────────────────────────────────────
       // Pendant exact du bouton Bédéthèque, pour les disques. Discogs refuse désormais les
       // lectures directes sans clé, mais chaque page de pressage porte ses données dans un
@@ -27298,10 +27859,12 @@ ${nom ? '\n' + nom : ''}`)
         }
         function lire(b) {
           var r = b.r, net = function (n) { return String(n || '').replace(/\s*\(\d+\)$/, '').replace(/\*$/, '').trim(); };
-          var sec = 0, complet = true, n = 0;
+          var sec = 0, complet = true, n = 0, pistes = [];
           (r.tracks || []).forEach(function (x) {
             var p = x && x.__ref ? b.t[x.__ref] : x; if (!p || p.trackType === 'HEADING') return;
             n++; if (p.durationInSeconds) sec += p.durationInSeconds; else complet = false;
+            var qui = (p.primaryArtists || []).map(function (a) { return net(a.displayName); }).join(', ');
+            pistes.push([p.position || '', p.title || '', p.durationInSeconds || 0, qui]);
           });
           return {
             v: 1, id: id, titre: r.title || '',
@@ -27312,7 +27875,8 @@ ${nom ? '\n' + nom : ''}`)
             formats: (r.formats || []).map(function (f) { return { nom: f.name || '', qte: parseInt(f.quantity, 10) || 1, desc: f.description || [], txt: f.text || '' }; }),
             genres: r.genres || [], styles: r.styles || [],
             codes: (r.barcodes || []).filter(function (c) { return c.type === 'BARCODE'; }).map(function (c) { return String(c.value || '').replace(/\D/g, ''); }).filter(function (c) { return c.length >= 8 && c.length <= 14; }),
-            duree: (n && complet) ? sec : 0
+            duree: (n && complet) ? sec : 0,
+            pistes: pistes
           };
         }
         function vieux(t) { var z = D.createElement('textarea'); z.value = t; z.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; D.body.appendChild(z); z.select(); var ok = false; try { ok = D.execCommand('copy'); } catch (e) { } z.remove(); return ok; }
@@ -27437,6 +28001,9 @@ ${nom ? '\n' + nom : ''}`)
         if (gs.length && !_genresFiche.length) { _majListeGenres(gs.map(genreLabel).join(', ')); remplis.push('genre'); }
         siVide('itemDisqueStyle', (d.styles || []).join(', '), 'style');
         _majStylesProposes();
+        if (Array.isArray(d.pistes)) {
+          if (d.pistes.length && !_pistesDuFormulaire().length) { _chargerPistes(_pistesDepuisDiscogs(d.pistes)); remplis.push(T('titres', 'tracks')); }
+        } else setTimeout(() => toast(T('Pour récupérer aussi les titres, réinstallez le bouton Discogs dans vos favoris.', 'To get the tracks too, reinstall the Discogs button in your bookmarks.')), 3000);
         const divers = (d.artistes || []).some(n => /^various/i.test(n));
         if ((f.compilation || divers) && !$('itemDisqueCompilation').checked) $('itemDisqueCompilation').checked = true;
         // Artistes : seulement si ni groupe ni artiste n'est encore saisi.
@@ -31459,13 +32026,47 @@ ${nom ? '\n' + nom : ''}`)
       }
 
       function _syncLivretPages() {
-        const c = document.getElementById('itemDisqueLivret');
-        const n = document.getElementById('itemDisqueLivretPages');
-        if (!c || !n) return;
-        n.disabled = !c.checked;
-        n.style.opacity = c.checked ? '' : '.45';
-        if (!c.checked) n.value = '';
-        else if (document.activeElement === c) n.focus();
+        const c = document.getElementById('itemDisqueLivret'), n = document.getElementById('itemDisqueLivretPages');
+        const type = document.getElementById('itemDisqueLivretType'), plis = document.getElementById('livretPlis');
+        if (!c || !n || !type || !plis) return;
+        const vL = document.getElementById('itemDisqueLivretVoletsL'), vH = document.getElementById('itemDisqueLivretVoletsH');
+        if (!c.checked) { type.value = ''; n.value = vL.value = vH.value = ''; }
+        [type, n].forEach(e => { e.disabled = !c.checked; e.style.opacity = c.checked ? '' : '.45'; });
+        const plie = type.value === 'Plié';
+        plis.hidden = !plie;
+        n.style.display = plie ? 'none' : '';      // un dépliant se compte en volets, pas en pages
+        if (document.activeElement === c && c.checked) type.focus();
+        else if (document.activeElement === type) (plie ? vL : n).focus();
+        _majLivretPlis();
+      }
+      // « 8 volets (2 × 4), 16 faces ». Un seul sens renseigné : l'autre vaut 1.
+      function _livretVolets(l, h) {
+        l = parseInt(l) || 0; h = parseInt(h) || 0;
+        if (!l && !h) return null;
+        l = l || 1; h = h || 1;
+        return { l, h, volets: l * h, faces: l * h * 2 };
+      }
+      function _majLivretPlis() {
+        const aide = document.getElementById('itemLivretAide');
+        if (!aide) return;
+        const plie = document.getElementById('itemDisqueLivretType').value === 'Plié';
+        const v = plie ? _livretVolets(document.getElementById('itemDisqueLivretVoletsL').value, document.getElementById('itemDisqueLivretVoletsH').value) : null;
+        const cd = _collPourNouvelleFiche(document.getElementById('itemCategory')?.value || '') === 'cd';
+        aide.textContent = v ? T(`${v.l} × ${v.h} = ${v.volets} volets par côté, ${v.faces} faces en tout`, `${v.l} × ${v.h} = ${v.volets} panels a side, ${v.faces} faces in all`)
+          + (cd ? T(` ; environ ${v.l * 12} × ${v.h * 12} cm une fois déplié.`, `; about ${v.l * 12} × ${v.h * 12} cm unfolded.`) : '.') : '';
+      }
+      // Le livret en une ligne, pour la fiche et l'annonce de vente. L(fr, en) choisit la langue.
+      function _livretTexte(it, L = T) {
+        if (!it || !it.disqueLivret) return '';
+        const type = it.disqueLivretType || '';
+        if (type === 'Plié') {
+          const v = _livretVolets(it.disqueLivretVoletsL, it.disqueLivretVoletsH);
+          if (!v) return L('plié (dépliant)', 'folded (fold-out)');
+          const sens = [v.l > 1 ? L(`en ${v.l} en largeur`, `in ${v.l} across`) : '', v.h > 1 ? L(`en ${v.h} en hauteur`, `in ${v.h} down`) : ''].filter(Boolean).join(L(' et ', ' and '));
+          return L('plié', 'folded') + (sens ? ' ' + sens : '') + L(` — ${v.volets} volets, ${v.faces} faces`, ` — ${v.volets} panels, ${v.faces} faces`);
+        }
+        const nom = { 'Agrafé': L('agrafé', 'stapled'), 'Feuillet simple': L('feuillet simple', 'single sheet'), 'Relié au boîtier': L('relié au boîtier', 'bound into the case') }[type] || '';
+        return [nom || L('oui', 'yes'), it.disqueLivretPages ? `${it.disqueLivretPages} pages` : ''].filter(Boolean).join(' — ');
       }
 
       // Coche « Lu » → propose la date du jour si aucune n'est saisie
@@ -33794,7 +34395,7 @@ ${nom ? '\n' + nom : ''}`)
             // les albums du quintet, même si son nom n'est plus sur l'album mais
             // dans la fiche du groupe. L'ancien texte libre reste interrogé pour
             // les albums que la reprise n'a pas encore traités.
-            i.disqueGroupe, i.disqueMusiciens, i.disqueGenre, i.disqueStyle, i.disqueRemaster, i.disqueRef, i.disqueMatrice, i.disqueIfpiMastering, i.disqueIfpiMoule,
+            i.disqueGroupe, i.disqueMusiciens, i.disqueGenre, i.disqueStyle, i.disqueRemaster, i.disqueRef, i.disqueMatrice, i.disqueIfpiMastering, i.disqueIfpiMoule, _pistesTexte(i),
             i.videoTitreOriginal, i.videoGenre, i.videoEdition,
             _membresPourRecherche(i),
             i._isWish ? i._wishAuteurs : (i.auteurs || []).map(a => authorDisplay(authorById(a.auteurId))).join(" ")
@@ -34206,6 +34807,7 @@ ${nom ? '\n' + nom : ''}`)
           if (firstInvalid) {
             const panel = firstInvalid.closest('.form-tab-panel');
             if (panel) switchFormTab(panel.id);
+            if (formId === 'itemForm') _ongletDisque('fiche');   // le champ en défaut est sur la fiche, pas dans les titres
           }
           form.reportValidity();
           return;
@@ -36181,9 +36783,7 @@ ${nom ? '\n' + nom : ''}`)
           [T('IFPI mastering', 'IFPI mastering'), it.disqueIfpiMastering],
           [T('IFPI moulage', 'IFPI mould'), it.disqueIfpiMoule],
           [T('Conditionnement', 'Packaging'), it.disqueBoitier],
-          [T('Livret', 'Booklet'), it.disqueLivret
-            ? (it.disqueLivretPages ? T(`oui — ${it.disqueLivretPages} pages`, `yes — ${it.disqueLivretPages} pages`) : T('oui', 'yes'))
-            : ''],
+          [T('Livret', 'Booklet'), _livretTexte(it)],
           [T('Encarts et suppléments', 'Inserts and extras'), it.disqueEncarts],
           [T('État de la pochette', 'Sleeve condition'), it.disqueEtatPochette],
           [T('Compilation', 'Compilation'), it.disqueCompilation ? T('oui', 'yes') : ''],
@@ -36501,7 +37101,8 @@ ${nom ? '\n' + nom : ''}`)
       </div>`;
           })()}
   `;
-        document.getElementById("itemDetailContent").innerHTML = html;
+        document.getElementById("itemDetailContent").innerHTML = isDisque
+          ? detailHeader + _ongletsDetailDisque(it, html.slice(detailHeader.length)) : html;
 
         // Prev / next navigation
         const idx = _lastItemList.findIndex(i => i.id === id);
@@ -44901,7 +45502,7 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
           add(L('Référence catalogue', 'Catalogue no.'), it.disqueRef);
           add(L('Code-barres', 'Barcode'), it.isbn);
           add(L('Boîtier', 'Case'), it.disqueBoitier);
-          add(L('Livret', 'Booklet'), it.disqueLivret ? (it.disqueLivretPages ? it.disqueLivretPages + ' p.' : L('oui', 'yes')) : '');
+          add(L('Livret', 'Booklet'), _livretTexte(it, L));
         } else if (film) {
           add(L('Titre original', 'Original title'), it.videoTitreOriginal);
           add(L('Année du film', 'Film year'), it.videoAnneeFilm);
