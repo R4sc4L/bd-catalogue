@@ -6096,6 +6096,12 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       gap: 6px
     }
 
+    .barre-gouts .bg-titre {
+      font-size: 13px;
+      color: var(--ink-soft);
+      margin-right: 4px
+    }
+
     .barre-gouts button {
       font-size: 13px;
       padding: 6px 13px
@@ -15282,7 +15288,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
             <button id="addItemBtn" onclick="openCategoryPicker()">+ Ajouter une œuvre</button>
             <button id="bulkEditBtn" style="display:none" onclick="openBulkEditForm()">✏️ Éditer</button>
             <button class="secondary" id="bulkGoutBtn" style="display:none" onclick="ouvrirGoutsSelection()"
-              data-en="Names…">Prénoms…</button>
+              data-en="Music library…">Discothèque…</button>
             <button class="danger" id="bulkDeleteBtn" style="display:none" onclick="deleteSelectedItems()"
               data-en="🗑 Delete">🗑 Supprimer</button>
           </div>
@@ -15388,7 +15394,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
           <div class="field" style="grid-column:-2 / -1;display:flex;justify-content:flex-end;align-self:end"><button
               class="secondary" onclick="resetFilters()">↺ Réinitialiser les filtres</button></div>
         </div>
-        <div class="barre-gouts" id="barreGouts" role="group" aria-label="Prénoms" hidden></div>
+        <div class="barre-gouts" id="barreGouts" role="group" aria-label="Discothèque" hidden></div>
         <div id="itemsContainer"></div>
       </section>
 
@@ -16054,7 +16060,8 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
                 <h3>💿 <span data-en="Disc">Disque</span></h3>
                 <div class="form-grid">
                   <div class="span-2" id="formFieldGouts">
-                    <div class="gouts-ligne" id="itemGouts" role="group" aria-label="Prénoms"></div>
+                    <label data-en="Music library">Discothèque</label>
+                    <div class="gouts-ligne" id="itemGouts" role="group" aria-label="Discothèque"></div>
                   </div>
                   <div><label data-en="Format">Support</label>
                     <select id="itemDisqueSupport">
@@ -28114,7 +28121,7 @@ ${nom ? '\n' + nom : ''}`)
       // Dans un foyer, tout le monde n'écoute pas les mêmes disques. Chaque disque porte
       // les personnes à qui il plaît (`gouts` : des identifiants, pour qu'un prénom se
       // corrige en un seul endroit) ; la collection se filtre sur l'une, l'autre ou les deux.
-      // À l'écran, on ne montre que les prénoms et leur icône : ni « goût », ni « appartient à ».
+      // À l'écran, cela s'appelle « Discothèque » : ni « collection », ni « goût », ni « appartient à ».
       let _personnesGout = [];          // [{ id, nom, icone }], donnés par l'utilisateur
       let _goutFiltre = '';             // '' | id d'une personne | 'commun' | 'aucun'
       let _goutsFiche = [];             // disque en cours de saisie
@@ -28156,15 +28163,15 @@ ${nom ? '\n' + nom : ''}`)
         b.hidden = !disques.length || (GUEST && !_personnesGout.length);
         if (b.hidden) return;
         if (!_personnesGout.length) {
-          b.innerHTML = `<button type="button" class="ghost" onclick="ouvrirPersonnesGout()">＋ ${T('Ajouter les prénoms', 'Add names')}</button>`;
+          b.innerHTML = `<button type="button" class="ghost" onclick="ouvrirPersonnesGout()">＋ ${T('Créer les discothèques', 'Set up the music libraries')}</button>`;
           return;
         }
         const n = f => disques.filter(i => _repondAuGout(i, f)).length;
-        const choix = [['', escapeHTML(T('Tous', 'All')), disques.length], ..._personnesGout.map(p => [p.id, _iconePrenom(p.icone) + escapeHTML(p.nom), n(p.id)])];
-        if (_personnesGout.length > 1) choix.push(['commun', _personnesGout.map(p => _iconePrenom(p.icone)).join('') + T('À deux', 'Both'), n('commun')]);
-        if (n('aucun') || _goutFiltre === 'aucun') choix.push(['aucun', T('Sans prénom', 'No name'), n('aucun')]);
-        b.innerHTML = choix.map(([v, nom, nb]) => `<button type="button" class="secondary" data-v="${escapeHTML(v)}" aria-pressed="${_goutFiltre === v}" onclick="_choisirGout(this.dataset.v)">${nom} <span class="muted">${nb}</span></button>`).join('')
-          + (GUEST ? '' : `<button type="button" class="ghost" onclick="ouvrirPersonnesGout()" title="${T('Modifier les prénoms et les icônes', 'Edit names and icons')}" aria-label="${T('Modifier les prénoms et les icônes', 'Edit names and icons')}">✏️</button>`);
+        const choix = [['', T('Toutes', 'All'), disques.length], ..._personnesGout.map(p => [p.id, _iconePrenom(p.icone) + escapeHTML(p.nom), n(p.id)])];
+        if (_personnesGout.length > 1) choix.push(['commun', _personnesGout.map(p => _iconePrenom(p.icone)).join('') + T('Commune', 'Shared'), n('commun')]);
+        if (n('aucun') || _goutFiltre === 'aucun') choix.push(['aucun', T('À classer', 'To sort'), n('aucun')]);
+        b.innerHTML = `<span class="bg-titre">${T('Discothèque', 'Music library')}</span>` + choix.map(([v, nom, nb]) => `<button type="button" class="secondary" data-v="${escapeHTML(v)}" aria-pressed="${_goutFiltre === v}" onclick="_choisirGout(this.dataset.v)">${nom} <span class="muted">${nb}</span></button>`).join('')
+          + (GUEST ? '' : `<button type="button" class="ghost" onclick="ouvrirPersonnesGout()" title="${T('Modifier les discothèques', 'Edit the music libraries')}" aria-label="${T('Modifier les discothèques', 'Edit the music libraries')}">✏️</button>`);
       }
       function _choisirGout(v) { _goutFiltre = v; applyFilters(); }
 
@@ -28175,7 +28182,7 @@ ${nom ? '\n' + nom : ''}`)
       function _dessinerGoutsFiche() {
         const z = document.getElementById('itemGouts'); if (!z) return;
         z.innerHTML = _personnesGout.length ? _boutonsGout(id => _goutsFiche.includes(id), '_basculerGoutFiche')
-          : `<button type="button" class="ghost" onclick="ouvrirPersonnesGout()">＋ ${T('Ajouter les prénoms', 'Add names')}</button>`;
+          : `<button type="button" class="ghost" onclick="ouvrirPersonnesGout()">＋ ${T('Créer les discothèques', 'Set up the music libraries')}</button>`;
       }
       function _basculerGoutFiche(id) {
         _goutsFiche = _goutsFiche.includes(id) ? _goutsFiche.filter(x => x !== id) : [..._goutsFiche, id];
@@ -28204,12 +28211,12 @@ ${nom ? '\n' + nom : ''}`)
         const l = _personnesGout.map(p => ({ ...p }));
         while (l.length < 2) l.push({ id: uuid(), nom: '', icone: l.some(p => p.icone === 'soleil') ? 'lune' : 'soleil' });
         const lib = T('Prénom', 'First name');
-        _fenetreGouts(T('Prénoms', 'Names'),
+        _fenetreGouts(T('Discothèques', 'Music libraries'),
           `<div id="goutsNoms">${l.map((p, k) => `<div class="gout-personne" data-id="${escapeHTML(p.id)}" data-icone="${escapeHTML(p.icone || 'soleil')}">
         <input type="text" class="gout-nom" maxlength="30" value="${escapeHTML(p.nom)}" placeholder="${lib}" aria-label="${lib} ${k + 1}">
         <div class="gout-icones" role="group" aria-label="${T('Icône', 'Icon')} ${k + 1}">${Object.entries(ICONES_PRENOM).map(([cle, [fr, en]]) => `<button type="button" class="secondary" data-i="${cle}" title="${T(fr, en)}" aria-label="${T(fr, en)}" aria-pressed="${cle === (p.icone || 'soleil')}" onclick="_choisirIconePrenom(this)">${_iconePrenom(cle)}</button>`).join('')}</div>
       </div>`).join('')}</div>
-      ${_personnesGout.length ? `<p class="muted" style="font-size:12px;margin-bottom:0">${T('Vider un prénom le retire de tous les disques.', 'Clearing a name removes it from every record.')}</p>` : ''}`,
+      ${_personnesGout.length ? `<p class="muted" style="font-size:12px;margin-bottom:0">${T('Vider un prénom supprime sa discothèque, pas les disques.', 'Clearing a name removes that music library, not the records.')}</p>` : ''}`,
           `<button type="button" onclick="_enregistrerPersonnesGout()">${T('Enregistrer', 'Save')}</button>`);
       }
       function _choisirIconePrenom(b) {
@@ -28219,7 +28226,7 @@ ${nom ? '\n' + nom : ''}`)
       async function _enregistrerPersonnesGout() {
         const l = [...document.querySelectorAll('#goutsNoms .gout-personne')].map(e => ({ id: e.dataset.id, nom: e.querySelector('.gout-nom').value.trim(), icone: e.dataset.icone })).filter(p => p.nom);
         try { await dbPut('meta', { key: 'gouts', value: { personnes: l } }); }
-        catch (e) { console.error('[prénoms]', e); toast(T('Prénoms non enregistrés, réessayez', 'Names not saved, try again'), 'error'); return; }
+        catch (e) { console.error('[prénoms]', e); toast(T('Discothèques non enregistrées, réessayez', 'Music libraries not saved, try again'), 'error'); return; }
         _personnesGout = l;
         if (!l.length || (!['', 'aucun', 'commun'].includes(_goutFiltre) && !l.some(p => p.id === _goutFiltre))) _goutFiltre = '';
         closeModal('goutsModal');
@@ -28236,8 +28243,8 @@ ${nom ? '\n' + nom : ''}`)
         if (!n) return;
         if (!_personnesGout.length) { ouvrirPersonnesGout(ouvrirGoutsSelection); return; }
         _goutsLot = {};
-        _fenetreGouts(T(`Prénoms : ${n} disque${n > 1 ? 's' : ''}`, `Names: ${n} record${n > 1 ? 's' : ''}`),
-          `<div class="gouts-ligne" id="goutsLot"></div><p class="muted" style="font-size:12px;margin-bottom:0">${T('En pointillé : seule une partie des disques choisis porte ce prénom. Sans clic, rien ne change pour lui.', 'Dashed: only some of the selected records carry this name. Without a click, nothing changes for it.')}</p>`,
+        _fenetreGouts(T(`Discothèque : ${n} disque${n > 1 ? 's' : ''}`, `Music library: ${n} record${n > 1 ? 's' : ''}`),
+          `<div class="gouts-ligne" id="goutsLot"></div><p class="muted" style="font-size:12px;margin-bottom:0">${T('En pointillé : seule une partie des disques choisis est dans cette discothèque. Sans clic, elle ne change pas.', 'Dashed: only some of the selected records are in this music library. Without a click, it does not change.')}</p>`,
           `<button type="button" onclick="_appliquerGoutsSelection()">${T('Appliquer', 'Apply')}</button>`);
         _dessinerGoutsLot();
       }
@@ -37250,7 +37257,7 @@ ${nom ? '\n' + nom : ''}`)
         const disqueDl = !isDisque ? '' : [
           [T('Groupe / Formation', 'Band / line-up'), _grpLigne, true],
           [T('Parution originale / concert', 'First release / concert'), it.disqueDateOrigine],
-          [_goutsDeItem(it).length > 1 ? T('Prénoms', 'Names') : T('Prénom', 'Name'), _nomsGouts(it)],
+          [T('Discothèque', 'Music library'), _nomsGouts(it)],
           [T('Support', 'Format'), it.disqueSupport],
           [T('Nombre de disques', 'Discs'), it.disqueNb],
           [T('Durée', 'Running time'), it.disqueDuree],
