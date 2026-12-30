@@ -27767,10 +27767,30 @@ ${nom ? '\n' + nom : ''}`)
       // un bloc par disque ; `a` est l'artiste du titre, celui de l'album sauf compilation. Saisis dans l'onglet « Titres » du
       // formulaire, lus dans l'onglet « Titres » de la fiche.
       let _pistes = [], _pisteDisque = 0;
+      // Les disques se rangent d'après leur nom et leur numéro, pas d'après l'ordre de saisie :
+      // CD 1, CD 2… puis les DVD. Des noms sans numéro (« Live », « Bonus ») gardent leur ordre.
+      function _trierDisques(liste) {
+        const familles = [];
+        const cles = liste.map((d, k) => {
+          const m = ((d.nom || '').trim() || `CD ${k + 1}`).toLowerCase().match(/^(\D*)(\d*)/);
+          const nom = m[1].replace(/[\s.:n°#-]+$/, ''), f = /^(cd|sacd|lp|dis[cqk]\w*|vinyle?)?$/.test(nom) ? '' : nom;
+          if (f && !familles.includes(f)) familles.push(f);
+          const image = /^(dvd|blu-?ray|bd)\b/.test(nom);
+          return { d, k, rang: !f ? 0 : (image ? 1000 : 1) + familles.indexOf(f), num: +m[2] || 0 };
+        });
+        return cles.sort((a, b) => a.rang - b.rang || a.num - b.num || a.k - b.k).map(x => x.d);
+      }
+      // Au formulaire, le disque affiché reste affiché, où que le tri l'envoie.
+      function _rangerDisques() {
+        const actuel = _pistes[_pisteDisque];
+        _pistes = _trierDisques(_pistes);
+        _pisteDisque = Math.max(0, _pistes.indexOf(actuel));
+        _dessinerPistes();
+      }
       function _pistesDeItem(it) {
-        return (Array.isArray(it && it.disquePistes) ? it.disquePistes : [])
+        return _trierDisques((Array.isArray(it && it.disquePistes) ? it.disquePistes : [])
           .map(d => ({ nom: String(d.nom || ''), titres: (Array.isArray(d.titres) ? d.titres : []).filter(x => x && (x.t || '').trim()) }))
-          .filter(d => d.titres.length);
+          .filter(d => d.titres.length));
       }
       function _pistesTexte(it) { return _pistesDeItem(it).flatMap(d => d.titres.map(x => `${x.t} ${x.a || ''}`)).join(' '); }
       function _dureeEnSec(s) {
@@ -27807,11 +27827,17 @@ ${nom ? '\n' + nom : ''}`)
         return out.filter(d => d.titres.length);
       }
       // Les titres d'un pressage Discogs. La position dit le disque : « CD2-3 », « 2-3 », « DVD-1 » ;
-      // sur un vinyle, les faces A et B font le premier disque, C et D le deuxième.
-      function _pistesDepuisDiscogs(liste) {
+      // sur un vinyle, les faces A et B font le premier disque, C et D le deuxième. Un point ou
+      // une lettre à la fin (« 1.1 », « A2.b », « 3a ») note une partie de plage, pas un disque ;
+      // « 1.1 » ne vaut « disque 1 » que si le pressage a plusieurs disques et que tout est noté ainsi.
+      function _pistesDepuisDiscogs(liste, nbDisques = 0) {
         const par = new Map();
+        const positions = (liste || []).map(x => String(x[0] || '').trim()).filter(Boolean);
+        const pointDisque = nbDisques > 1 && positions.every(p => /^\d+\.\d+/.test(p) || !/^\d/.test(p));
         for (const [pos, titre, sec, artiste] of (liste || [])) {
-          const p = String(pos || '').trim(), m = p.match(/^(.*\S)\s*[-.]\s*(\w+)$/), face = p.match(/^([A-Z])\d*$/i);
+          const p = String(pos || '').trim(), face = p.match(/^([A-Z])(?:\s*-\s*)?(?:\d+\S*)?$/i);
+          const m = face ? null : p.match(/^(.*?\S)\s*-\s*(\S+)$/) || p.match(/^((?:CD|SACD|DVD|LP|BD|Blu-?ray|Dis[ck])\s*\d*)\s*\.\s*(\S+)$/i)
+            || (pointDisque ? p.match(/^(\d+)\.(\S+)$/) : null);
           const cle = m ? m[1] : face ? 'LP' + (Math.floor((face[1].toUpperCase().charCodeAt(0) - 65) / 2) + 1) : '';
           if (!par.has(cle)) par.set(cle, []);
           const l = par.get(cle);
@@ -27826,13 +27852,14 @@ ${nom ? '\n' + nom : ''}`)
       function _chargerPistes(pistes) {
         _pistes = JSON.parse(JSON.stringify(Array.isArray(pistes) ? pistes : []));
         if (!_pistes.length) _pistes = [{ nom: '', titres: [] }];
+        _pistes = _trierDisques(_pistes);
         _pisteDisque = 0;
         _dessinerPistes();
       }
       function _pistesDuFormulaire() {
         const l = _pistes.map(d => ({ nom: (d.nom || '').trim(), titres: d.titres.map(x => ({ n: (x.n || '').trim(), t: (x.t || '').trim(), s: (x.s || '').trim(), ...((x.a || '').trim() ? { a: x.a.trim() } : {}) })).filter(x => x.t) }))
           .filter(d => d.titres.length);
-        return l;
+        return _trierDisques(l);
       }
       function _ongletDisque(quoi) {
         const f = document.getElementById('itemForm');
@@ -27858,7 +27885,7 @@ ${nom ? '\n' + nom : ''}`)
         const plusieurs = _pistes.length > 1, d = _pistes[_pisteDisque];
         z.innerHTML = `<div class="pistes-disques" role="tablist">${_pistes.map((x, k) => `<button type="button" class="do-btn" role="tab" aria-selected="${k === _pisteDisque}" onclick="_choisirDisque(${k})">${escapeHTML((x.nom || '').trim() || `CD ${k + 1}`)}</button>`).join('')}
             <button type="button" class="do-btn" onclick="_ajouterDisque()">＋ ${T('Disque', 'Disc')}</button></div>
-          ${plusieurs ? `<div class="pistes-nom"><input type="text" value="${escapeHTML(d.nom || '')}" placeholder="CD ${_pisteDisque + 1}" aria-label="${T('Nom du disque', 'Disc name')}" oninput="_pistes[_pisteDisque].nom=this.value" onchange="_dessinerPistes()">
+          ${plusieurs ? `<div class="pistes-nom"><input type="text" value="${escapeHTML(d.nom || '')}" placeholder="CD ${_pisteDisque + 1}" aria-label="${T('Nom du disque', 'Disc name')}" oninput="_pistes[_pisteDisque].nom=this.value" onchange="_rangerDisques()">
             <button type="button" class="ghost" onclick="_retirerDisque()">🗑 ${T('Retirer ce disque', 'Remove this disc')}</button></div>` : ''}
           <div class="pistes-liste">${d.titres.map((x, k) => `<div class="piste-ligne" data-k="${k}">
             <input type="text" class="pl-n" data-c="n" value="${escapeHTML(x.n || '')}" aria-label="${T('Numéro', 'Number')}">
@@ -27878,10 +27905,14 @@ ${nom ? '\n' + nom : ''}`)
       function _artisteDeLAlbum() {
         const id = document.getElementById('itemId')?.value;
         const g = _groupeSaisiDansLOeuvre(id ? cache.items.find(i => i.id === id) : null).nom.trim();
-        const noms = g ? [g] : [...document.querySelectorAll('#itemAuthorsList .author-row')].map(r => ({
+        const lies = [...document.querySelectorAll('#itemAuthorsList .author-row')].map(r => ({
           auteurId: r.querySelector('.item-author-select')?.value || '',
           roles: [...r.querySelectorAll('.role-dropdown-menu input:checked')].map(c => c.value)
-        })).filter(a => authorById(a.auteurId) && _lienArtisteSimple(a)).map(a => authorDisplay(authorById(a.auteurId)));
+        })).filter(a => authorById(a.auteurId));
+        // Un artiste principal peut aussi être compositeur ou chanteur : un seul rôle d'artiste suffit.
+        // Et quand une seule personne est liée au disque, c'est elle, quel que soit son rôle.
+        const artistes = lies.filter(a => !a.roles.length || a.roles.some(x => _lienArtisteSimple({ auteurId: a.auteurId, roles: [x] })));
+        const noms = g ? [g] : (artistes.length ? artistes : lies.length === 1 ? lies : []).map(a => authorDisplay(authorById(a.auteurId)));
         return noms.filter(n => !/^(various|divers\b|artistes? divers)/i.test(n)).join(', ');
       }
       // Complète les titres sans artiste, sur tous les disques ; ce qui est saisi reste.
@@ -27898,8 +27929,11 @@ ${nom ? '\n' + nom : ''}`)
       function _choisirDisque(k) { _pisteDisque = k; _dessinerPistes(); }
       function _ajouterDisque() {
         if (_pistes.length === 1 && !_pistes[0].nom) _pistes[0].nom = 'CD 1';
-        _pistes.push({ nom: `CD ${_pistes.length + 1}`, titres: [] });
-        _pisteDisque = _pistes.length - 1; _ajouterPiste();
+        // Premier numéro libre : après un « CD 2 » saisi d'abord, c'est le CD 1 qu'on ajoute.
+        const pris = _pistes.map(d => (d.nom || '').trim().toLowerCase());
+        let n = 1; while (pris.includes('cd ' + n)) n++;
+        _pistes.push({ nom: `CD ${n}`, titres: [] });
+        _pisteDisque = _pistes.length - 1; _rangerDisques(); _ajouterPiste();
       }
       function _retirerDisque() {
         _pistes.splice(_pisteDisque, 1);
@@ -27925,7 +27959,7 @@ ${nom ? '\n' + nom : ''}`)
         if (!l.length) { toast(T('Collez d’abord une liste de titres', 'Paste a track list first'), 'error'); return; }
         // Une liste sans « CD n » remplit le disque affiché ; avec, elle remplit tous les disques.
         if (l.length === 1 && !l[0].nom) _pistes[_pisteDisque].titres = l[0].titres;
-        else { _pistes = l.map((d, k) => ({ ...d, nom: d.nom || `CD ${k + 1}` })); _pisteDisque = 0; }
+        else { _pistes = l.map((d, k) => ({ ...d, nom: d.nom || `CD ${k + 1}` })); _pistes = _trierDisques(_pistes); _pisteDisque = 0; }
         _dessinerPistes();
         toast(T(`${l.reduce((t, d) => t + d.titres.length, 0)} titres ajoutés`, `${l.reduce((t, d) => t + d.titres.length, 0)} tracks added`));
       }
@@ -28170,7 +28204,21 @@ ${nom ? '\n' + nom : ''}`)
         // Les titres, une fois l'artiste de l'album connu : chacun porte le sien, sinon celui de l'album.
         if (Array.isArray(d.pistes)) {
           const neufs = d.pistes.length && !_pistesDuFormulaire().length;
-          if (neufs) { _chargerPistes(_pistesDepuisDiscogs(d.pistes)); remplis.push(T('titres', 'tracks')); }
+          const lus = _pistesDepuisDiscogs(d.pistes, (d.formats || []).reduce((t, x) => t + (+x.qte || 0), 0));
+          if (neufs) { _chargerPistes(lus); remplis.push(T('titres', 'tracks')); }
+          else {
+            // Mêmes titres, mais répartis sur trop de disques par une lecture précédente : on les
+            // regroupe, en gardant les artistes et les durées déjà saisis.
+            const la = _pistesDuFormulaire(), plat = l => l.flatMap(x => x.titres), cles = l => plat(l).map(x => _normNom(x.t)).sort().join('|');
+            if (la.length > lus.length && cles(la) === cles(lus)) {
+              const avant = plat(la);
+              plat(lus).forEach(x => {
+                const k = avant.findIndex(y => _normNom(y.t) === _normNom(x.t)), v = avant.splice(k, 1)[0];
+                x.t = v.t; x.s = v.s || x.s; x.a = v.a || x.a;
+              });
+              _chargerPistes(lus); remplis.push(T('titres regroupés', 'tracks regrouped'));
+            }
+          }
           const n = _remplirArtistesVides(new Map(d.pistes.filter(x => x[3]).map(x => [_normNom(x[1]), x[3]])));
           if (n && !neufs) remplis.push(T('artistes des titres', 'track artists'));
         } else setTimeout(() => toast(T('Pour récupérer aussi les titres, réinstallez le bouton Discogs dans vos favoris.', 'To get the tracks too, reinstall the Discogs button in your bookmarks.')), 3000);
