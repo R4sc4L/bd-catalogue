@@ -6070,6 +6070,100 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       color: var(--accent)
     }
 
+    /* Prénoms et leur icône : barre au-dessus des vignettes, boutons de la fiche, pastilles */
+    .barre-gouts,
+    .gouts-ligne,
+    .gout-icones {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px
+    }
+
+    .barre-gouts {
+      margin: 0 0 16px
+    }
+
+    .barre-gouts[hidden],
+    #itemForm.bulk-edit-form #formFieldGouts {
+      display: none
+    }
+
+    .barre-gouts button,
+    .gout-choix {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .barre-gouts button {
+      font-size: 13px;
+      padding: 6px 13px
+    }
+
+    .ico-prenom {
+      width: 17px;
+      height: 17px;
+      flex: none
+    }
+
+    .barre-gouts button[aria-pressed="true"],
+    .gout-icones button[aria-pressed="true"],
+    .gout-choix[aria-pressed="true"] {
+      border-color: var(--accent) !important;
+      color: var(--accent) !important;
+      box-shadow: inset 0 0 0 1px var(--accent) !important
+    }
+
+    .gout-choix[aria-pressed="mixed"] {
+      border: 1px dashed var(--accent) !important
+    }
+
+    #goutsNoms {
+      display: grid;
+      gap: 20px;
+      margin-bottom: 12px
+    }
+
+    .gout-icones {
+      gap: 6px;
+      margin-top: 8px
+    }
+
+    .gout-icones button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      padding: 0
+    }
+
+    .gout-pastilles {
+      display: inline-flex;
+      gap: 3px
+    }
+
+    .gout-pastille {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #14131a;
+      background: #8fc4d6
+    }
+
+    .gout-pastille.g1 {
+      background: #e6b98a
+    }
+
+    .gout-pastille svg {
+      width: 13px;
+      height: 13px
+    }
+
     /* Genres d'un disque : une puce par genre, le principal en tête */
     .genres-puces {
       display: flex;
@@ -15187,6 +15281,8 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
             <button class="secondary" id="bulkModeBtn" onclick="toggleBulkMode()">☐ Sélectionner</button>
             <button id="addItemBtn" onclick="openCategoryPicker()">+ Ajouter une œuvre</button>
             <button id="bulkEditBtn" style="display:none" onclick="openBulkEditForm()">✏️ Éditer</button>
+            <button class="secondary" id="bulkGoutBtn" style="display:none" onclick="ouvrirGoutsSelection()"
+              data-en="Names…">Prénoms…</button>
             <button class="danger" id="bulkDeleteBtn" style="display:none" onclick="deleteSelectedItems()"
               data-en="🗑 Delete">🗑 Supprimer</button>
           </div>
@@ -15292,6 +15388,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
           <div class="field" style="grid-column:-2 / -1;display:flex;justify-content:flex-end;align-self:end"><button
               class="secondary" onclick="resetFilters()">↺ Réinitialiser les filtres</button></div>
         </div>
+        <div class="barre-gouts" id="barreGouts" role="group" aria-label="Prénoms" hidden></div>
         <div id="itemsContainer"></div>
       </section>
 
@@ -15956,6 +16053,9 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
               <div class="form-section" id="formSection-disque" style="display:none">
                 <h3>💿 <span data-en="Disc">Disque</span></h3>
                 <div class="form-grid">
+                  <div class="span-2" id="formFieldGouts">
+                    <div class="gouts-ligne" id="itemGouts" role="group" aria-label="Prénoms"></div>
+                  </div>
                   <div><label data-en="Format">Support</label>
                     <select id="itemDisqueSupport">
                       <option value=""></option>
@@ -23856,6 +23956,7 @@ m35 -1215 c130 -66 192 -194 192 -395 0 -88 -4 -123 -22 -175 -49 -145 -147
           'colleDansAlbum', 'collePage', 'lu', 'dateLecture', 'preteA', 'datePret', 'retourPrevu',
           // Disques (CD / Vinyle / DVD) — même sac JSONB, aucune colonne SQL à créer
           'disqueSupport', 'disqueNb', 'disqueDuree', 'disqueGenre', 'disqueStyle', 'disquePressage', 'disqueRemaster',
+          'gouts',             // à qui le disque plaît (identifiants, prénoms dans meta « gouts »)
           'disquePistes',      // titres, un bloc par disque
           'disqueMatrice', 'disqueIfpiMastering', 'disqueIfpiMoule',
           'disquePays', 'disqueRef', 'disqueEtatPochette', 'disqueCompilation',
@@ -26509,6 +26610,7 @@ ${nom ? '\n' + nom : ''}`)
         _majListeGroupesOeuvre(opts.groupeId || "", "");
         _majListeGenres(""); _majStylesProposes();
         _chargerPistes([]); _ongletDisque('fiche');
+        _chargerGoutsFiche();
         document.getElementById("itemTypeDocument").innerHTML = _buildTypeDocumentOptions(opts.typeDocument || "");
         adaptEphemereType(opts.typeDocument || "");
         _taFill({});
@@ -26727,6 +26829,7 @@ ${nom ? '\n' + nom : ''}`)
           _setD("itemDisqueDuree", it.disqueDuree);
           _majListeGenres(it.disqueGenre);
           _chargerPistes(it.disquePistes);
+          _chargerGoutsFiche(it.gouts || []);
           _setD("itemDisqueStyle", it.disqueStyle);
           _majStylesProposes();
           _setD("itemDisquePressage", it.disquePressage);
@@ -27332,6 +27435,7 @@ ${nom ? '\n' + nom : ''}`)
           disquePays: document.getElementById("itemDisquePays")?.value.trim() || "",
           disqueRef: document.getElementById("itemDisqueRef")?.value.trim() || "",
           disquePistes: _pistesDuFormulaire(),
+          gouts: [..._goutsFiche],
           disqueMatrice: document.getElementById("itemDisqueMatrice")?.value.trim() || "",
           disqueIfpiMastering: document.getElementById("itemDisqueIfpiMastering")?.value.trim() || "",
           disqueIfpiMoule: document.getElementById("itemDisqueIfpiMoule")?.value.trim() || "",
@@ -28004,6 +28108,158 @@ ${nom ? '\n' + nom : ''}`)
       function _ongletDetail(q) {
         document.querySelectorAll('#detailOnglets .do-btn').forEach(b => b.setAttribute('aria-selected', b.dataset.quoi === q ? 'true' : 'false'));
         ['titres', 'details'].forEach(x => { const p = document.getElementById('detailPan-' + x); if (p) p.hidden = x !== q; });
+      }
+
+      // ── À qui plaît ce disque : deux prénoms, une icône chacun ─────────────
+      // Dans un foyer, tout le monde n'écoute pas les mêmes disques. Chaque disque porte
+      // les personnes à qui il plaît (`gouts` : des identifiants, pour qu'un prénom se
+      // corrige en un seul endroit) ; la collection se filtre sur l'une, l'autre ou les deux.
+      // À l'écran, on ne montre que les prénoms et leur icône : ni « goût », ni « appartient à ».
+      let _personnesGout = [];          // [{ id, nom, icone }], donnés par l'utilisateur
+      let _goutFiltre = '';             // '' | id d'une personne | 'commun' | 'aucun'
+      let _goutsFiche = [];             // disque en cours de saisie
+      const ICONES_PRENOM = {
+        soleil: ['Soleil', 'Sun', '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>'],
+        lune: ['Lune', 'Moon', '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>'],
+        eclair: ['Éclair', 'Bolt', '<path d="M13 3 5.5 13.5H11L10 21l8-11h-5.5z"/>'],
+        feuille: ['Feuille', 'Leaf', '<path d="M5 19C4 10 10 5 20 4c0 10-5 15.500-13 14M5 20c2-5 5-8 9-10"/>'],
+        coeur: ['Cœur', 'Heart', '<path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20z"/>'],
+        fleur: ['Fleur', 'Flower', '<circle cx="12" cy="12" r="2.300"/><circle cx="12" cy="6.500" r="3"/><circle cx="12" cy="17.500" r="3"/><circle cx="6.500" cy="12" r="3"/><circle cx="17.500" cy="12" r="3"/>'],
+        note: ['Note', 'Note', '<circle cx="8" cy="17.500" r="2.800"/><path d="M10.800 17.500V4.500c2 3 5.500 2.500 5.500 6.500"/>'],
+        vague: ['Vague', 'Wave', '<path d="M3 9c3-4 6-4 9 0s6 4 9 0M3 16c3-4 6-4 9 0s6 4 9 0"/>'],
+        montagne: ['Montagne', 'Mountain', '<path d="M3 19 9.500 7l4 7 2-3L21 19z"/>'],
+        couronne: ['Couronne', 'Crown', '<path d="M4 18h16l1-10-5 4-4-7-4 7-5-4z"/>']
+      };
+      function _iconePrenom(cle) {
+        return `<svg class="ico-prenom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(ICONES_PRENOM[cle] || ICONES_PRENOM.soleil)[2]}</svg>`;
+      }
+      async function loadGouts() {
+        try { const r = await dbGet('meta', 'gouts'); _personnesGout = (r && r.value && r.value.personnes) || []; }
+        catch (e) { _personnesGout = []; }
+      }
+      function _goutsDeItem(i) {
+        return _personnesGout.filter(p => Array.isArray(i && i.gouts) && i.gouts.includes(p.id));
+      }
+      function _nomsGouts(i) { return _goutsDeItem(i).map(p => p.nom).join(T(' et ', ' and ')); }
+      function _repondAuGout(i, f) {
+        const g = _goutsDeItem(i);
+        return f === 'aucun' ? !g.length : f === 'commun' ? g.length > 1 : g.some(p => p.id === f);
+      }
+      function _goutsVignette(i) {
+        const g = _goutsDeItem(i), nom = escapeHTML(_nomsGouts(i));
+        return g.length ? `<span class="gout-pastilles" role="img" aria-label="${nom}" title="${nom}">${g.map(p => `<span class="gout-pastille g${_personnesGout.indexOf(p) % 2}">${_iconePrenom(p.icone)}</span>`).join('')}</span>` : '';
+      }
+      // La barre au-dessus des vignettes, dans les collections de disques.
+      function _majBarreGouts() {
+        const b = document.getElementById('barreGouts'); if (!b) return;
+        const disques = _estCollDisque(_activeCollection) ? cache.items.filter(i => itemInActiveCollection(i)) : [];
+        b.hidden = !disques.length || (GUEST && !_personnesGout.length);
+        if (b.hidden) return;
+        if (!_personnesGout.length) {
+          b.innerHTML = `<button type="button" class="ghost" onclick="ouvrirPersonnesGout()">＋ ${T('Ajouter les prénoms', 'Add names')}</button>`;
+          return;
+        }
+        const n = f => disques.filter(i => _repondAuGout(i, f)).length;
+        const choix = [['', escapeHTML(T('Tous', 'All')), disques.length], ..._personnesGout.map(p => [p.id, _iconePrenom(p.icone) + escapeHTML(p.nom), n(p.id)])];
+        if (_personnesGout.length > 1) choix.push(['commun', _personnesGout.map(p => _iconePrenom(p.icone)).join('') + T('À deux', 'Both'), n('commun')]);
+        if (n('aucun') || _goutFiltre === 'aucun') choix.push(['aucun', T('Sans prénom', 'No name'), n('aucun')]);
+        b.innerHTML = choix.map(([v, nom, nb]) => `<button type="button" class="secondary" data-v="${escapeHTML(v)}" aria-pressed="${_goutFiltre === v}" onclick="_choisirGout(this.dataset.v)">${nom} <span class="muted">${nb}</span></button>`).join('')
+          + (GUEST ? '' : `<button type="button" class="ghost" onclick="ouvrirPersonnesGout()" title="${T('Modifier les prénoms et les icônes', 'Edit names and icons')}" aria-label="${T('Modifier les prénoms et les icônes', 'Edit names and icons')}">✏️</button>`);
+      }
+      function _choisirGout(v) { _goutFiltre = v; applyFilters(); }
+
+      // Des boutons à cocher, un par personne : la fiche et la sélection s'en servent.
+      function _boutonsGout(etat, action) {
+        return _personnesGout.map(p => `<button type="button" class="secondary gout-choix" data-v="${escapeHTML(p.id)}" aria-pressed="${etat(p.id)}" onclick="${action}(this.dataset.v)">${_iconePrenom(p.icone)}${escapeHTML(p.nom)}</button>`).join('');
+      }
+      function _dessinerGoutsFiche() {
+        const z = document.getElementById('itemGouts'); if (!z) return;
+        z.innerHTML = _personnesGout.length ? _boutonsGout(id => _goutsFiche.includes(id), '_basculerGoutFiche')
+          : `<button type="button" class="ghost" onclick="ouvrirPersonnesGout()">＋ ${T('Ajouter les prénoms', 'Add names')}</button>`;
+      }
+      function _basculerGoutFiche(id) {
+        _goutsFiche = _goutsFiche.includes(id) ? _goutsFiche.filter(x => x !== id) : [..._goutsFiche, id];
+        _dessinerGoutsFiche();
+      }
+      // Fiche neuve ouverte depuis les disques d'une personne : le prénom est déjà choisi.
+      function _chargerGoutsFiche(gouts) {
+        const f = _estCollDisque(_activeCollection) ? _goutFiltre : '';
+        _goutsFiche = Array.isArray(gouts) ? [...gouts] : f === 'commun' ? _personnesGout.map(p => p.id) : _personnesGout.some(p => p.id === f) ? [f] : [];
+        _dessinerGoutsFiche();
+      }
+
+      function _fenetreGouts(titre, corps, pied) {
+        let bd = document.getElementById('goutsModal');
+        if (!bd) { bd = document.createElement('div'); bd.className = 'modal-backdrop'; bd.id = 'goutsModal'; document.body.appendChild(bd); }
+        bd.innerHTML = `<div class="modal" style="max-width:520px" role="dialog" aria-modal="true" aria-label="${escapeHTML(titre)}">
+      <div class="modal-header"><h3>${escapeHTML(titre)}</h3><button type="button" class="ghost" onclick="closeModal('goutsModal')" aria-label="${T('Fermer', 'Close')}">✕</button></div>
+      <div class="modal-body">${corps}</div>
+      <div class="modal-footer"><button type="button" class="secondary" onclick="closeModal('goutsModal')">${T('Annuler', 'Cancel')}</button>${pied}</div></div>`;
+        openModal('goutsModal');
+      }
+      let _apresPrenoms = null;
+      function ouvrirPersonnesGout(suite) {
+        if (GUEST) return;
+        _apresPrenoms = typeof suite === 'function' ? suite : null;
+        const l = _personnesGout.map(p => ({ ...p }));
+        while (l.length < 2) l.push({ id: uuid(), nom: '', icone: l.some(p => p.icone === 'soleil') ? 'lune' : 'soleil' });
+        const lib = T('Prénom', 'First name');
+        _fenetreGouts(T('Prénoms', 'Names'),
+          `<div id="goutsNoms">${l.map((p, k) => `<div class="gout-personne" data-id="${escapeHTML(p.id)}" data-icone="${escapeHTML(p.icone || 'soleil')}">
+        <input type="text" class="gout-nom" maxlength="30" value="${escapeHTML(p.nom)}" placeholder="${lib}" aria-label="${lib} ${k + 1}">
+        <div class="gout-icones" role="group" aria-label="${T('Icône', 'Icon')} ${k + 1}">${Object.entries(ICONES_PRENOM).map(([cle, [fr, en]]) => `<button type="button" class="secondary" data-i="${cle}" title="${T(fr, en)}" aria-label="${T(fr, en)}" aria-pressed="${cle === (p.icone || 'soleil')}" onclick="_choisirIconePrenom(this)">${_iconePrenom(cle)}</button>`).join('')}</div>
+      </div>`).join('')}</div>
+      ${_personnesGout.length ? `<p class="muted" style="font-size:12px;margin-bottom:0">${T('Vider un prénom le retire de tous les disques.', 'Clearing a name removes it from every record.')}</p>` : ''}`,
+          `<button type="button" onclick="_enregistrerPersonnesGout()">${T('Enregistrer', 'Save')}</button>`);
+      }
+      function _choisirIconePrenom(b) {
+        b.closest('.gout-personne').dataset.icone = b.dataset.i;
+        b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+      }
+      async function _enregistrerPersonnesGout() {
+        const l = [...document.querySelectorAll('#goutsNoms .gout-personne')].map(e => ({ id: e.dataset.id, nom: e.querySelector('.gout-nom').value.trim(), icone: e.dataset.icone })).filter(p => p.nom);
+        try { await dbPut('meta', { key: 'gouts', value: { personnes: l } }); }
+        catch (e) { console.error('[prénoms]', e); toast(T('Prénoms non enregistrés, réessayez', 'Names not saved, try again'), 'error'); return; }
+        _personnesGout = l;
+        if (!l.length || (!['', 'aucun', 'commun'].includes(_goutFiltre) && !l.some(p => p.id === _goutFiltre))) _goutFiltre = '';
+        closeModal('goutsModal');
+        _dessinerGoutsFiche(); applyFilters();
+        const suite = _apresPrenoms; _apresPrenoms = null;
+        if (suite && l.length) suite();
+      }
+
+      // Sélection de disques : seuls les prénoms touchés changent, les autres restent.
+      let _goutsLot = {};
+      function _disquesChoisis() { return [..._selectedItems].map(id => cache.items.find(i => i.id === id)).filter(i => i && archetypeForItem(i).showDisque); }
+      function ouvrirGoutsSelection() {
+        const n = _disquesChoisis().length;
+        if (!n) return;
+        if (!_personnesGout.length) { ouvrirPersonnesGout(ouvrirGoutsSelection); return; }
+        _goutsLot = {};
+        _fenetreGouts(T(`Prénoms : ${n} disque${n > 1 ? 's' : ''}`, `Names: ${n} record${n > 1 ? 's' : ''}`),
+          `<div class="gouts-ligne" id="goutsLot"></div><p class="muted" style="font-size:12px;margin-bottom:0">${T('En pointillé : seule une partie des disques choisis porte ce prénom. Sans clic, rien ne change pour lui.', 'Dashed: only some of the selected records carry this name. Without a click, nothing changes for it.')}</p>`,
+          `<button type="button" onclick="_appliquerGoutsSelection()">${T('Appliquer', 'Apply')}</button>`);
+        _dessinerGoutsLot();
+      }
+      function _etatGoutLot(id) {
+        if (id in _goutsLot) return String(_goutsLot[id]);
+        const l = _disquesChoisis(), n = l.filter(i => (i.gouts || []).includes(id)).length;
+        return n === l.length ? 'true' : n ? 'mixed' : 'false';
+      }
+      function _dessinerGoutsLot() { document.getElementById('goutsLot').innerHTML = _boutonsGout(_etatGoutLot, '_basculerGoutLot'); }
+      function _basculerGoutLot(id) { _goutsLot[id] = _etatGoutLot(id) !== 'true'; _dessinerGoutsLot(); }
+      async function _appliquerGoutsSelection() {
+        const touches = Object.keys(_goutsLot), l = _disquesChoisis(); let rates = 0;
+        if (touches.length) for (const i of l) {
+          const gouts = [...(i.gouts || []).filter(x => !touches.includes(x)), ...touches.filter(x => _goutsLot[x])];
+          try { await dbPut('items', { ...i, gouts, updatedAt: new Date().toISOString() }); } catch (e) { console.error('[prénoms]', e); rates++; }
+        }
+        closeModal('goutsModal');
+        if (!touches.length) return;
+        try { await reloadCache(); } catch (e) { console.error('[prénoms] reloadCache', e); }
+        const n = l.length - rates;
+        toast(T(`${n} disque${n > 1 ? 's' : ''} mis à jour`, `${n} record${n > 1 ? 's' : ''} updated`) + (rates ? T(`, ${rates} en échec`, `, ${rates} failed`) : ''), rates ? 'error' : undefined);
+        exitBulkMode(); refreshCurrentView();
       }
 
       // ── La référence Discogs ────────────────────────────────────────────────
@@ -34571,6 +34827,8 @@ ${nom ? '\n' + nom : ''}`)
         const wishForColl = (_activeCollection === 'bd' && _showWish && !anyFilterActive) ? wishItems : [];
         let list = [...cache.items.filter(i => itemInActiveCollection(i)), ...wishForColl];
 
+        _majBarreGouts();
+        if (_goutFiltre && _personnesGout.length && _estCollDisque(_activeCollection)) list = list.filter(i => _repondAuGout(i, _goutFiltre));
         if (cat) {
           // Les ex-libris livrés avec un album sont représentés par leur propre fiche éphémère
           // (modèle « Année lumière »), pas par la carte de l'album : filtrage standard.
@@ -34911,6 +35169,7 @@ ${nom ? '\n' + nom : ''}`)
         ${i.categorie && !_catVisible(i) ? '' : `<span class="tag cat" title="${escapeHTML(i.categorie || "")}">${escapeHTML(i.categorie || "—")}</span>`}
         ${(i.categoriesSecondaires || []).map(c => `<span class="tag cat-sec" title="${escapeHTML(c)}">${escapeHTML(c)}</span>`).join("")}
         ${(() => { const d = _drapeauxItem(i); return d.flags ? `<span title="${escapeHTML(d.titre)}" style="font-size:16px;line-height:1">${d.flags}</span>` : "" })()}
+        ${_goutsVignette(i)}
         ${(i.objetsAssocies || []).length ? `<span title="${T(`Objets associés :`, `Related objects:`)} ${escapeHTML([...new Set((i.objetsAssocies || []).map(o => moduleById(o.type).label))].join(', '))}" style="font-size:13px;line-height:1;opacity:.85">🔗${[...new Set((i.objetsAssocies || []).map(o => moduleById(o.type).icon))].join('')}</span>` : ""}
         ${(() => { const d = dateAffichee(i); return `<span${d.titre ? ` title="${escapeHTML(d.titre)}"` : ''}>${escapeHTML(d.texte)}</span>`; })()}
       </div>
@@ -34970,6 +35229,7 @@ ${nom ? '\n' + nom : ''}`)
       }
 
       function resetFilters() {
+        _goutFiltre = '';
         ["filterCategory", "filterAuthor", "filterPublisher", "filterYearFrom", "filterYearTo", "filterCondition", "filterSigned", "filterDedicaceSignature", "filterDedicaceDessin", "filterFirstEdition", "filterLu", "filterPrete", "filterSearch", "filterLocation", "filterGenre", "filterStyle", "filterPinsTheme", "filterPinsOrigine"].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.value = "";
@@ -34986,6 +35246,7 @@ ${nom ? '\n' + nom : ''}`)
       // ── Navigation helpers from Dashboard ──────────────────────────────────────
       function goToCollection() {
         // Reset all filters so the full collection is visible
+        _goutFiltre = '';
         ["filterCategory", "filterAuthor", "filterPublisher", "filterYearFrom", "filterYearTo",
           "filterCondition", "filterSigned", "filterDedicaceSignature", "filterDedicaceDessin",
           "filterFirstEdition", "filterSearch", "filterLocation", "filterCollected", "filterGenre", "filterStyle"
@@ -36989,6 +37250,7 @@ ${nom ? '\n' + nom : ''}`)
         const disqueDl = !isDisque ? '' : [
           [T('Groupe / Formation', 'Band / line-up'), _grpLigne, true],
           [T('Parution originale / concert', 'First release / concert'), it.disqueDateOrigine],
+          [_goutsDeItem(it).length > 1 ? T('Prénoms', 'Names') : T('Prénom', 'Name'), _nomsGouts(it)],
           [T('Support', 'Format'), it.disqueSupport],
           [T('Nombre de disques', 'Discs'), it.disqueNb],
           [T('Durée', 'Running time'), it.disqueDuree],
@@ -39952,6 +40214,8 @@ ${nom ? '\n' + nom : ''}`)
           bulkEditBtn.style.display = editing ? "" : "none";
           bulkEditBtn.textContent = T(`✏️ Éditer ${n} œuvre${n > 1 ? "s" : ""}`, `✏️ Edit ${n} work${n > 1 ? "s" : ""}`);
         }
+        const bulkGoutBtn = document.getElementById("bulkGoutBtn");
+        if (bulkGoutBtn) bulkGoutBtn.style.display = editing && _estCollDisque(_activeCollection) ? "" : "none";
         if (bulkDeleteBtn) {
           bulkDeleteBtn.style.display = editing ? "" : "none";
           bulkDeleteBtn.textContent = T(`🗑 Supprimer ${n}`, `🗑 Delete ${n}`);
@@ -45230,6 +45494,7 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
           _initEnvBadge();
           await openDB();
           await loadEntityColl();     // avant toute lecture de la bibliothèque ou des souhaits
+          await loadGouts();          // prénoms portés par les disques
           await loadGroupes();        // fiches de groupe : lues avant le premier rendu des artistes
           await loadArtistesPins();   // artistes du motif des pin's (≠ éditeurs)
           await reloadCache();
