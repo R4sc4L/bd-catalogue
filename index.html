@@ -3295,6 +3295,28 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       backdrop-filter: blur(4px)
     }
 
+    /* Visuel protégé, en vignette (fiche et formulaire) : flouté, un cadenas par-dessus */
+    .vignette-verrou {
+      position: relative
+    }
+
+    .vignette-verrou img {
+      filter: url(#flou-sensible-fort)
+    }
+
+    .vignette-cadenas {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: #fff;
+      background: rgba(0, 0, 0, .28);
+      border-radius: 4px;
+      cursor: pointer
+    }
+
     /* Detail view adult lock */
     .adult-img-wrap {
       position: relative;
@@ -10535,6 +10557,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
      séparées par un montant de bois plein — comme dans la vue en perspective. */
     .meuble-caisson {
       display: flex;
+      flex: none;      /* le bois ne rétrécit jamais sous ses étagères (Safari) */
       gap: 0;
       align-items: stretch;
       padding: 10px 10px 12px;
@@ -26652,7 +26675,7 @@ ${nom ? '\n' + nom : ''}`)
       // Un calque posé PAR-DESSUS une fenêtre (visionneuse, éditeur d'image, prise de
       // vue, scanner, liseuse) prend le clavier pour lui : Échap le referme, lui, et
       // ne doit pas emporter la fenêtre qu'il recouvre.
-      const _CALQUES_CLAVIER = ['editImgOverlay', 'photoOverlay', 'choixImageModal', 'pcLightbox', 'scanOverlay', 'linkEditionModal', 'nuageOverlay'];
+      const _CALQUES_CLAVIER = ['adultPinModal', 'editImgOverlay', 'photoOverlay', 'choixImageModal', 'pcLightbox', 'scanOverlay', 'linkEditionModal', 'nuageOverlay'];
       function _calqueAuPremierPlan() {
         return _CALQUES_CLAVIER.some(id => document.getElementById(id)) || !!document.querySelector('.fb-backdrop');
       }
@@ -27132,6 +27155,7 @@ ${nom ? '\n' + nom : ''}`)
           document.getElementById("itemInfos").value = it.informations || "";
           document.getElementById("itemTags").value = (it.tags || []).join(", ");
           currentItemImages = [...(it.images || [])];
+          _visuelsSousCle = new Set(currentItemImages.filter((_, i) => visuelProtege(it, i)));
           currentItemImageNames = [...(it.imageNames || [])];
           _retouchesDepuisFiche(it);
           _exlibrisImgIdx = (typeof it.exlibrisImageIdx === 'number' && it.exlibrisImageIdx >= 0 && it.exlibrisImageIdx < currentItemImages.length) ? it.exlibrisImageIdx : -1;
@@ -32485,6 +32509,7 @@ ${nom ? '\n' + nom : ''}`)
       function recadrerImageItem(i) {
         const src = currentItemImages[i];
         if (!src) return;
+        if (_formVerrou(src)) { _codePuisVignettes(() => recadrerImageItem(i)); return; }
         // On rouvre la photo d'origine quand on l'a — sinon le visuel lui-même,
         // qui devient alors l'original : un visuel d'avant cette version gagne sa
         // réversibilité dès la première retouche.
@@ -32701,6 +32726,7 @@ ${nom ? '\n' + nom : ''}`)
       // que l'aperçu sert à VOUS, tout de suite, pour vérifier l'ordre des planches.
       function apercuDiaporamaFormulaire() {
         if (currentItemImages.length < 2) return;
+        if (currentItemImages.some(_formVerrou)) { _codePuisVignettes(apercuDiaporamaFormulaire); return; }
         _pcImgs = [...currentItemImages];
         _pcNames = currentItemImages.map((_, i) =>
           currentItemImageNames[i] || T(`Visuel ${i + 1}`, `Visual ${i + 1}`));
@@ -32726,6 +32752,11 @@ ${nom ? '\n' + nom : ''}`)
       function _exlibrisPertinent() {
         return !!document.getElementById('itemExlibris')?.checked || _exlibrisImgIdx >= 0;
       }
+      // Visuels déjà protégés de la fiche ouverte. Repérés par leur adresse : ils peuvent être
+      // déplacés ou mêlés à de nouveaux, qui, eux, restent nets.
+      let _visuelsSousCle = new Set();
+      function _formVerrou(src) { return !_adultUnlocked && _visuelsSousCle.has(src); }
+      function _codePuisVignettes(suite) { requireAdultPin(() => { renderImagePreview('item'); if (suite) suite(); }); }
       function renderImagePreview(type) {
         const el = document.getElementById(type === "item" ? "itemImagePreview" : type === "wish" ? "wishImagePreview" : "authorImagePreview");
         if (type === "item") { _majApercuDiaporama(); majBandeauBalance(); }
@@ -32735,8 +32766,9 @@ ${nom ? '\n' + nom : ''}`)
             const name = currentItemImageNames[i] || "";
             const titleAttr = name ? escapeHTML(name) : T("Clic droit pour nommer", "Right-click to name");
             const isXl = _exlibrisImgIdx === i;
-            return `<div draggable="true" data-idx="${i}" title="${titleAttr}" class="${isXl ? 'xl-designated' : ''}" oncontextmenu="showImgRenameMenu(event,${i})">
-        <img src="${_safeUrl(src)}">
+            const verrou = _formVerrou(src);
+            return `<div draggable="true" data-idx="${i}" title="${verrou ? T('Image protégée : cliquer pour entrer le code', 'Protected image: click to enter the code') : titleAttr}" class="${isXl ? 'xl-designated' : ''}${verrou ? ' vignette-verrou' : ''}" oncontextmenu="showImgRenameMenu(event,${i})">
+        <img src="${_safeUrl(src)}">${verrou ? '<span class="vignette-cadenas" onclick="_codePuisVignettes()">🔒</span>' : ''}
         <button type="button" onclick="removeImage(${i},'item')">✕</button>
         ${etoiles ? `<button type="button" class="xl-star-btn${isXl ? ' xl-star-active' : ''}" title="${isXl ? T('Ex-libris désigné (cliquer pour retirer)', 'Designated ex-libris (click to unset)') : T('Désigner comme ex-libris', 'Mark as ex-libris')}" onclick="setExlibrisImage(${i})">⭐</button>` : ''}
         <button type="button" class="img-copy-btn" title="${T("Copier l'image (Cmd+V pour la coller ailleurs)", 'Copy image (Cmd+V to paste elsewhere)')}" onclick="copyItemImage(${i})">📋</button>
@@ -32894,6 +32926,7 @@ ${nom ? '\n' + nom : ''}`)
       async function copyItemImage(idx) {
         const src = currentItemImages[idx];
         if (!src) { toast(T('Aucune image à copier', 'No image to copy'), 'error'); return; }
+        if (_formVerrou(src)) { _codePuisVignettes(() => copyItemImage(idx)); return; }
         try {
           if (!navigator.clipboard || !window.ClipboardItem) throw new Error(T('presse-papiers non disponible', 'clipboard unavailable'));
           const toPng = (async () => {
@@ -33625,6 +33658,7 @@ ${nom ? '\n' + nom : ''}`)
       function pcOpenLightbox(startIdx) {
         let lb = document.getElementById("pcLightbox");
         if (lb) { lb.remove(); return; }
+        if (!_pcImgs.length) return;
         if (startIdx !== undefined) _pcIdx = ((startIdx % _pcImgs.length) + _pcImgs.length) % _pcImgs.length;
         lb = document.createElement("div");
         lb.id = "pcLightbox";
@@ -36025,6 +36059,44 @@ ${nom ? '\n' + nom : ''}`)
       // --------- Adult content PIN system ---------
       // ═══════════════════════════════════════════
       let _adultUnlocked = false;
+      // La fiche protège séparément sa couverture (le premier visuel) et ses images
+      // intérieures (tous les autres). `visuelProtege` dit ce qu'elle demande ;
+      // `visuelVerrouille`, ce qu'il faut flouter tant que le code n'est pas donné.
+      function visuelProtege(it, i) {
+        return !!(it && (it.contenuAdulte || (i === 0 ? it.couvertureAdulte : it.imagesAdultes)));
+      }
+      function visuelVerrouille(it, i) { return !_adultUnlocked && visuelProtege(it, i); }
+      // Visuel principal et vignettes d'une fiche : même règle pour un album et pour un
+      // éphémère. Un visuel sous clé reste flouté, et le clic demande le code. Les adresses
+      // des images intérieures ne sont pas confiées à la page tant qu'elles sont verrouillées :
+      // cliquer sur la couverture ne peut donc plus les faire défiler.
+      function _codePuisFiche(it) { return `requireAdultPin(()=>renderItemDetail('${it.id}',false))`; }
+      function _visuelPrincipalFiche(it, imgs, diapo) {
+        const src = _safeUrl(imgs[0]);
+        if (visuelVerrouille(it, 0)) return `<div class="adult-img-wrap" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">
+                 <img src="${src}" style="max-width:100%;max-height:100%;object-fit:contain;filter:url(#flou-sensible-fort);box-shadow:none">
+                 <div class="adult-unlock-overlay" onclick="${_codePuisFiche(it)}">
+                   <span>🔒</span>
+                   <span style="font-size:13px;color:#fff;font-weight:600">${T('Contenu protégé', 'Protected content')}</span>
+                   <button>${T('Entrer le code', 'Enter code')}</button>
+                 </div>
+               </div>`;
+        const sousCle = imgs.length > 1 && visuelVerrouille(it, 1);
+        const geste = sousCle ? ` style="cursor:pointer" title="${T('Images intérieures protégées : entrer le code pour les voir', 'Inside images protected: enter the code to see them')}" onclick="${_codePuisFiche(it)}"`
+          : diapo ? ` style="cursor:pointer" title="${T('Ouvrir le diaporama', 'Open slideshow')}" onclick="pcOpenLightbox(0)"`
+            : imgs.length > 1 ? ` class="cycable" title="${T('Cliquer pour passer à l’image suivante', 'Click to cycle images')}" onclick="cycleDetailImg()"` : '';
+        return `<img id="detailMainImg" src="${src}" data-imgs="${escapeHTML(JSON.stringify(sousCle ? imgs.slice(0, 1) : imgs))}" data-idx="0"${geste}>`;
+      }
+      function _vignettesFiche(it, imgs, imgNames, diapo) {
+        if (imgs.length < 2) return '';
+        return `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${imgs.map((s, i) => {
+          const verrou = visuelVerrouille(it, i);
+          const titre = verrou ? T('Image protégée : entrer le code', 'Protected image: enter the code')
+            : escapeHTML(imgNames[i] || '') || T(`Visuel ${i + 1}`, `Visual ${i + 1}`);
+          const geste = verrou ? _codePuisFiche(it) : diapo ? `pcOpenLightbox(${i})` : `jumpDetailImg(${i})`;
+          return `<div class="detail-thumb${i === 0 ? ' active' : ''}${verrou ? ' vignette-verrou' : ''}" data-idx="${i}" title="${titre}" style="width:60px;height:90px;border:1px solid var(--border);border-radius:4px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--bg-panel);cursor:pointer" onclick="${geste}"><img src="${_safeUrl(s)}" style="max-width:100%;max-height:100%;object-fit:contain;pointer-events:none">${verrou ? '<span class="vignette-cadenas">🔒</span>' : ''}</div>`;
+        }).join('')}</div>`;
+      }
       const ADULT_PIN_KEY = 'bd_adult_pin_hash';
 
       async function _sha256(str) {
@@ -36074,7 +36146,7 @@ ${nom ? '\n' + nom : ''}`)
     </div>`;
         modal.addEventListener('keydown', e => {
           if (e.key === 'Enter') document.getElementById('adultPinSubmit')?.click();
-          if (e.key === 'Escape') modal.remove();
+          if (e.key === 'Escape') { e.stopPropagation(); modal.remove(); }   // pas le formulaire ouvert derrière
         });
         document.body.appendChild(modal);
         modal._onSuccess = onSuccess;
@@ -36090,9 +36162,10 @@ ${nom ? '\n' + nom : ''}`)
           if (pin !== confirm) { err.textContent = T('Les codes ne correspondent pas.', 'The codes do not match.'); return; }
           await setAdultPin(pin);
           _adultUnlocked = true;
+          const suite = document.getElementById('adultPinModal')?._onSuccess;
           document.getElementById('adultPinModal')?.remove();
           toast(T('Code adulte créé ✓', 'Adult code created ✓'));
-          refreshCurrentView();
+          if (suite) suite(); else refreshCurrentView();
         } else {
           if (!pin) { err.textContent = T('Veuillez entrer votre code.', 'Please enter your code.'); return; }
           const ok = await checkAdultPin(pin);
@@ -37365,7 +37438,7 @@ ${nom ? '\n' + nom : ''}`)
         const hasDiaporama = !!it.diaporama;
         const imagesLocked = (it.imagesAdultes || it.contenuAdulte) && !_adultUnlocked;
         const diapoActif = hasDiaporama && !imagesLocked && imgs.length > 1;
-        if (hasDiaporama) { _pcImgs = imgs; _pcNames = imgNames; _pcIdx = 0; }
+        if (hasDiaporama) { _pcImgs = visuelsDiaporama(it); _pcNames = imgNames; _pcIdx = 0; }
         const F = (label, val) => (val === undefined || val === null || val === '' || val === 0 && typeof val !== 'number') ? '' :
           `<div class="eph-f"><span class="eph-l">${escapeHTML(label)}</span><span class="eph-v">${escapeHTML(String(val))}</span></div>`;
 
@@ -37382,10 +37455,10 @@ ${nom ? '\n' + nom : ''}`)
           ? `<button class="card-locate-btn${GUEST ? " guest-hidden" : ""}" title="${glued ? T(`Localiser l'album qui le contient`, `Locate the album holding it`) : T(`Localiser sur l'étagère`, `Locate on shelf`)}" onclick="event.stopPropagation();locateOnShelf('${locId}')">📍</button>`
           : `<button class="card-locate-btn card-locate-empty${GUEST ? " guest-hidden" : ""}" title="${T(`Aucune localisation — cliquer pour la définir`, `No location — click to set it`)}" onclick="event.stopPropagation();openItemForm('${it.id}')">📍</button>`}
     ${imgs[0]
-            ? `<img id="detailMainImg" src="${_safeUrl(imgs[0])}" data-imgs="${escapeHTML(JSON.stringify(imgs))}" data-idx="0"${diapoActif ? ` style="cursor:pointer" title="${_lang === 'en' ? 'Open slideshow' : 'Ouvrir le diaporama'}" onclick="pcOpenLightbox(0)"` : imgs.length > 1 ? ` class="cycable" title="${_lang === 'en' ? 'Click to cycle images' : 'Cliquer pour l\'image suivante'}" onclick="cycleDetailImg()"` : ''}>`
+            ? _visuelPrincipalFiche(it, imgs, diapoActif)
             : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:60px;color:var(--ink-soft)">🗂️</div>`}
     </div>
-    ${imgs.length > 1 ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${imgs.map((s, i2) => { const n = imgNames[i2] || ""; const tl = n ? escapeHTML(n) : (_lang === 'en' ? `Visual ${i2 + 1}` : `Visuel ${i2 + 1}`); return `<div class="detail-thumb${i2 === 0 ? ' active' : ''}" data-idx="${i2}" title="${tl}" style="width:60px;height:90px;border:1px solid var(--border);border-radius:4px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--bg-panel);cursor:pointer" onclick="${diapoActif ? `pcOpenLightbox(${i2})` : `jumpDetailImg(${i2})`}"><img src="${_safeUrl(s)}" style="max-width:100%;max-height:100%;object-fit:contain;pointer-events:none"></div>` }).join("")}</div>` : ""}`;
+    ${_vignettesFiche(it, imgs, imgNames, diapoActif)}`;
 
         // « Livré avec l'album » : lien cliquable si l'album source existe encore, sinon texte
         const albumLine = albObj
@@ -37487,7 +37560,8 @@ ${nom ? '\n' + nom : ''}`)
         <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
           ${GUEST ? '' : `<button onclick="openItemForm('${it.id}')">${t('btn.modify')}</button>`}
           ${diapoActif ? `<button onclick="pcOpenLightbox(0)">▶ ${_lang === 'en' ? 'Slideshow' : 'Diaporama'} (${imgs.length})</button>` : ''}
-          ${hasDiaporama && imgs.length && imagesLocked ? `<button onclick="requireAdultPin(()=>renderItemDetail('${it.id}',false))">🔒 ${_lang === 'en' ? 'Unlock images' : 'Déverrouiller les images'}</button>` : ''}
+          ${imgs.length > 1 && imagesLocked ? `<button onclick="${_codePuisFiche(it)}">🔒 ${_lang === 'en' ? 'Unlock images' : 'Déverrouiller les images'}</button>` : ''}
+          ${(visuelProtege(it, 0) || visuelProtege(it, 1)) && _adultUnlocked ? `<button class="secondary" style="font-size:12px;padding:4px 10px" onclick="lockAdultContent()">🔒 ${_lang === 'en' ? 'Lock again' : 'Reverrouiller'}</button>` : ''}
           ${GUEST ? '' : `<button class="secondary" onclick="ouvrirVente('${it.id}')" title="${T('Rédiger une annonce depuis cette fiche', 'Write a listing from this record')}">🏷 ${T('Vendre', 'Sell')}</button>`}
           ${_fbBackBtnHTML(it.id)}
         </div>
@@ -37636,8 +37710,8 @@ ${nom ? '\n' + nom : ''}`)
               : escapeHTML(String(v))}</dd>`;
           }).join('');
         const hasDiaporama = !!(it.diaporama ?? isPortfolio); // rétrocompat : Portfolio = diapo par défaut
-        // Init carousel state si diaporama activé
-        if (hasDiaporama) { _pcImgs = imgs; _pcNames = imgNames; _pcIdx = 0; }
+        // Init carousel state si diaporama activé (vide tant que les images sont sous clé)
+        if (hasDiaporama) { _pcImgs = imgs.length > 1 ? visuelsDiaporama(it) : imgs; _pcNames = imgNames; _pcIdx = 0; }
 
         const infoMeta = `${_catVisible(it) ? `<span class="tag cat">${escapeHTML(it.categorie)}</span>` : ''}${(!isDisque && TRADITIONS[it.tradition]) ? `<span class="tag" title="${T('Tradition', 'Tradition')}">${escapeHTML(traditionLibelle(it.tradition))}</span>` : ""}${(it.categoriesSecondaires || []).map(c => `<span class="tag cat-sec">${escapeHTML(c)}</span>`).join("")}${it.editionOriginale ? `<span class="badge-eo">${_lang === 'en' ? 'Original Edition' : 'Édition Originale'}</span>` : ""}${_badgeRemasterHTML(it)}${it.signe ? `<span class="badge-signed">${_lang === 'en' ? 'Signed' : 'Signé'}</span>` : ""}${(it.dedicaceSignature || it.dedicaceCheck) ? `<span class="badge-signed">${_lang === 'en' ? 'Dedication sig.' : 'Dédicace sig.'}</span>` : ""}${it.dedicaceDessin ? `<span class="badge-signed">${_lang === 'en' ? 'Dedication draw.' : 'Dédicace dessin'}</span>` : ""}`;
         const infoDl = `
@@ -37667,7 +37741,6 @@ ${nom ? '\n' + nom : ''}`)
     ${estPrete(it) ? `<dt>${T('Prêté', 'Lent')}</dt><dd><span class="badge-pret${pretEnRetard(it) ? ' late' : ''}">📤 ${escapeHTML(it.preteA)}</span>${(() => { const j = joursDePret(it); return j !== null ? ` <span class="muted" style="font-size:12px">${T(`depuis ${_formatDuree(j)}`, `for ${_formatDuree(j)}`)}</span>` : ''; })()}${it.retourPrevu ? ` <span class="muted" style="font-size:12px">· ${T('retour prévu', 'due')} ${escapeHTML(it.retourPrevu)}${pretEnRetard(it) ? ` ⚠️` : ''}</span>` : ''}</dd>` : ""}`;
 
         // ── Mise en page unifiée ──
-        const adultLocked = (it.couvertureAdulte || it.contenuAdulte) && !_adultUnlocked;
         const imagesLocked = (it.imagesAdultes || it.contenuAdulte) && !_adultUnlocked;
         const anyAdultProtected = it.couvertureAdulte || it.imagesAdultes || it.contenuAdulte;
         const detailHeader = `
@@ -37677,19 +37750,10 @@ ${nom ? '\n' + nom : ''}`)
             ? `<button class="card-locate-btn${GUEST ? " guest-hidden" : ""}" title="${T(`Localiser sur l'étagère`, `Locate on shelf`)} « ${escapeHTML(friendlyLocation(it.localisation))} »" onclick="event.stopPropagation();locateOnShelf('${it.id}')">📍</button>`
             : `<button class="card-locate-btn card-locate-empty${GUEST ? " guest-hidden" : ""}" title="${T(`Aucune localisation — cliquer pour la définir`, `No location — click to set it`)}" onclick="event.stopPropagation();openItemForm('${it.id}')">📍</button>`
           }${imgs[0]
-            ? (adultLocked /* cover locked */
-              ? `<div class="adult-img-wrap" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">
-                 <img src="${_safeUrl(imgs[0])}" style="max-width:100%;max-height:100%;object-fit:contain;filter:url(#flou-sensible-fort);box-shadow:none">
-                 <div class="adult-unlock-overlay" onclick="requireAdultPin(()=>renderItemDetail('${it.id}',false))">
-                   <span>🔒</span>
-                   <span style="font-size:13px;color:#fff;font-weight:600">${_lang === 'en' ? 'Protected content' : 'Contenu protégé'}</span>
-                   <button>${_lang === 'en' ? 'Enter code' : 'Entrer le code'}</button>
-                 </div>
-               </div>`
-              : `<img id="detailMainImg" src="${_safeUrl(imgs[0])}" data-imgs="${escapeHTML(JSON.stringify(imgs))}" data-idx="0"${hasDiaporama ? ` style="cursor:pointer" title="${_lang === 'en' ? 'Open slideshow' : 'Ouvrir le diaporama'}" onclick="pcOpenLightbox(0)"` : imgs.length > 1 ? ` class="cycable" title="${_lang === 'en' ? 'Click to cycle images' : 'Cliquer pour passer à l\'image suivante'}" onclick="cycleDetailImg()"` : ''}>`)
+            ? _visuelPrincipalFiche(it, imgs, hasDiaporama)
             : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:60px;color:var(--ink-soft)">${isPin ? iconeColl(moduleById('pins')) : isDisque ? '💿' : '📖'}</div>`
           }</div>
-        ${!imagesLocked && imgs.length > 1 ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${imgs.map((s, idx2) => { const n = imgNames[idx2] || ""; const tl = n ? escapeHTML(n) : (_lang === 'en' ? `Visual ${idx2 + 1}` : `Visuel ${idx2 + 1}`); return `<div class="detail-thumb${idx2 === 0 ? ' active' : ''}" data-idx="${idx2}" title="${tl}" style="width:60px;height:90px;border:1px solid var(--border);border-radius:4px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--bg-panel);cursor:pointer" onclick="${hasDiaporama ? `pcOpenLightbox(${idx2})` : `jumpDetailImg(${idx2})`}"><img src="${_safeUrl(s)}" style="max-width:100%;max-height:100%;object-fit:contain;pointer-events:none"></div>` }).join("")}</div>` : ""}
+        ${_vignettesFiche(it, imgs, imgNames, hasDiaporama && !imagesLocked)}
       </div>
       <div class="detail-info">
         <div class="meta-row">${infoMeta}</div>
@@ -37706,7 +37770,7 @@ ${nom ? '\n' + nom : ''}`)
           ${GUEST ? '' : `<button onclick="openItemForm('${it.id}')">${t('btn.modify')}</button>`}
           ${_fbBackBtnHTML(it.id)}
           ${hasDiaporama && imgs.length > 1 && !imagesLocked ? `<button onclick="pcOpenLightbox(0)">▶ ${_lang === 'en' ? 'Slideshow' : 'Diaporama'} (${imgs.length})</button>` : ""}
-          ${hasDiaporama && imgs.length && imagesLocked ? `<button onclick="requireAdultPin(()=>renderItemDetail('${it.id}',false))">🔒 ${_lang === 'en' ? 'Unlock images' : 'Déverrouiller les images'}</button>` : ""}
+          ${imgs.length > 1 && imagesLocked ? `<button onclick="${_codePuisFiche(it)}">🔒 ${_lang === 'en' ? 'Unlock images' : 'Déverrouiller les images'}</button>` : ""}
           ${anyAdultProtected && _adultUnlocked ? `<button class="secondary" style="font-size:12px;padding:4px 10px" onclick="lockAdultContent()">🔒 ${_lang === 'en' ? 'Lock again' : 'Reverrouiller'}</button>` : ""}
           ${GUEST ? '' : `<button class="secondary" onclick="ouvrirVente('${it.id}')" title="${T('Rédiger une annonce depuis cette fiche', 'Write a listing from this record')}">🏷 ${T('Vendre', 'Sell')}</button>`}
         </div>
@@ -41588,7 +41652,8 @@ ${nom ? '\n' + nom : ''}`)
           const colShelves = shelves.filter(s => (s.col || 0) === c).sort((a, b) => (a.row || 0) - (b.row || 0));
           const cells = colShelves.map((s, i) => buildShelfHTML(s, byShelf[s.name] || [], i, colShelves.length, false, colShelves.length - i, colW)).join("")
             || `<div class="muted" style="padding:12px;font-size:12px;border:1px dashed var(--border);border-radius:8px">${T('Colonne vide — ajoute une étagère.', 'Empty column — add a shelf.')}</div>`;
-          colsHTML += `<div class="meuble-col" style="flex:0 0 ${colW}px;min-width:0">${cols > 1 ? `<div class="meuble-col-head">Colonne ${c + 1}</div>` : ''}${cells}</div>`;
+          // width en plus de flex-basis : pour dimensionner le caisson, Safari ne lit que width.
+          colsHTML += `<div class="meuble-col" style="flex:0 0 ${colW}px;width:${colW}px;min-width:0">${cols > 1 ? `<div class="meuble-col-head">Colonne ${c + 1}</div>` : ''}${cells}</div>`;
         }
         const unclassedHTML = unclassed.length ? buildShelfHTML({ id: "__unclassed__", name: T("Non classés", "Unfiled") }, unclassed, -1, 0, true) : "";
         // Après un rangement, le meuble est redessiné : on garde l'agrandissement et sa position.
