@@ -15137,8 +15137,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       --vl-plaque: rgba(255, 255, 255, .02);
       --vl-trait: rgba(6, 8, 14, .6);
       --vl-eclat: rgba(255, 255, 255, .34);
-      --vl-bande: rgba(9, 11, 17, .86);
-      --vl-iris: .8;
+      --vl-trouee: color-mix(in srgb, var(--bg) 62%, transparent);
+      --vl-arete: rgba(214, 226, 255, .5);
+      --vl-iris: .5;
       position: fixed;
       left: 0;
       top: 0;
@@ -15147,9 +15148,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       border-radius: 999px;
       pointer-events: none;
       will-change: transform, width, height;
-      background: var(--vl-fond);
-      -webkit-backdrop-filter: blur(7px) saturate(165%) brightness(1.12);
-      backdrop-filter: blur(7px) saturate(165%) brightness(1.12);
       box-shadow: 0 0 0 1px var(--vl-trait), 0 12px 30px rgba(0, 0, 0, .34)
     }
 
@@ -15158,17 +15156,33 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       --vl-plaque: radial-gradient(ellipse at 50% 38%, #fff, #f3f6fc 80%);
       --vl-trait: rgba(70, 84, 120, .34);
       --vl-eclat: #fff;
-      --vl-bande: rgba(150, 164, 196, .6);
-      --vl-iris: .75;
+      --vl-trouee: color-mix(in srgb, #7f92c0 36%, transparent);
+      --vl-arete: rgba(255, 255, 255, .95);
+      --vl-iris: .6;
       box-shadow: 0 0 0 1px var(--vl-trait), 0 12px 28px rgba(40, 50, 90, .22)
     }
 
     /* En se reposant, la loupe perd sa matière : dessous, la vraie pastille a repris sa place. */
     .vl-loupe.vl-fin {
+      box-shadow: none
+    }
+
+    .vl-loupe.vl-fin .vl-matiere {
       background: none;
       -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-      box-shadow: none
+      backdrop-filter: none
+    }
+
+    /* La matière : ce qui est derrière, flouté et teinté. À part, et non sur la loupe
+     elle-même, pour pouvoir être découpée là où le bandeau s'amincit. La copie de la barre
+     est dedans, et non à côté : Safari flouterait sinon aussi la copie. */
+    .vl-matiere {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: var(--vl-fond);
+      -webkit-backdrop-filter: blur(7px) saturate(165%) brightness(1.12);
+      backdrop-filter: blur(7px) saturate(165%) brightness(1.12)
     }
 
     /* Ce que l'on voit à travers : une copie de la barre, grossie, que le filtre courbe
@@ -15238,26 +15252,34 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)
     }
 
-    /* Là où la loupe dépasse de la barre, le verre replie le bord en une bande sombre */
-    .vl-bande {
+    /* À travers la loupe, le bandeau paraît plus mince : son bord rentre, et la page se voit
+     dans l'intervalle (la barre et la matière sont creusées à cet endroit, voir _trouees).
+     Ne restent à dessiner que l'ombre du verre, les franges de couleur et la nouvelle arête. */
+    .vl-trouees {
       position: absolute;
-      left: 50%;
-      width: min(60%, 78px);
-      height: 7px;
-      margin-left: max(-30%, -39px);
-      border-radius: 50%;
-      background: linear-gradient(to bottom, rgba(110, 230, 170, .65), var(--vl-bande) 26% 62%, rgba(95, 125, 255, .75) 84%, rgba(255, 130, 100, .5));
-      -webkit-mask-image: radial-gradient(ellipse at center, #000 35%, transparent 72%);
-      mask-image: radial-gradient(ellipse at center, #000 35%, transparent 72%)
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible
     }
 
-    .vl-bande.haut {
-      top: -1px
+    .vl-trouees .ombre {
+      fill: var(--vl-trouee)
     }
 
-    .vl-bande.bas {
-      bottom: -1px;
-      transform: scaleY(-1)
+    .vl-trouees .franges {
+      fill: url(#vl-franges)
+    }
+
+    body.theme-light .vl-trouees .franges {
+      opacity: .7
+    }
+
+    .vl-trouees .arete {
+      fill: none;
+      stroke: var(--vl-arete);
+      stroke-width: 1
     }
 
     /* La barre s'éclaire pendant l'appui ; sa pastille laisse la place à la loupe. */
@@ -15339,7 +15361,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         filter: none
       }
 
-      .vl-bande,
+      .vl-trouees .franges,
       .vl-bord::before {
         display: none
       }
@@ -15375,6 +15397,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       <feBlend in="r" in2="v" mode="screen" result="rv" />
       <feBlend in="rv" in2="bl" mode="screen" />
     </filter>
+    <!-- Franges de l'intervalle : des anneaux aplatis, sombres au centre, qui suivent la courbe. -->
+    <radialGradient id="vl-franges" cx=".5" cy=".5" r=".5">
+      <stop offset=".60" stop-color="#ff5a4d" stop-opacity="0" />
+      <stop offset=".72" stop-color="#e0564f" stop-opacity=".26" />
+      <stop offset=".80" stop-color="#4a5bff" stop-opacity=".55" />
+      <stop offset=".89" stop-color="#3f8dff" stop-opacity=".55" />
+      <stop offset=".96" stop-color="#58e0b0" stop-opacity=".55" />
+      <stop offset="1" stop-color="#b9f2c8" stop-opacity=".35" />
+    </radialGradient>
   </svg>
   <!-- Liquid Glass : filtre de loupe (Chromium) et reflet qui suit le pointeur. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -46261,8 +46292,8 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
       // Le clavier passe toujours tout droit.
       (() => {
         const BARRES = '#barreOnglets .bo-capsule, #nav';
-        const GROSSIT = 1.14;            // grossissement sous la loupe
-        const DEBORD = 20;               // de combien la loupe est plus haute que l'onglet
+        const GROSSIT = 1.12;            // grossissement sous la loupe
+        const MINCIT = .054;             // de combien chaque bord du bandeau rentre, vu à travers (part de la loupe)
         const DEVIE = [31, 27, 23];      // déviation au bord : rouge, vert, bleu
         const cartes = [...document.querySelectorAll('#vl-refraction feDisplacementMap')];
         const reduit = matchMedia('(prefers-reduced-motion: reduce)');
@@ -46308,9 +46339,10 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
           const el = document.createElement('div');
           el.className = 'vl-loupe';
           el.setAttribute('aria-hidden', 'true');
-          el.innerHTML = '<div class="vl-verre"></div><div class="vl-bande haut"></div><div class="vl-bande bas"></div><div class="vl-bord"></div>';
+          const p = '<path class="ombre"/><path class="franges"/><path class="arete"/>';
+          el.innerHTML = `<div class="vl-matiere"><div class="vl-verre"></div></div><svg class="vl-trouees">${p}${p}</svg><div class="vl-bord"></div>`;
           const { ctx, c } = copier(barre, r);
-          el.firstChild.appendChild(ctx);
+          el.children[0].children[0].appendChild(ctx);
           const tabs = liste.map(b => { const q = b.getBoundingClientRect(); return { b, x: q.left + q.width / 2 - r.left, y: q.top + q.height / 2 - r.top, l: q.width, h: q.height }; });
           const copies = onglets(c, sel);
           tabs.forEach(t => { t.copie = copies[tous.indexOf(t.b)]; });
@@ -46323,7 +46355,9 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
             barre, r, el, c, tabs, proche, vise, id: e.pointerId, x0: e.clientX, glisse: false, lache: false, annule: false,
             x: { x: q.left + q.width / 2 - r.left, v: 0 }, y: { x: depart.y, v: 0 }, s: { x: 0, v: 0 }, l: { x: q.width, v: 0 },
             repos: { w: q.width, h: q.height, y: q.top + q.height / 2 - r.top }, cible: vise.x, cibleY: vise.y, t0: performance.now(), t: performance.now(), sous: null, clique: 0, pose: 0,
-            tactile: e.pointerType === 'touch'
+            tactile: e.pointerType === 'touch', monte: barre.id === 'nav' ? 0 : 2.5,
+            debord: barre.id === 'nav' ? 15 : 18,     // de combien la loupe est plus haute que l'onglet
+            matiere: el.children[0], verre: el.children[0].children[0], svg: el.children[1], bord: el.children[2], traits: [...el.children[1].children]
           };
           document.body.appendChild(el);
           barre.classList.add('vl-barre');
@@ -46333,15 +46367,16 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
         }
 
         function dessiner() {
-          const s = borne(L.s.x, 0, 1.25), H = L.vise.h + DEBORD, v = borne(Math.abs(L.x.v) / 2600, 0, .22);
+          const s = borne(L.s.x, 0, 1.25), H = L.vise.h + L.debord, v = borne(Math.abs(L.x.v) / 2600, 0, .22);
           const h = (L.repos.h + (H - L.repos.h) * s) * (1 - v * .45 * Math.min(1, s)), w = (L.repos.w + (L.l.x - L.repos.w) * s) * (1 + v * Math.min(1, s));
           const cx = L.x.x, cy = L.repos.y + (L.y.x - L.repos.y) * Math.min(1, s), m = 1 + (GROSSIT - 1) * s;
           L.el.style.width = w.toFixed(2) + 'px';
           L.el.style.height = h.toFixed(2) + 'px';
           L.el.style.transform = `translate3d(${(L.r.left + cx - w / 2).toFixed(2)}px,${(L.r.top + cy - h / 2).toFixed(2)}px,0)`;
-          L.c.style.transform = `translate(${(w / 2 - m * cx).toFixed(2)}px,${(h / 2 - m * cy).toFixed(2)}px) scale(${m.toFixed(4)})`;
+          L.c.style.transform = `translate(${(w / 2 - m * cx).toFixed(2)}px,${(h / 2 - m * cy - L.monte * borne(s, 0, 1)).toFixed(2)}px) scale(${m.toFixed(4)})`;
           const leve = borne((s - .35) / .5, 0, 1);
-          L.el.children[1].style.opacity = L.el.children[2].style.opacity = L.el.children[3].style.opacity = leve;
+          L.bord.style.opacity = leve;
+          trouees(w, h, cx, cy, L.rendu ? 0 : leve);
           const force = Math.round(borne(L.pose ? s * s : s, 0, 1) * 20) / 20;
           if (force !== L.force) { L.force = force; cartes.forEach((c, i) => c.setAttribute('scale', DEVIE[i] * force)); }
           const sous = L.proche(cx, L.y.x);
@@ -46349,6 +46384,48 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
           const couvre = !L.rendu && s > .45 ? sous : null;
           if (sous !== L.sous) { L.sous = sous; L.tabs.forEach(t => t.copie?.classList.toggle('active', t === sous)); }
           if (couvre !== L.couvre) { L.couvre = couvre; L.tabs.forEach(t => t.b.classList.toggle('vl-sous', t === couvre)); }
+        }
+
+        // Le bandeau vu à travers la loupe est plus mince que le vrai. En haut et en bas, on
+        // retire donc à la barre une lamelle : elle part du vrai bord, au ras de la loupe, plonge
+        // vers l'intérieur et file à plat. La matière de la loupe est creusée de même : dans
+        // l'intervalle, c'est la page elle-même qu'on voit.
+        function trouees(w, h, cx, cy, force) {
+          const R = Math.min(w, h) / 2, plat = w / 2 - R, H = L.r.height;
+          const bords = [[h / 2 - cy, 1], [h / 2 - (H - cy), -1]];   // distance du bord de la loupe à celui de la barre
+          const dessins = bords.map(([y]) => {
+            const fond = y + MINCIT * h * force;
+            if (force <= 0 || y < .5 || fond - y < .3) return null;
+            const X = plat + Math.sqrt(Math.max(0, R * R - (R - y) ** 2)), c = Math.min(13, X * .5);
+            return { y, fond, X, c };
+          });
+          // Une lamelle, pour un repère dont l'origine est le coin de la loupe décalé de (ox, oy).
+          const trace = (d, sens, ox, oy, haut) => {
+            const px = v => (w / 2 + v + ox).toFixed(2), py = v => ((sens > 0 ? v : h - v) + oy).toFixed(2), { y, fond, X, c } = d;
+            const ligne = `M${px(-X)} ${py(y)}C${px(-X + c * .25)} ${py(fond)} ${px(-X + c * .5)} ${py(fond)} ${px(-X + c)} ${py(fond)}L${px(X - c)} ${py(fond)}C${px(X - c * .5)} ${py(fond)} ${px(X - c * .25)} ${py(fond)} ${px(X)} ${py(y)}`;
+            return haut === null ? ligne : `${ligne}L${px(X)} ${py(haut)}L${px(-X)} ${py(haut)}Z`;
+          };
+          dessins.forEach((d, i) => {
+            const sens = bords[i][1], plein = d ? trace(d, sens, 0, 0, -1) : '';
+            L.traits[i * 3].setAttribute('d', plein);
+            L.traits[i * 3 + 1].setAttribute('d', plein);
+            L.traits[i * 3 + 2].setAttribute('d', d ? trace(d, sens, 0, 0, null) : '');
+          });
+          L.svg.style.opacity = force;
+          // La barre n'est creusée qu'à partir de son propre bord : au-delà, c'est son ombre portée,
+          // qu'il ne faut pas entamer.
+          const creuse = (ox, oy, barre) => {
+            const t = dessins.map((d, i) => d ? trace(d, bords[i][1], ox, oy, barre ? d.y - .6 : -3) : '').join('');
+            return t ? `path(evenodd,"${cadre}${t}")` : 'none';
+          };
+          // Cadre large juste ce qu'il faut pour l'ombre de la barre (et, dans l'en-tête, pour le
+          // menu « Plus » qui s'ouvre dessous) : démesuré, il ferait dessiner au navigateur un
+          // masque géant, et la barre clignoterait.
+          const menu = L.barre.id === 'nav';
+          const cadre = `M-90 -90H${Math.ceil(L.r.width + (menu ? 240 : 90))}V${Math.ceil(L.r.height + (menu ? 420 : 90))}H-90Z`;
+          const dedans = creuse(0, 0);
+          L.matiere.style.clipPath = dedans;
+          L.barre.style.clipPath = dedans === 'none' ? '' : creuse(cx - w / 2, cy - h / 2, true);
         }
 
         function pas(t) {
@@ -46388,7 +46465,7 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
           L.cible = q.left + q.width / 2 - r.left;
           L.cibleY = L.vise.y;
         }
-        function rendre() { L.rendu = true; L.el.classList.add('vl-fin'); L.barre.classList.remove('vl-barre'); L.tabs.forEach(t => t.b.classList.remove('vl-sous')); }
+        function rendre() { L.rendu = true; L.barre.style.clipPath = ''; L.el.classList.add('vl-fin'); L.barre.classList.remove('vl-barre'); L.tabs.forEach(t => t.b.classList.remove('vl-sous')); }
         function finir() {
           if (!L) return;
           cancelAnimationFrame(L.raf);
