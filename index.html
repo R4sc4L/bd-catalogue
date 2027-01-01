@@ -6203,44 +6203,92 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       margin-bottom: 6px
     }
 
+    /* Une étiquette d'un seul tenant, à la couleur du genre (--g, celle de la tranche).
+     Le principal est plus soutenu. Les deux boutons qu'elle contient sont de classe
+     « ghost » : sans cela, le style verre donnait à chacun son propre reflet arrondi. */
     .genre-puce {
       display: inline-flex;
-      align-items: center;
+      align-items: stretch;
       max-width: 100%;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      background: var(--bg-panel);
+      min-height: 30px;
+      overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--g) 42%, transparent);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--g) 13%, transparent);
       font-size: 13px;
-      line-height: 1.2
+      font-weight: 600;
+      line-height: 1.2;
+      transition: background .15s, border-color .15s
     }
 
     .genre-puce.principal {
-      border-color: var(--accent)
+      border-color: var(--g);
+      background: color-mix(in srgb, var(--g) 36%, transparent);
+      font-weight: 700
     }
 
-    .genre-puce button {
-      background: none;
+    .genre-puce:not(.principal):hover {
+      background: color-mix(in srgb, var(--g) 24%, transparent)
+    }
+
+    /* Ancien libellé, absent de la liste des genres */
+    .genre-puce.a-reprendre {
+      border-style: dashed
+    }
+
+    .genre-puce small {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-soft)
+    }
+
+    .genres-puces .genre-puce button.ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      margin: 0;
+      padding: 5px 2px 5px 12px;
       border: 0;
+      border-radius: 0;
+      background: none;
       box-shadow: none;
       color: var(--ink);
       font: inherit;
-      cursor: pointer;
-      padding: 5px 4px 5px 10px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px
+      letter-spacing: 0;
+      cursor: pointer
     }
 
-    .genre-puce .gp-oter {
-      color: var(--ink-soft);
-      padding: 5px 10px 5px 4px
+    .genres-puces .genre-puce.principal button.gp-nom {
+      cursor: default
     }
 
-    .genre-puce .gp-pt {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      flex: none
+    .genres-puces .genre-puce button.gp-oter {
+      flex: none;
+      padding: 5px 10px 5px 6px;
+      font-size: 11px;
+      opacity: .6
+    }
+
+    .genres-puces .genre-puce button.gp-oter:hover,
+    .genres-puces .genre-puce button.gp-oter:focus-visible {
+      opacity: 1
+    }
+
+    .genres-puces .genre-puce button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -3px;
+      border-radius: 999px
+    }
+
+    @media (pointer: coarse) {
+      .genre-puce {
+        min-height: 36px
+      }
+
+      .genres-puces .genre-puce button.gp-oter {
+        padding: 5px 13px 5px 9px
+      }
     }
 
     .bdt-aide {
@@ -13681,6 +13729,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(0, 0, 0, .16), 0 2px 6px rgba(0, 0, 0, .16)
     }
 
+    /* La croix d'une étiquette (catégories, langues) n'est pas un bouton de verre */
+    body.ui-verre .cat-tag-chip button:not(.ghost):not(.form-tab):not(.aide-btn):not(.avatar) {
+      box-shadow: none
+    }
+
     body.ui-verre nav button,
     body.ui-verre .nav-more-trigger,
     body.ui-verre .nav-more-menu button,
@@ -15071,7 +15124,258 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
       }
     }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       LOUPE DE VERRE (habillage Verre) — voir « LOUPE DE VERRE » dans le script.
+       Barres d'onglets : sous l'appui, une bulle se soulève de la pastille active,
+       grossit ce qu'elle couvre, irise ses bords et glisse jusqu'à l'onglet.
+       Boutons isolés : ils gonflent, s'éclairent sous le doigt, et reviennent.
+       La classe html.vl-pret n'est posée que si le mouvement n'est pas réduit.
+       ═══════════════════════════════════════════════════════════════════════ */
+    .vl-loupe {
+      --vl-fond: radial-gradient(ellipse at 50% 38%, rgba(150, 172, 215, .34), rgba(92, 108, 142, .40) 78%);
+      --vl-plaque: rgba(255, 255, 255, .02);
+      --vl-trait: rgba(6, 8, 14, .6);
+      --vl-eclat: rgba(255, 255, 255, .34);
+      --vl-bande: rgba(9, 11, 17, .86);
+      --vl-iris: .8;
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 7100;
+      overflow: hidden;
+      border-radius: 999px;
+      pointer-events: none;
+      will-change: transform, width, height;
+      background: var(--vl-fond);
+      -webkit-backdrop-filter: blur(7px) saturate(165%) brightness(1.12);
+      backdrop-filter: blur(7px) saturate(165%) brightness(1.12);
+      box-shadow: 0 0 0 1px var(--vl-trait), 0 12px 30px rgba(0, 0, 0, .34)
+    }
+
+    body.theme-light .vl-loupe {
+      --vl-fond: none;
+      --vl-plaque: radial-gradient(ellipse at 50% 38%, #fff, #f3f6fc 80%);
+      --vl-trait: rgba(70, 84, 120, .34);
+      --vl-eclat: #fff;
+      --vl-bande: rgba(150, 164, 196, .6);
+      --vl-iris: .75;
+      box-shadow: 0 0 0 1px var(--vl-trait), 0 12px 28px rgba(40, 50, 90, .22)
+    }
+
+    /* En se reposant, la loupe perd sa matière : dessous, la vraie pastille a repris sa place. */
+    .vl-loupe.vl-fin {
+      background: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: none
+    }
+
+    /* Ce que l'on voit à travers : une copie de la barre, grossie, que le filtre courbe
+     et décompose près des bords. Son contour arrondi sert de carte au filtre : il lui
+     faut donc un fond, même imperceptible. En clair ce fond est plein, car c'est sur du
+     blanc que des traits sombres peuvent s'iriser. */
+    .vl-verre {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: inherit;
+      background: var(--vl-plaque);
+      filter: url(#vl-refraction)
+    }
+
+    .vl-ctx {
+      display: contents !important
+    }
+
+    .vl-ctx::before,
+    .vl-ctx::after {
+      content: none !important
+    }
+
+    body.ui-verre .vl-ctx .vl-copie {
+      position: absolute;
+      left: 0;
+      top: 0;
+      margin: 0;
+      box-sizing: border-box;
+      transform-origin: 0 0;
+      background: none !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+      animation: none !important
+    }
+
+    body.ui-verre .vl-ctx .vl-copie :is(button, .bo-ico) {
+      background: none !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+      transition: none !important
+    }
+
+    /* Le bord du verre : éclat en haut à gauche, retour en bas à droite, fine irisation */
+    .vl-bord {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 1px 1px 1px var(--vl-eclat), inset -1px -1px 1px rgba(255, 255, 255, .14),
+        inset 0 0 12px rgba(255, 255, 255, .10)
+    }
+
+    .vl-bord::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      padding: 1.6px;
+      border-radius: inherit;
+      opacity: var(--vl-iris);
+      background: conic-gradient(from 200deg, transparent 0 4%, #ff6a5c 7%, #ffd76a 9%, #6af0c0 11%, #5f8bff 14%, transparent 19% 50%,
+          #5f8bff 56%, #6af0c0 59%, #ffd76a 61%, #ff6a5c 63%, transparent 69%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)
+    }
+
+    /* Là où la loupe dépasse de la barre, le verre replie le bord en une bande sombre */
+    .vl-bande {
+      position: absolute;
+      left: 50%;
+      width: min(60%, 78px);
+      height: 7px;
+      margin-left: max(-30%, -39px);
+      border-radius: 50%;
+      background: linear-gradient(to bottom, rgba(110, 230, 170, .65), var(--vl-bande) 26% 62%, rgba(95, 125, 255, .75) 84%, rgba(255, 130, 100, .5));
+      -webkit-mask-image: radial-gradient(ellipse at center, #000 35%, transparent 72%);
+      mask-image: radial-gradient(ellipse at center, #000 35%, transparent 72%)
+    }
+
+    .vl-bande.haut {
+      top: -1px
+    }
+
+    .vl-bande.bas {
+      bottom: -1px;
+      transform: scaleY(-1)
+    }
+
+    /* La barre s'éclaire pendant l'appui ; sa pastille laisse la place à la loupe. */
+    html.vl-pret body.ui-verre :is(#nav, #barreOnglets .bo-capsule) {
+      transition: background-color .3s, filter .3s
+    }
+
+    html.vl-pret body.ui-verre .vl-barre:is(#nav, .bo-capsule) {
+      background-color: rgba(120, 145, 205, .30)
+    }
+
+    html.vl-pret body.ui-verre.theme-light .vl-barre:is(#nav, .bo-capsule) {
+      background-color: rgba(255, 255, 255, .78)
+    }
+
+    html.vl-pret body.ui-verre .vl-barre :is(button, .bo-ico),
+    html.vl-pret body.ui-verre #barreOnglets .vl-barre .bo-onglet.active .bo-ico {
+      background: none !important;
+      box-shadow: none !important
+    }
+
+    /* L'onglet quitté redevient ordinaire ; celui que la loupe recouvre ne s'y voit pas double. */
+    html.vl-pret body.ui-verre #nav.vl-barre .active {
+      color: var(--ink-soft);
+      font-weight: 600
+    }
+
+    html.vl-pret body.ui-verre #barreOnglets .vl-barre .bo-onglet.active {
+      color: var(--ink)
+    }
+
+    html.vl-pret body.ui-verre .vl-barre .vl-sous {
+      opacity: 0
+    }
+
+    html.vl-pret body.ui-verre #barreOnglets .bo-capsule {
+      touch-action: none
+    }
+
+    html.vl-pret body.ui-verre :is(#nav, #barreOnglets) {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none
+    }
+
+    /* Plus d'enfoncement là où le verre gonfle */
+    html.vl-pret body.ui-verre :is(header nav button, header .nav-more-trigger, header .collection-switcher,
+      .toolbar-actions > button, .card-edit-btn, .card-locate-btn, .barre-onglets .bo-onglet, .barre-onglets .bo-recherche):active {
+      transform: none
+    }
+
+    html.vl-pret body.ui-verre .vl-hote {
+      z-index: 6
+    }
+
+    /* Ce groupe rogne ses boutons pour arrondir ses coins : on le laisse respirer le temps de l'appui. */
+    body.ui-verre .add-group:has(.vl-hote) {
+      overflow: visible
+    }
+
+    .vl-lueur {
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at var(--vl-x, 50%) var(--vl-y, 50%), rgba(255, 255, 255, .30), rgba(255, 255, 255, .08) 46px, transparent 90px);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .30), inset 1.5px 1.5px 1.5px rgba(255, 138, 110, .75), inset -1.5px -1.5px 1.5px rgba(96, 140, 255, .9),
+        inset 3px 2.5px 3px -1px rgba(255, 224, 130, .4), inset -3px -2.5px 3px -1px rgba(110, 240, 200, .42)
+    }
+
+    body.theme-light .vl-lueur {
+      background: radial-gradient(circle at var(--vl-x, 50%) var(--vl-y, 50%), rgba(255, 255, 255, .34), rgba(255, 255, 255, .10) 46px, transparent 90px)
+    }
+
+    @media (prefers-contrast: more) {
+      .vl-verre {
+        filter: none
+      }
+
+      .vl-bande,
+      .vl-bord::before {
+        display: none
+      }
+    }
   </style>
+  <!-- Loupe de verre : réfraction et irisation. La carte de déplacement se déduit du contour
+     de l'élément lui-même (son opacité, adoucie puis dérivée), sans feImage : elle s'adapte à
+     toutes les tailles et passe dans Safari. Au bord, le verre ramène ce qui est plus près du
+     centre ; le rouge, le vert et le bleu ne sont pas déviés d'autant, d'où l'arc-en-ciel. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="vl-refraction" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">
+      <feComponentTransfer in="SourceAlpha" result="contour">
+        <feFuncA type="linear" slope="90" intercept="0" />
+      </feComponentTransfer>
+      <feGaussianBlur in="contour" stdDeviation="3.2" result="doux" />
+      <feOffset in="doux" dx="-3.5" result="g" />
+      <feOffset in="doux" dx="3.5" result="d" />
+      <feOffset in="doux" dy="-3.5" result="h" />
+      <feOffset in="doux" dy="3.5" result="b" />
+      <feColorMatrix in="g" values="0 0 0 1 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1" result="x1" />
+      <feColorMatrix in="d" values="0 0 0 -1 1  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1" result="x2" />
+      <feColorMatrix in="h" values="0 0 0 0 0  0 0 0 1 0  0 0 0 0 0  0 0 0 0 1" result="y1" />
+      <feColorMatrix in="b" values="0 0 0 0 0  0 0 0 -1 1  0 0 0 0 0  0 0 0 0 1" result="y2" />
+      <feComposite in="x1" in2="x2" operator="arithmetic" k1="0" k2=".5" k3=".5" k4="0" result="x" />
+      <feComposite in="y1" in2="y2" operator="arithmetic" k1="0" k2=".5" k3=".5" k4="0" result="y" />
+      <feComposite in="x" in2="y" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="carte" />
+      <feDisplacementMap in="SourceGraphic" in2="carte" scale="31" xChannelSelector="R" yChannelSelector="G" result="dr" />
+      <feDisplacementMap in="SourceGraphic" in2="carte" scale="27" xChannelSelector="R" yChannelSelector="G" result="dv" />
+      <feDisplacementMap in="SourceGraphic" in2="carte" scale="23" xChannelSelector="R" yChannelSelector="G" result="db" />
+      <feColorMatrix in="dr" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r" />
+      <feColorMatrix in="dv" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="v" />
+      <feColorMatrix in="db" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="bl" />
+      <feBlend in="r" in2="v" mode="screen" result="rv" />
+      <feBlend in="rv" in2="bl" mode="screen" />
+    </filter>
+  </svg>
   <!-- Liquid Glass : filtre de loupe (Chromium) et reflet qui suit le pointeur. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <filter id="lg-lentille" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"
@@ -33388,10 +33692,10 @@ ${nom ? '\n' + nom : ''}`)
         const puces = document.getElementById('itemGenresPuces'), aide = document.getElementById('itemGenresAide');
         if (!champ || !sel || !puces) return;
         champ.value = _genresFiche.join(', ');
-        puces.innerHTML = _genresFiche.map((g, k) => `<span class="genre-puce${k ? '' : ' principal'}">`
-          + `<button type="button" onclick="_genrePrincipal(${k})" title="${k ? T('En faire le genre principal', 'Make it the main genre') : T('Genre principal : il donne la couleur de la tranche', 'Main genre: it sets the spine colour')}">`
-          + `<span class="gp-pt" style="background:${couleurGenre(g) || 'var(--ink-soft)'}"></span>${escapeHTML(g)}${_genreId(g) ? '' : ` — ${T('à reprendre', 'to convert')}`}</button>`
-          + `<button type="button" class="gp-oter" onclick="_oterGenre(${k})" aria-label="${T('Retirer', 'Remove')} ${escapeHTML(g)}">✕</button></span>`).join('');
+        puces.innerHTML = _genresFiche.map((g, k) => `<span class="genre-puce${k ? '' : ' principal'}${_genreId(g) ? '' : ' a-reprendre'}" style="--g:${couleurGenre(g) || 'var(--ink-soft)'}">`
+          + `<button type="button" class="ghost gp-nom" onclick="_genrePrincipal(${k})" title="${k ? T('En faire le genre principal', 'Make it the main genre') : T('Genre principal : il donne la couleur de la tranche', 'Main genre: it sets the spine colour')}">`
+          + `${escapeHTML(g)}${_genreId(g) ? '' : ` <small>${T('à reprendre', 'to convert')}</small>`}</button>`
+          + `<button type="button" class="ghost gp-oter" onclick="_oterGenre(${k})" aria-label="${T('Retirer', 'Remove')} ${escapeHTML(g)}">✕</button></span>`).join('');
         sel.innerHTML = `<option value="">${_genresFiche.length ? T('＋ Ajouter un genre…', '＋ Add a genre…') : T('— Aucun —', '— None —')}</option>`
           + GENRES_DISQUE.map(g => genreLabel(g.id)).filter(l => !_genresFiche.includes(l))
             .map(l => `<option value="${escapeHTML(l)}">${escapeHTML(l)}</option>`).join('');
@@ -45943,6 +46247,263 @@ ${blocs || `<p class="vide">${e(T('(meuble vide)', '(empty bookcase)'))}</p>`}
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _boInit);
       else setTimeout(_boInit, 0);
+
+      // ============================================================
+      // LOUPE DE VERRE — l'appui sur le verre (habillage Verre)
+      // ------------------------------------------------------------
+      // Barres d'onglets (téléphone, en-tête) : une bulle se soulève de la pastille
+      // active, glisse jusqu'à l'onglet pressé — ou suit le doigt —, puis se repose en
+      // pastille. On y voit une copie de la barre, grossie ; le filtre #vl-refraction en
+      // courbe et irise les bords. Le clic n'est transmis à l'onglet qu'à l'arrivée de la
+      // bulle : dessiner la vue suivante occupe le navigateur et la figerait en route.
+      // Boutons isolés : ils gonflent et s'éclairent sous le doigt, puis reviennent.
+      // Mouvement réduit ou style classique : rien de tout cela, les boutons sont intacts.
+      // Le clavier passe toujours tout droit.
+      (() => {
+        const BARRES = '#barreOnglets .bo-capsule, #nav';
+        const GROSSIT = 1.14;            // grossissement sous la loupe
+        const DEBORD = 20;               // de combien la loupe est plus haute que l'onglet
+        const DEVIE = [31, 27, 23];      // déviation au bord : rouge, vert, bleu
+        const cartes = [...document.querySelectorAll('#vl-refraction feDisplacementMap')];
+        const reduit = matchMedia('(prefers-reduced-motion: reduce)');
+        const majPret = () => document.documentElement.classList.toggle('vl-pret', !reduit.matches);
+        majPret();
+        reduit.addEventListener?.('change', majPret);
+        const actif = () => !reduit.matches && document.body.classList.contains('ui-verre');
+        const borne = (v, a, b) => Math.max(a, Math.min(b, v));
+        // Un pas de ressort : amortissement (1 = sans rebond) et réponse (en secondes).
+        const ressort = (o, vers, amorti, reponse, dt) => {
+          const w = 2 * Math.PI / reponse;
+          o.v += (w * w * (vers - o.x) - 2 * amorti * w * o.v) * dt;
+          o.x += o.v * dt;
+        };
+
+        // ── Barres d'onglets ───────────────────────────────────────────────────
+        let L = null;                    // loupe en cours
+        let avaler = 0;                  // jusqu'à quand le clic du navigateur est remplacé par le nôtre
+
+        function onglets(barre, sel) { return [...barre.querySelectorAll(sel)]; }
+        // Pastille au repos d'un onglet : l'onglet entier, ou son icône sur téléphone.
+        function pastille(b) { return (b.querySelector('.bo-ico') || b).getBoundingClientRect(); }
+
+        function copier(barre, r) {
+          const c = barre.cloneNode(true), ctx = document.createElement(barre.id === 'nav' ? 'header' : 'div');
+          ctx.className = 'vl-ctx' + (barre.id === 'nav' ? '' : ' barre-onglets');
+          c.querySelectorAll('.nav-more-menu').forEach(n => n.remove());
+          [c, ...c.querySelectorAll('*')].forEach(n => { ['id', 'onclick', 'data-view', 'data-cible', 'title', 'aria-label'].forEach(a => n.removeAttribute(a)); });
+          c.classList.remove('vl-barre');
+          c.querySelectorAll('.vl-sous').forEach(n => n.classList.remove('vl-sous'));
+          c.classList.add('vl-copie');
+          c.style.cssText = `width:${r.width}px;height:${r.height}px`;
+          ctx.appendChild(c);
+          return { ctx, c };
+        }
+
+        function prendre(barre, e) {
+          const sel = barre.id === 'nav' ? ':scope > button, .nav-more-trigger' : '.bo-onglet';
+          const tous = onglets(barre, sel), liste = tous.filter(b => b.offsetWidth > 0);
+          if (!liste.length || barre.scrollWidth > barre.clientWidth + 2) return false;
+          if (L) finir();
+          const r = barre.getBoundingClientRect();
+          const el = document.createElement('div');
+          el.className = 'vl-loupe';
+          el.setAttribute('aria-hidden', 'true');
+          el.innerHTML = '<div class="vl-verre"></div><div class="vl-bande haut"></div><div class="vl-bande bas"></div><div class="vl-bord"></div>';
+          const { ctx, c } = copier(barre, r);
+          el.firstChild.appendChild(ctx);
+          const tabs = liste.map(b => { const q = b.getBoundingClientRect(); return { b, x: q.left + q.width / 2 - r.left, y: q.top + q.height / 2 - r.top, l: q.width, h: q.height }; });
+          const copies = onglets(c, sel);
+          tabs.forEach(t => { t.copie = copies[tous.indexOf(t.b)]; });
+          // La navigation peut passer sur deux rangs : on cherche l'onglet en hauteur aussi.
+          const ecart = (t, x, y) => Math.abs(t.x - x) + 4 * Math.abs(t.y - y);
+          const proche = (x, y) => tabs.reduce((a, t) => ecart(t, x, y) < ecart(a, x, y) ? t : a);
+          const vise = proche(e.clientX - r.left, e.clientY - r.top), depart = tabs.find(t => t.b.classList.contains('active')) || vise;
+          const q = pastille(depart.b);
+          L = {
+            barre, r, el, c, tabs, proche, vise, id: e.pointerId, x0: e.clientX, glisse: false, lache: false, annule: false,
+            x: { x: q.left + q.width / 2 - r.left, v: 0 }, y: { x: depart.y, v: 0 }, s: { x: 0, v: 0 }, l: { x: q.width, v: 0 },
+            repos: { w: q.width, h: q.height, y: q.top + q.height / 2 - r.top }, cible: vise.x, cibleY: vise.y, t0: performance.now(), t: performance.now(), sous: null, clique: 0, pose: 0,
+            tactile: e.pointerType === 'touch'
+          };
+          document.body.appendChild(el);
+          barre.classList.add('vl-barre');
+          dessiner();
+          L.raf = requestAnimationFrame(pas);
+          return true;
+        }
+
+        function dessiner() {
+          const s = borne(L.s.x, 0, 1.25), H = L.vise.h + DEBORD, v = borne(Math.abs(L.x.v) / 2600, 0, .22);
+          const h = (L.repos.h + (H - L.repos.h) * s) * (1 - v * .45 * Math.min(1, s)), w = (L.repos.w + (L.l.x - L.repos.w) * s) * (1 + v * Math.min(1, s));
+          const cx = L.x.x, cy = L.repos.y + (L.y.x - L.repos.y) * Math.min(1, s), m = 1 + (GROSSIT - 1) * s;
+          L.el.style.width = w.toFixed(2) + 'px';
+          L.el.style.height = h.toFixed(2) + 'px';
+          L.el.style.transform = `translate3d(${(L.r.left + cx - w / 2).toFixed(2)}px,${(L.r.top + cy - h / 2).toFixed(2)}px,0)`;
+          L.c.style.transform = `translate(${(w / 2 - m * cx).toFixed(2)}px,${(h / 2 - m * cy).toFixed(2)}px) scale(${m.toFixed(4)})`;
+          const leve = borne((s - .35) / .5, 0, 1);
+          L.el.children[1].style.opacity = L.el.children[2].style.opacity = L.el.children[3].style.opacity = leve;
+          const force = Math.round(borne(L.pose ? s * s : s, 0, 1) * 20) / 20;
+          if (force !== L.force) { L.force = force; cartes.forEach((c, i) => c.setAttribute('scale', DEVIE[i] * force)); }
+          const sous = L.proche(cx, L.y.x);
+          // L'original s'efface quand la bulle est assez haute pour le couvrir en entier.
+          const couvre = !L.rendu && s > .45 ? sous : null;
+          if (sous !== L.sous) { L.sous = sous; L.tabs.forEach(t => t.copie?.classList.toggle('active', t === sous)); }
+          if (couvre !== L.couvre) { L.couvre = couvre; L.tabs.forEach(t => t.b.classList.toggle('vl-sous', t === couvre)); }
+        }
+
+        function pas(t) {
+          if (!L) return;
+          let dt = Math.min(.05, (t - L.t) / 1000); L.t = t;
+          for (; dt > 0; dt -= .004) {
+            const d = Math.min(.004, dt);
+            ressort(L.x, L.cible, L.glisse ? .9 : .8, L.glisse && !L.lache ? .16 : .30, d);
+            ressort(L.y, L.cibleY, .9, .26, d);
+            ressort(L.s, L.pose ? 0 : 1, L.pose ? 1 : .72, L.pose ? .30 : .34, d);
+            ressort(L.l, L.proche(L.x.x, L.y.x).l + (L.barre.id === 'nav' ? 22 : 40), .85, .28, d);
+          }
+          dessiner();
+          // Arrivée : on transmet le clic, on laisse la vue se dessiner, puis on repose la bulle.
+          const arrive = Math.abs(L.x.x - L.cible) < 3 && Math.abs(L.x.v) < 160;
+          if (L.lache && !L.clique && (arrive || t - L.lache > 320)) {
+            L.clique = t;
+            if (!L.annule) { const b = L.vise.b; avaler = 0; b.click(); if (!L) return; L.t = performance.now(); L.clique = L.t; }
+          }
+          if (L.clique && !L.pose && L.s.x > .9 && performance.now() - L.clique > 130) poser();
+          if (L.pose) {
+            const p = (performance.now() - L.pose) / 260;
+            L.el.style.opacity = borne(1.5 - 1.5 * p, 0, 1);
+            if (p > .35 && !L.rendu) rendre();
+            if (p >= 1) { finir(); return; }
+          }
+          L.raf = requestAnimationFrame(pas);
+        }
+
+        // La bulle redevient pastille, à la place que l'onglet occupe maintenant.
+        function poser() {
+          L.pose = performance.now();
+          const q = pastille(L.vise.b), r = L.barre.getBoundingClientRect();
+          if (!q.width) { finir(); return; }
+          L.r = r;
+          L.repos = { w: q.width, h: q.height, y: q.top + q.height / 2 - r.top };
+          L.cible = q.left + q.width / 2 - r.left;
+          L.cibleY = L.vise.y;
+        }
+        function rendre() { L.rendu = true; L.el.classList.add('vl-fin'); L.barre.classList.remove('vl-barre'); L.tabs.forEach(t => t.b.classList.remove('vl-sous')); }
+        function finir() {
+          if (!L) return;
+          cancelAnimationFrame(L.raf);
+          rendre();
+          L.el.remove();
+          L = null;
+        }
+
+        window.addEventListener('pointermove', e => {
+          if (!L || L.lache || e.pointerId !== L.id) return;
+          if (!L.glisse && Math.abs(e.clientX - L.x0) < 7) return;
+          // En-tête au doigt : le glissement reste au navigateur, la barre peut défiler.
+          if (L.tactile && L.barre.id === 'nav') return;
+          L.glisse = true;
+          const xs = L.tabs.map(t => t.x);
+          L.cible = borne(e.clientX - L.r.left, Math.min(...xs), Math.max(...xs));
+          L.vise = L.proche(L.cible, e.clientY - L.r.top);
+          L.cibleY = L.vise.y;
+        }, { passive: true });
+        function lacher(e) {
+          if (!L || L.lache || e.pointerId !== L.id) return;
+          L.lache = performance.now();
+          avaler = e.type === 'pointerup' ? L.lache + 500 : 0;
+          // Relâché loin de la barre, ou geste repris par le navigateur : rien n'est choisi.
+          if (e.type === 'pointercancel' || e.clientY < L.r.top - 70 || e.clientY > L.r.bottom + 70) {
+            L.annule = true;
+            L.vise = L.tabs.find(t => t.b.classList.contains('active')) || L.vise;
+          }
+          L.cible = L.vise.x; L.cibleY = L.vise.y;
+        }
+        window.addEventListener('pointerup', lacher, true);
+        window.addEventListener('pointercancel', lacher, true);
+        // Le clic du navigateur est remplacé par celui de l'arrivée (jamais celui du clavier).
+        window.addEventListener('click', e => {
+          if (!e.isTrusted || !e.detail || performance.now() > avaler) return;
+          if (!e.target.closest?.(BARRES) || e.target.closest('.nav-more-menu')) return;
+          e.preventDefault(); e.stopImmediatePropagation();
+        }, true);
+        window.addEventListener('blur', () => { if (L && !L.lache) finir(); });
+        // Fenêtre redimensionnée : la barre a bougé. Un choix déjà fait n'est pas perdu pour autant
+        // (sur iPhone, les barres de Safari qui se replient comptent comme un redimensionnement).
+        let largeur = window.innerWidth;
+        window.addEventListener('resize', () => {
+          if (window.innerWidth === largeur) return;
+          largeur = window.innerWidth;
+          const b = L && L.lache && !L.clique && !L.annule ? L.vise.b : null;
+          finir();
+          if (b) b.click();
+        });
+
+        // ── Boutons isolés ─────────────────────────────────────────────────────
+        // Le retour est un vrai ressort, donné au navigateur sous forme de courbe.
+        const COURBE = (() => {
+          const o = { x: 0, v: 0 }, pts = [0];
+          for (let i = 1; i <= 120; i++) { ressort(o, 1, .46, .34, .005); if (i % 4 === 0) pts.push(+o.x.toFixed(3)); }
+          pts[pts.length - 1] = 1;
+          const c = `linear(${pts.join(',')})`;
+          return window.CSS && CSS.supports('transition-timing-function', c) ? c : 'cubic-bezier(.3,1.5,.5,1)';
+        })();
+        let B = null;
+        function enVerre(b) {
+          if (!b || b.disabled || b.closest(BARRES + ', .vl-loupe, .genre-puce, .cat-tag-chip')) return false;
+          if (b.matches('.ghost, .form-tab, .aide-btn, .avatar, .stat-card, .fp-item, .hub-tile, .guest-binder, [role="menuitem"]')) return false;
+          return b.offsetHeight <= 72 && b.offsetWidth > 0;
+        }
+        function appuyer(b, e) {
+          if (B) relacher();
+          const r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+          const l = document.createElement('span');
+          l.className = 'vl-lueur';
+          l.setAttribute('aria-hidden', 'true');
+          l.style.setProperty('--vl-x', (e.clientX - r.left) + 'px');
+          l.style.setProperty('--vl-y', (e.clientY - r.top) + 'px');
+          const statique = cs.position === 'static';
+          if (statique) b.style.position = 'relative';
+          b.classList.add('vl-hote');
+          b.appendChild(l);
+          // Une dizaine de pixels au plus : un bouton large gonfle moins, en proportion.
+          const g = 1 + Math.min(.13, 11 / Math.max(r.width, r.height * 2.2));
+          const a = b.animate([{ scale: cs.scale === 'none' ? 1 : cs.scale }, { scale: g }], { duration: 170, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'both' });
+          l.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 110, fill: 'both' });
+          B = { b, l, a, r, statique, t0: performance.now() };
+        }
+        function relacher() {
+          const s = B; if (!s) return;
+          B = null;
+          const attente = Math.max(0, 120 - (performance.now() - s.t0));   // un toucher bref se voit quand même
+          setTimeout(() => {
+            const de = getComputedStyle(s.b).scale;
+            const a = s.b.animate([{ scale: de === 'none' ? 1 : de }, { scale: 1 }], { duration: 600, easing: COURBE });
+            s.a.cancel();
+            s.l.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease-out', fill: 'both' }).onfinish = () => s.l.remove();
+            a.onfinish = a.oncancel = () => { if (!s.b.querySelector(':scope > .vl-lueur')) { s.b.classList.remove('vl-hote'); if (s.statique) s.b.style.position = ''; } };
+          }, attente);
+        }
+        window.addEventListener('pointermove', e => {
+          if (!B) return;
+          B.l.style.setProperty('--vl-x', (e.clientX - B.r.left) + 'px');
+          B.l.style.setProperty('--vl-y', (e.clientY - B.r.top) + 'px');
+        }, { passive: true });
+        ['pointerup', 'pointercancel', 'dragstart'].forEach(t => window.addEventListener(t, relacher, true));
+        window.addEventListener('blur', e => { if (e.target === window) relacher(); });
+
+        window.addEventListener('pointerdown', e => {
+          if (e.button || !e.isPrimary || !actif() || !e.target.closest) return;
+          const barre = e.target.closest(BARRES);
+          if (barre) {
+            if (e.target.closest('.nav-more-menu') || barre.closest('.repliee')) return;
+            prendre(barre, e);
+            return;
+          }
+          const b = e.target.closest('button');
+          if (enVerre(b)) appuyer(b, e);
+        }, { passive: true, capture: true });
+      })();
 
       // ── Meuble ouvert sur téléphone ou tablette : vue d'ensemble, puis zoom ──────
       // Dessiné à 8 px/cm, un meuble de 80 cm fait 640 px : sur un iPhone, on n'en voyait
