@@ -9999,6 +9999,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       position: absolute;
       white-space: nowrap;
       font-size: 14px;
+      line-height: 1.16;
       font-weight: 800;
       color: var(--gold);
       text-shadow: 0 1px 4px rgba(0, 0, 0, .9);
@@ -10008,6 +10009,19 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       max-width: 180px;
       overflow: hidden;
       text-overflow: ellipsis
+    }
+
+    /* Noms serrés : un mot par ligne, puis, en dernier recours, le nom à la verticale.
+     Le mode est choisi pour toute la rangée par _placerTitresPlan(). */
+    .m3d-title.empile {
+      white-space: pre-line;
+      line-height: 1.08
+    }
+
+    .m3d-title.vertical {
+      writing-mode: vertical-rl;
+      text-align: right;
+      max-width: none
     }
 
     /* Repère en équerre reliant un nom au meuble qu'il désigne */
@@ -10102,7 +10116,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       inset: 0;
       display: flex;
       box-sizing: border-box;
-      padding: 5px;
+      padding: var(--ep, 5px);
       background: transparent;
       transform: translateZ(0.6px);
       transform-style: preserve-3d
@@ -10122,18 +10136,24 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       position: absolute;
       inset: 0;
       box-sizing: border-box;
-      border: 5px solid var(--wood, #5a3f28);
-      border-radius: 4px;
+      border: var(--ep, 5px) solid var(--wood, #5a3f28);
+      border-radius: calc(var(--ep, 5px) * .8);
       pointer-events: none;
-      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .3), 0 12px 30px rgba(0, 0, 0, .5)
+      /* Pas d'ombre portée autour : dans le volume, Chrome et Brave coupent chaque face au droit
+         des autres, et une ombre à cheval sur un flanc faisait passer ce flanc devant le montant
+         et devant les numéros. Même raison pour les tablettes, les portes et les numéros. */
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .3)
     }
 
-    /* Tablette : le dessus fuit vers le fond, le chant reste en façade */
+    /* Épaisseur du bois : --ep, posée par le plan à l'échelle du dessin (un panneau de 2 cm).
+     Fixée à 5 px, elle mangeait la moitié d'une colonne à CD sur un téléphone. */
+    /* Tablette : le dessus fuit vers le fond, le chant reste en façade. Elle s'arrête au dos et
+     aux flancs : un demi-pixel de trop, et elle dépassait du meuble en petits traits. */
     .m3d-board {
       position: absolute;
-      left: 0;
-      right: 0;
-      height: var(--d, 60px);
+      left: .5px;
+      right: .5px;
+      height: max(0px, calc(var(--d, 60px) - 4px));
       transform-origin: center top;
       transform: translateZ(-2px) rotateX(-90deg);
       pointer-events: none;
@@ -10142,13 +10162,12 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
     .m3d-boardface {
       position: absolute;
-      left: 0;
-      right: 0;
-      height: 4px;
+      left: .5px;
+      right: .5px;
+      height: calc(var(--ep, 5px) * .8);
       transform: translateZ(-1.6px);
       pointer-events: none;
-      background: linear-gradient(180deg, color-mix(in srgb, var(--wood, #5a3f28) 96%, white), color-mix(in srgb, var(--wood, #5a3f28) 58%, black));
-      box-shadow: 0 3px 6px rgba(0, 0, 0, .5)
+      background: linear-gradient(180deg, color-mix(in srgb, var(--wood, #5a3f28) 96%, white), color-mix(in srgb, var(--wood, #5a3f28) 58%, black))
     }
 
     /* ── Portes ─────────────────────────────────────────────────────────
@@ -10158,7 +10177,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     .m3d-portes {
       position: absolute;
       display: flex;
-      gap: 2px;
+      gap: max(1px, calc(var(--ep, 5px) * .4));
       pointer-events: none;
       transform: translateZ(1.2px)
     }
@@ -10173,12 +10192,12 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
     .m3d-porte.pleines {
       background: linear-gradient(115deg, color-mix(in srgb, var(--wood, #5a3f28) 96%, white), var(--wood, #5a3f28) 40%, color-mix(in srgb, var(--wood, #5a3f28) 74%, black));
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 3px color-mix(in srgb, var(--wood, #5a3f28) 86%, black), 0 2px 6px rgba(0, 0, 0, .5)
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 calc(var(--ep, 5px) * .6) color-mix(in srgb, var(--wood, #5a3f28) 86%, black)
     }
 
     .m3d-porte.vitrees {
       background: linear-gradient(115deg, rgba(255, 255, 255, .22) 0 14%, rgba(255, 255, 255, .05) 22%, rgba(255, 255, 255, .13) 44%, rgba(255, 255, 255, .02) 56%, rgba(255, 255, 255, .10) 78%, rgba(255, 255, 255, .03));
-      box-shadow: inset 0 0 0 3px var(--wood, #5a3f28), inset 0 0 0 4px color-mix(in srgb, var(--wood, #5a3f28) 70%, black), 0 2px 6px rgba(0, 0, 0, .45)
+      box-shadow: inset 0 0 0 calc(var(--ep, 5px) * .6) var(--wood, #5a3f28), inset 0 0 0 calc(var(--ep, 5px) * .8) color-mix(in srgb, var(--wood, #5a3f28) 70%, black)
     }
 
     /* Poignée, du côté de l'ouvrant */
@@ -10188,18 +10207,18 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       top: 42%;
       height: 15%;
       min-height: 6px;
-      width: 2px;
+      width: max(1px, calc(var(--ep, 5px) * .4));
       border-radius: 1px;
       background: linear-gradient(90deg, #9aa0a8, #e8ecf1 45%, #7c828a);
       box-shadow: 0 1px 2px rgba(0, 0, 0, .6)
     }
 
     .m3d-porte.gauche::after {
-      right: 5px
+      right: calc(var(--ep, 5px) * 1.1)
     }
 
     .m3d-porte.droite::after {
-      left: 5px
+      left: calc(var(--ep, 5px) * 1.1)
     }
 
     /* ── Pieds ──────────────────────────────────────────────────────────
@@ -10225,10 +10244,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
      laissait voir le décor au travers, la face arrière étant alors trop décalée pour couvrir. */
     .m3d-bottom {
       position: absolute;
-      left: 0;
-      right: 0;
+      left: .5px;
+      right: .5px;
       bottom: 0;
-      height: var(--d, 60px);
+      height: max(0px, calc(var(--d, 60px) - 4px));
       transform-origin: center bottom;
       transform: translateZ(-2px) rotateX(90deg);
       pointer-events: none;
@@ -10238,9 +10257,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     /* Séparation verticale entre colonnes, elle aussi en volume */
     .m3d-divider {
       position: absolute;
-      top: 0;
-      bottom: 0;
-      width: var(--d, 60px);
+      top: .5px;
+      bottom: .5px;
+      width: max(0px, calc(var(--d, 60px) - 4px));
       transform-origin: left center;
       transform: translateZ(-2px) rotateY(90deg);
       pointer-events: none;
@@ -10249,9 +10268,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
     .m3d-dividerface {
       position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 4px;
+      top: .5px;
+      bottom: .5px;
+      width: calc(var(--ep, 5px) * .8);
       transform: translateZ(-1.6px);
       pointer-events: none;
       background: linear-gradient(90deg, color-mix(in srgb, var(--wood, #5a3f28) 94%, white), color-mix(in srgb, var(--wood, #5a3f28) 58%, black))
@@ -10329,19 +10348,20 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       display: flex;
       align-items: flex-end;
       gap: 0;
-      padding: 0 3px 4px;
+      padding: 0 calc(var(--ep, 5px) * .6) calc(var(--ep, 5px) * .8);
       background: transparent;
       transform-style: preserve-3d
     }
 
     .m3d-shelf-num {
       position: absolute;
-      top: 2px;
-      left: 4px;
-      font-size: 11px;
+      top: calc(var(--ep, 5px) * .4);
+      left: calc(var(--ep, 5px) * .8);
+      line-height: 1.3;
+      font-size: var(--num, 11px);
       font-weight: 800;
-      color: rgba(255, 235, 200, .62);
-      text-shadow: 0 1px 3px rgba(0, 0, 0, .85);
+      color: rgba(255, 235, 200, .7);
+      text-shadow: 0 1px 1px rgba(0, 0, 0, .85);
       pointer-events: none;
       z-index: 2
     }
@@ -41712,14 +41732,29 @@ ${nom ? '\n' + nom : ''}`)
           const pivot = yaw > 0 ? '100%' : (yaw < 0 ? '0%' : '50%');
           const demiVu = w / 2 * Math.cos(yaw * Math.PI / 180);
           const cxVu = yaw > 0 ? X + w - demiVu : (yaw < 0 ? X + demiVu : cx);
-          labels.push({ cx: cxVu, left, bottom, name: m.name, yaw });
+          // Encombrement visible, façade et flanc : sert à poser les noms sans toucher les voisins.
+          const aVu = Math.abs(yaw) * Math.PI / 180, penche = Math.sin(9 * Math.PI / 180);
+          const largeVu = w * Math.cos(aVu) + d * Math.sin(aVu);
+          const gaucheVu = yaw > 0 ? X + w - largeVu : X;
+          labels.push({
+            cx: cxVu, left, bottom: bottom + w / 2 * Math.sin(aVu) * penche, name: m.name, yaw,
+            g: gaucheVu, d: gaucheVu + largeVu, h: Y - d * Math.cos(aVu) * penche, b: Y + h,
+            // Le bord du bas : du coin éloigné (au sol de la pièce) au coin proche, plus bas.
+            loin: yaw > 0 ? X + w : X, pres: yaw > 0 ? X + w - 2 * demiVu : X + 2 * demiVu,
+            sol: Y + h, solPres: Y + h + fuite.bas - hPieds, pied: hPieds
+          });
           const compartCm = (m.hCm || 237) / rows; // hauteur réelle d'une case (cm)
-          // Épaisseur du cadre de carcasse, en pixels d'écran : c'est le padding de
-          // .m3d-front, et c'est lui qui fixe où la menuiserie découpe les colonnes.
-          const CADRE = 5;
+          // Épaisseur du bois (--ep), en pixels d'écran : un panneau de 2 cm, à l'échelle du plan.
+          // C'est aussi le padding de .m3d-front, donc l'endroit où la menuiserie découpe les
+          // colonnes. Constante (5 px), elle était juste sur un grand écran et énorme sur un
+          // téléphone, où une colonne à CD ne fait qu'une vingtaine de pixels.
+          const CADRE = Math.round(Math.max(1.5, Math.min(5, 2 * SC)) * 10) / 10;
           // Largeur vraiment disponible dans une case : la colonne telle que les
           // montants la délimitent, moins le retrait gauche/droit de la tablette.
-          const caseW = Math.max(8, (w - CADRE * 2) / cols - 6);
+          const caseW = Math.max(4, (w - CADRE * 2) / cols - CADRE * 1.2);
+          // Numéros d'étage : à l'échelle eux aussi, et toujours contenus dans leur case. Trop
+          // petits pour se lire, ils disparaissent.
+          const corpsNum = Math.min(Math.max(7.5, Math.min(11, 4.6 * SC)), caseW * .58, (h - CADRE * 2) / rows * .6);
           const { n, piles } = counts(m);
           const shelves = libraryShelves.filter(s => s.meubleId === m.id);
           // Façade : colonnes (gauche→droite) × étagères (haut→bas)
@@ -41746,7 +41781,7 @@ ${nom ? '\n' + nom : ''}`)
                 const faces = Array.from({ length: Math.max(1, Math.min(8, d.count || 1)) }, () => "<b></b>").join("");
                 return `<span class="m3d-drawers poignee-${_tiroirPoignee(d)}" style="width:${wpx}px${_tiroirStyle(d)}">${faces}</span>`;
               }).join("");
-              const avail = colW - 7 - drawersW; // largeur utile (retire padding + bordures + tiroirs)
+              const avail = caseW - drawersW;   // largeur utile (sans le cadre, les retraits ni les tiroirs)
               // largeur des tranches calculée pour que TOUS les albums tiennent dans le cadre.
               // Les tranches se touchent : la rangée forme un bloc plein, quitte à perdre le filet
               // de séparation quand elles deviennent très fines.
@@ -41762,7 +41797,7 @@ ${nom ? '\n' + nom : ''}`)
                 return `<i class="${serre ? 'serre' : 'epais'}" style="background-color:${b.color};width:${bw}px;height:${pct}%"></i>`;
               }).join("");
               // Numéro d'étage : du bas (1) vers le haut (affiché dans la 1re colonne seulement)
-              const numHTML = (c === 0) ? `<span class="m3d-shelf-num">${rows - r}</span>` : '';
+              const numHTML = (c === 0 && corpsNum >= 5.5) ? `<span class="m3d-shelf-num">${rows - r}</span>` : '';
               shelvesHTML += `<div class="m3d-shelf">${numHTML}${drawersHTML}${bars}</div>`;
             }
             frontCols += `<div class="m3d-col">${shelvesHTML}</div>`;
@@ -41774,8 +41809,9 @@ ${nom ? '\n' + nom : ''}`)
           let menuiserie = "";
           for (let r = 1; r <= rows; r++) {
             const y = CADRE + utileH * r / rows;
+            // Le chant du plancher, c'est le bas du cadre : en dessiner un second le faisait clignoter.
             menuiserie += `<div class="m3d-board" style="top:${y.toFixed(1)}px"></div>`
-              + `<div class="m3d-boardface" style="top:${y.toFixed(1)}px"></div>`;
+              + (r < rows ? `<div class="m3d-boardface" style="top:${y.toFixed(1)}px"></div>` : '');
           }
           for (let c = 1; c < cols; c++) {
             const x = CADRE + utileW * c / cols;
@@ -41814,7 +41850,7 @@ ${nom ? '\n' + nom : ''}`)
           // meuble vaut (−sin(yaw), 0, cos(yaw)) : un meuble pivoté négativement expose le plat DROIT
           // des livres, positivement le plat gauche.
           const cote = yaw < 0 ? ' vu-d' : (yaw > 0 ? ' vu-g' : '');
-          return `<div class="meuble3d${cote}${fuite.p ? ' fuite' : ''}" data-meuble-id="${m.id}" style="left:${X.toFixed(1)}px;top:${Y.toFixed(1)}px;--w:${w}px;--h:${h}px;--d:${d}px;--yaw:${yaw}deg;--pivot:${pivot};${fuite.p ? `--fuite-p:${fuite.p.toFixed(0)}px;--fuite-x:${fuite.x.toFixed(4)};` : ''}--wood:${m.color || '#5a3f28'}">
+          return `<div class="meuble3d${cote}${fuite.p ? ' fuite' : ''}" data-meuble-id="${m.id}" style="left:${X.toFixed(1)}px;top:${Y.toFixed(1)}px;--w:${w}px;--h:${h}px;--d:${d}px;--ep:${CADRE}px;--num:${corpsNum.toFixed(1)}px;--yaw:${yaw}deg;--pivot:${pivot};${fuite.p ? `--fuite-p:${fuite.p.toFixed(0)}px;--fuite-x:${fuite.x.toFixed(4)};` : ''}--wood:${m.color || '#5a3f28'}">
       <div class="m3d-actions">
         <button class="ghost" title="${T(`Ouvrir`, `Open`)}" data-act="open">↗</button>
         <button class="ghost" title="${T(`Pivoter de ${YAW_PAS}° (actuellement : ${_libelleYaw(yaw)}) — alt+clic : remettre de face. Angle exact dans « Modifier ».`, `Rotate by ${YAW_PAS}° (currently: ${_libelleYaw(yaw)}) — alt+click: reset to front. Exact angle in “Edit”.`)}" data-act="rotate">⟳</button>
@@ -41838,7 +41874,7 @@ ${nom ? '\n' + nom : ''}`)
         // Tous les titres alignés sur une même ligne (sous le meuble le plus bas) et au même corps (pas de rotation qui rétrécit le texte)
         const GAP = 14;
         const titleBaseline = maxBottom + GAP;
-        const titlesHTML = labels.map(l => `<div class="m3d-title" data-cx="${l.cx.toFixed(1)}" data-bas="${l.bottom.toFixed(1)}" style="left:${l.cx}px;top:${titleBaseline}px;transform:translateX(-50%);text-align:center" title="${escapeHTML(l.name)}">${escapeHTML(l.name)}</div>`).join("");
+        const titlesHTML = labels.map(l => `<div class="m3d-title" data-cx="${l.cx.toFixed(1)}" data-bas="${l.bottom.toFixed(1)}" style="left:${l.cx}px;top:${titleBaseline}px;transform:translateX(-50%)" title="${escapeHTML(l.name)}">${escapeHTML(l.name)}</div>`).join("");
         container.innerHTML = `
     <p class="muted" style="margin:0 0 10px;font-size:13px">${T(`Vue en perspective — glisse les meubles pour reproduire ta pièce, clique sur un meuble pour l'ouvrir et le remplir. ⟳ incline le meuble (face → mur droit → mur gauche) ; ⬆ ⬇ le font passer devant ou derrière ses voisins (alt+clic : tout devant / tout derrière). Glisse le FOND pour déplacer tout le plan — il reste où tu le laisses. Alt + glisser dépose une copie vide du meuble. Les meubles s’aimantent entre eux : maintiens ⌘ ou Ctrl pour placer librement.`, `Perspective view — drag the bookcases to reproduce your room, click a bookcase to open and fill it. ⟳ tilts the bookcase (front → right wall → left wall); ⬆ ⬇ move it in front of or behind its neighbours (alt+click: all the way front / back). Drag the BACKGROUND to move the whole plan — it stays where you leave it. Alt + drag drops an empty copy of the bookcase. Bookcases snap to one another: hold ⌘ or Ctrl to place freely.`)}</p>
     <div class="meuble-scene" id="meubleScene" style="height:${Math.round(Math.max(dispoH + BANDE_TITRES + RESERVE_ACTIONS, cadre ? 0 : basFuite + 12))}px;min-height:0"><div class="floor-grid"></div>${boxes || `<div class="plan-empty">${T('Aucun meuble. Clique sur « + Nouveau meuble » pour commencer.', 'No bookcases. Click « + New bookcase » to get started.')}</div>`}${titlesHTML}</div>`;
@@ -41856,7 +41892,8 @@ ${nom ? '\n' + nom : ''}`)
         const fond = container.querySelector('#meubleScene');
         if (fond) fond.addEventListener('mousedown', e => _demarrerGlisseDuPlan(e, fond));
         if (fond) _installerBarresMeubles(fond);
-        _placerTitresPlan(container, titleBaseline);
+        const basTitres = _placerTitresPlan(container, titleBaseline, labels, SC);
+        if (!cadre && fond && basTitres + 6 > fond.clientHeight) fond.style.height = Math.round(basTitres + 8) + 'px';
         // Correction en une passe si le bandeau d'aide n'avait pas la hauteur supposée
         const scene = container.querySelector("#meubleScene");
         if (scene && !_secondePasse) {
@@ -41914,40 +41951,131 @@ ${nom ? '\n' + nom : ''}`)
         scene.addEventListener('scroll', cacher, { passive: true });
       }
 
-      // Des meubles accolés ont des noms plus larges qu'eux. Les empiler sur plusieurs lignes,
-      // comme on le faisait, produisait un zigzag où l'on ne savait plus quel nom allait à quel
-      // meuble. On garde donc UNE SEULE ligne : les noms sont écartés juste ce qu'il faut, dans
-      // l'ordre des meubles, et un repère en équerre relie chacun au sien dès qu'il a dû glisser.
-      function _placerTitresPlan(container, baseline) {
+      // Les noms des meubles. Chacun se lit SOUS son meuble, à son aplomb, et tous commencent à la
+      // même hauteur. Quand des meubles étroits sont accolés (des colonnes à CD, surtout sur un
+      // téléphone), leurs noms n'y tiennent plus côte à côte : plutôt que de les pousser loin de
+      // leur meuble, on change l'écriture de TOUTE la rangée, jusqu'à ce qu'ils y tiennent — un
+      // peu plus petits, puis un mot par ligne (« CD » sur « 6 »), puis à la verticale.
+      // Un meuble accroché au-dessus d'un autre porte son nom au-dessus de lui : en bas, les deux
+      // noms se disputeraient la même place.
+      function _placerTitresPlan(container, baseline, meubles, SC) {
         const scene = container.querySelector("#meubleScene");
         const titres = [...container.querySelectorAll(".m3d-title")];
-        if (!titres.length) return;
+        if (!titres.length) return 0;
         container.querySelectorAll(".m3d-lien").forEach(e => e.remove());
+        const W = scene.clientWidth, BORD = 4;
+        const t = titres.map((el, i) => ({ el, ...meubles[i] }));
+        // Corps des noms, à l'échelle du plan, sans descendre sous ce qui se lit à bout de bras.
+        const grand = Math.round(Math.max(W < 620 ? 10 : 12, Math.min(14, 5.5 * SC)) * 10) / 10;
 
-        const MARGE = 12;                       // blanc minimal entre deux noms
-        const t = titres.map(el => ({
-          el,
-          cx: parseFloat(el.dataset.cx) || 0,
-          bas: parseFloat(el.dataset.bas) || baseline,
-          w: el.getBoundingClientRect().width
-        })).sort((a, b) => a.cx - b.cx);
+        // Un nom en trois lignes au plus, les lignes les plus égales possible.
+        const empiler = nom => {
+          const m = String(nom || '').trim().split(/\s+/);
+          if (m.length <= 3) return m.join('\n');
+          let mieux = null;
+          for (let a = 1; a < m.length - 1; a++) for (let b = a + 1; b < m.length; b++) {
+            const l = [m.slice(0, a), m.slice(a, b), m.slice(b)].map(x => x.join(' '));
+            const long = Math.max(...l.map(x => x.length));
+            if (!mieux || long < mieux.long) mieux = { long, l };
+          }
+          return mieux.l.join('\n');
+        };
+        const ecrire = (x, mode) => {
+          x.el.classList.toggle('empile', mode.sens === 'empile');
+          x.el.classList.toggle('vertical', mode.sens === 'vertical');
+          x.el.textContent = mode.sens === 'empile' ? empiler(x.name) : x.name;
+          x.el.style.fontSize = mode.corps + 'px';
+          x.el.style.transform = mode.sens === 'vertical' ? 'translateX(-50%) rotate(180deg)' : 'translateX(-50%)';
+          x.el.style.maxHeight = mode.sens === 'vertical' ? Math.max(60, scene.clientHeight - baseline - 8) + 'px' : '';
+        };
+        const simple = { sens: 'ligne', corps: grand };
 
-        // Écartement en deux passes : on pousse vers la droite, puis on retasse vers la gauche.
-        // Le résultat garde l'ordre des meubles et reste au plus près de leur aplomb.
-        t.forEach(x => { x.x = x.cx; });
-        for (let i = 1; i < t.length; i++)
-          t[i].x = Math.max(t[i].x, t[i - 1].x + t[i - 1].w / 2 + MARGE + t[i].w / 2);
-        for (let i = t.length - 2; i >= 0; i--)
-          t[i].x = Math.min(t[i].x, t[i + 1].x - t[i + 1].w / 2 - MARGE - t[i].w / 2);
-        // Si l'on a débordé par la gauche, on recale tout le bloc
-        const debordGauche = Math.min(...t.map(x => x.x - x.w / 2));
-        if (debordGauche < 4) { const d = 4 - debordGauche; t.forEach(x => { x.x += d; }); }
+        // ── Meubles suspendus : le nom monte au-dessus, si la place y est libre.
+        for (const x of t) {
+          const dessous = t.some(o => o !== x && o.h > x.b - (x.b - x.h) * .15
+            && Math.min(o.d, x.d) - Math.max(o.g, x.g) > (x.d - x.g) * .3);
+          if (!dessous) continue;
+          ecrire(x, simple);
+          const r = x.el.getBoundingClientRect(), haut = x.h - r.height - 5;
+          const g = x.cx - r.width / 2, d = x.cx + r.width / 2;
+          const libre = haut > 2 && !t.some(o => o !== x && o.g < d && o.d > g && o.h < x.h && o.b > haut);
+          if (!libre) continue;
+          x.pose = true;
+          x.el.style.left = x.cx.toFixed(1) + "px";
+          x.el.style.top = haut.toFixed(1) + "px";
+        }
+
+        // ── La rangée du bas : au plus près de l'aplomb, sans chevauchement, dans l'ordre des meubles.
+        const bas = t.filter(x => !x.pose).sort((a, b) => a.cx - b.cx);
+        if (!bas.length) return 0;
+        const disposer = mode => {
+          const ecart = mode.sens === 'ligne' ? 8 : 4;       // blanc minimal entre deux noms
+          bas.forEach(x => ecrire(x, mode));
+          const l = bas.map(x => x.el.getBoundingClientRect().width);
+          const pas = [0];
+          for (let i = 1; i < bas.length; i++) pas[i] = pas[i - 1] + (l[i - 1] + l[i]) / 2 + ecart;
+          // Places idéales ramenées à une suite croissante : les noms trop serrés s'écartent en
+          // bloc, également des deux côtés, et les autres ne bougent pas.
+          const blocs = [];
+          bas.forEach((x, i) => {
+            blocs.push({ s: x.cx - pas[i], n: 1 });
+            while (blocs.length > 1) {
+              const b = blocs[blocs.length - 1], a = blocs[blocs.length - 2];
+              if (a.s / a.n <= b.s / b.n) break;
+              a.s += b.s; a.n += b.n; blocs.pop();
+            }
+          });
+          const base = blocs.flatMap(b => Array(b.n).fill(b.s / b.n));
+          // Un nom dont le meuble est à l'écran reste entier à l'écran.
+          const vus = bas.map((x, i) => i).filter(i => bas[i].cx >= 0 && bas[i].cx <= W);
+          let deborde = 0;
+          if (vus.length) {
+            const p = vus[0], q = vus[vus.length - 1];
+            const min = BORD + l[p] / 2 - pas[p], max = W - BORD - l[q] / 2 - pas[q];
+            deborde = Math.max(0, min - max);
+            vus.forEach(i => { base[i] = Math.max(min, Math.min(max, base[i])); });
+          }
+          const places = base.map((b, i) => b + pas[i]);
+          return { mode, places, l, pire: deborde + Math.max(...places.map((p, i) => Math.abs(p - bas[i].cx))) };
+        };
+        // Le premier mode où chaque nom est à l'aplomb l'emporte ; à défaut, le moins décalé, chaque
+        // mode moins lisible devant le mériter.
+        const petit = Math.max(9.5, Math.round(grand * 8.6) / 10);
+        const modes = [
+          { sens: 'ligne', corps: grand, cout: 0 }, { sens: 'ligne', corps: petit, cout: 2 },
+          { sens: 'empile', corps: grand, cout: 4 }, { sens: 'empile', corps: petit, cout: 5 },
+          { sens: 'vertical', corps: petit, cout: 12 }
+        ];
+        let choix = null;
+        for (const mode of modes) {
+          const essai = disposer(mode);
+          essai.note = (essai.pire < 2 ? 0 : essai.pire) + mode.cout;
+          if (!choix || essai.note < choix.note) choix = essai;
+          if (essai.pire < 2) break;
+        }
+        bas.forEach(x => ecrire(x, choix.mode));
+
+        // ── Un meuble très tourné avance vers nous : son coin proche descend sous la ligne du sol.
+        // La rangée descend avec lui, mais seulement s'il y a un nom à cet endroit.
+        for (const m of t) {
+          const vers = Math.sign(m.loin - m.pres) || 1, large = Math.abs(m.loin - m.pres);
+          const a = vers > 0 ? m.g : m.pres - large * .16, z = vers > 0 ? m.pres + large * .16 : m.d;   // le coin et son pied
+          bas.forEach((x, i) => {
+            const g = choix.places[i] - choix.l[i] / 2, d = choix.places[i] + choix.l[i] / 2;
+            if (d < m.g || g > m.d) return;
+            const u = large ? Math.max(0, Math.min(1, ((vers > 0 ? g : d) - m.pres) / (m.loin - m.pres))) : 1;
+            let fin = m.solPres + (m.sol - m.solPres) * u;            // dessous du caisson, à l'aplomb du nom
+            if (d > a && g < z) fin = m.solPres + m.pied;
+            baseline = Math.max(baseline, fin + 12);
+          });
+        }
 
         const HAUT_REPERE = 9;                  // hauteur du trait vertical au-dessus du nom
-        for (const x of t) {
+        bas.forEach((x, i) => {
+          x.x = choix.places[i];
           x.el.style.left = x.x.toFixed(1) + "px";
           x.el.style.top = baseline + "px";
-          const glisse = Math.abs(x.x - x.cx) > 1.5;
+          const glisse = Math.abs(x.x - x.cx) > 2;
           // Repère : montant sous le meuble, traverse jusqu'au nom, puis descente vers le nom.
           const trait = (g, h, l, ht) => {
             const d = document.createElement("div");
@@ -41959,14 +42087,15 @@ ${nom ? '\n' + nom : ''}`)
           if (glisse) {
             // Équerre : montant sous le meuble (borné, un meuble bas ne doit pas traîner un long
             // filet à travers la scène), traverse, puis descente jusqu'au nom.
-            const hautMontant = Math.min(20, Math.max(4, yBarre - (x.bas + 2)));
+            const hautMontant = Math.min(20, Math.max(4, yBarre - (x.bottom + 2)));
             trait(x.cx, yBarre - hautMontant, 1, hautMontant);
             trait(Math.min(x.cx, x.x), yBarre, Math.abs(x.x - x.cx), 1);
             trait(x.x, yBarre, 1, HAUT_REPERE - 1);
           } else {
-            trait(x.x, yBarre + 2, 1, HAUT_REPERE - 3);                    // simple accroche
+            trait(x.x - .5, yBarre + 2, 1, HAUT_REPERE - 3);                  // simple accroche
           }
-        }
+        });
+        return baseline + Math.max(...bas.map(x => x.el.offsetHeight));
       }
 
       // ---- Vue de face d'un meuble (grille colonnes × étagères) ----
